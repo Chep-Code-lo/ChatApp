@@ -59,12 +59,12 @@
     <string name="media_camera_on">Camera bật</string>
     <string name="media_camera_off">Camera tắt</string>
     <string name="media_speaker_on">Loa ngoài</string>
-    <string name="media_speaker_off">Loa thường</string>
+    <string name="media_speaker_off">Loa thoại</string>
     <string name="media_end_call">Kết thúc</string>
     <string name="media_record_title">Lời nhắn thoại</string>
     <string name="media_record_subtitle">Một lời nói, gần nhau thêm một chút.</string>
     <string name="media_record_ready">Nhấn ghi âm để bắt đầu.</string>
-    <string name="media_record_recording">Đang ghi âm từ microphone…</string>
+    <string name="media_record_recording">Đang ghi âm...</string>
     <string name="media_record_stopped">Bản ghi đã sẵn sàng. Bạn có thể nghe lại.</string>
     <string name="media_record_start">Bắt đầu ghi</string>
     <string name="media_record_stop">Dừng ghi</string>
@@ -81,7 +81,7 @@
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_document_hint_open">Mở bằng ứng dụng phù hợp trên thiết bị để xem nội dung.</string>
     <string name="media_preview_unsupported">Thiết bị chưa xem được định dạng này. Bạn có thể thử mở bằng ứng dụng khác.</string>
-    <string name="media_record_permission_title">Cho phép microphone</string>
+    <string name="media_record_permission_title">Cho phép truy cập microphone</string>
     <string name="media_record_permission_settings">Quyền microphone đang tắt. Mở cài đặt ứng dụng để cho phép ghi âm, rồi quay lại nhấn Bắt đầu ghi.</string>
     <string name="media_cancel">Để sau</string>
     <string name="media_open_settings">Mở cài đặt</string>

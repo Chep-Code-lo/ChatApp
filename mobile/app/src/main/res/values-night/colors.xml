@@ -15,4 +15,5 @@
     <color name="luma_white">#FFFFFF</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="luma_input_stroke">#2B333A</color>
 </resources>
