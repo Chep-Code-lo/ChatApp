@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background">
+    <include layout="@layout/common_toolbar" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingBottom="16dp">
+        <TextView style="@style/Text.Luma.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/media_file_title" />
+        <TextView android:id="@+id/mediaFileCount" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/luma_secondary" />
+        <EditText android:id="@+id/mediaFileSearch" style="@style/Widget.Luma.EditText" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="20dp" android:hint="@string/media_search_files" android:inputType="text" android:imeOptions="actionSearch" android:singleLine="true" />
+    </LinearLayout>
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false" android:paddingHorizontal="24dp" android:paddingBottom="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/mediaFileEmpty" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="40dp" android:gravity="center" android:textColor="@color/luma_secondary" android:text="@string/media_empty" />
+            <LinearLayout android:id="@+id/mediaFileContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background">
+    <include layout="@layout/common_toolbar"/>
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:clipToPadding="false">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingBottom="24dp">
+            <TextView style="@style/Text.Luma.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/media_heading"/>
+            <TextView style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="@color/luma_secondary" android:text="@string/media_subheading"/>
+            <com.google.android.material.card.MaterialCardView android:id="@+id/mediaTargetCard" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" app:cardBackgroundColor="@color/luma_tint" app:cardCornerRadius="24dp" app:cardElevation="0dp" app:strokeWidth="0dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="20dp">
+                    <ImageView android:layout_width="28dp" android:layout_height="28dp" android:contentDescription="@null" app:srcCompat="@drawable/lucide_image" app:tint="@color/luma_accent_text"/>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+                        <TextView android:id="@+id/mediaTargetText" style="@style/Text.Luma.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/luma_accent_text"/>
+                    </LinearLayout>
+                    <ImageView android:id="@+id/mediaTargetChevron" android:layout_width="24dp" android:layout_height="24dp" android:layout_marginStart="12dp" android:contentDescription="@null" app:srcCompat="@drawable/lucide_chevron_right" app:tint="@color/luma_accent_text"/>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="20dp">
+                <com.google.android.material.card.MaterialCardView android:id="@+id/mediaGalleryButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="156dp" android:layout_marginEnd="7dp" android:clickable="true" android:focusable="true" android:contentDescription="@string/media_gallery" app:cardBackgroundColor="@color/luma_surface" app:cardCornerRadius="24dp" app:cardElevation="0dp" app:strokeWidth="0dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:contentDescription="@null" app:srcCompat="@drawable/lucide_image" app:tint="@color/luma_accent_text"/>
+                        <TextView style="@style/Text.Luma.Body" android:fontFamily="@font/manrope_bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="@string/media_gallery"/>
+                        <TextView style="@style/Text.Luma.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="@string/media_gallery_hint" android:textColor="@color/luma_secondary"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+                <com.google.android.material.card.MaterialCardView android:id="@+id/mediaDocumentButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="156dp" android:layout_marginStart="7dp" android:clickable="true" android:focusable="true" android:contentDescription="@string/media_document" app:cardBackgroundColor="@color/luma_surface" app:cardCornerRadius="24dp" app:cardElevation="0dp" app:strokeWidth="0dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="18dp">
+                        <ImageView android:layout_width="32dp" android:layout_height="32dp" android:contentDescription="@null" app:srcCompat="@drawable/lucide_archive" app:tint="@color/luma_accent_text"/>
+                        <TextView style="@style/Text.Luma.Body" android:fontFamily="@font/manrope_bold" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="@string/media_document"/>
+                        <TextView style="@style/Text.Luma.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:text="@string/media_document_hint" android:textColor="@color/luma_secondary"/>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButton android:id="@+id/mediaRecordButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="16dp" android:text="@string/media_record_voice" app:icon="@drawable/lucide_mic" app:iconTint="@color/luma_text" app:iconGravity="textStart"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/mediaCallButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp" android:text="@string/media_call_action" app:icon="@drawable/lucide_phone" app:iconTint="@color/luma_text" app:iconGravity="textStart"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center_vertical">
+                <TextView style="@style/Text.Luma.Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/media_recent"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/mediaFilesButton" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="0dp" android:text="@string/media_all_files" android:textColor="@color/luma_accent_text" android:textAllCaps="false" android:fontFamily="@font/manrope_semibold"/>
+            </LinearLayout>
+            <TextView android:id="@+id/mediaEmptyText" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="24dp" android:text="@string/media_empty" android:textColor="@color/luma_secondary"/>
+            <LinearLayout android:id="@+id/mediaRecentContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+    <include layout="@layout/common_bottom_navigation"/>
+</LinearLayout>
