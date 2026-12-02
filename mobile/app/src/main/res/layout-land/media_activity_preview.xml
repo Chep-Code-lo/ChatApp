@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background">
+    <include layout="@layout/common_toolbar" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:paddingBottom="12dp">
+        <FrameLayout android:id="@+id/mediaPreviewStage" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.25" android:layout_marginHorizontal="16dp">
+            <ImageView android:id="@+id/mediaPreviewImage" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@string/media_image_description" android:visibility="gone" />
+            <VideoView android:id="@+id/mediaPreviewVideo" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center" android:visibility="gone" />
+            <androidx.core.widget.NestedScrollView android:id="@+id/mediaPreviewDocument" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+                    <ImageView android:id="@+id/mediaPreviewKindIcon" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@null" app:srcCompat="@drawable/lucide_archive" app:tint="@color/luma_accent_text" />
+                    <TextView android:id="@+id/mediaPreviewKindText" style="@style/Text.Luma.Headline" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:text="@string/media_file_generic" />
+                    <TextView android:id="@+id/mediaPreviewHint" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/luma_secondary" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/mediaPreviewPlayButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="wrap_content" android:layout_height="56dp" android:layout_marginTop="16dp" android:text="@string/media_play" app:icon="@drawable/lucide_play" app:iconTint="@color/luma_on_accent" android:visibility="gone" />
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+            <TextView android:id="@+id/mediaPreviewError" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:padding="12dp" android:background="@color/luma_surface" android:textColor="@color/luma_danger" android:text="@string/media_unavailable" android:visibility="gone" />
+        </FrameLayout>
+        <androidx.core.widget.NestedScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_vertical" android:paddingHorizontal="20dp" android:paddingVertical="12dp">
+                <TextView android:id="@+id/mediaPreviewName" style="@style/Text.Luma.Label" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="3" android:ellipsize="end" android:layout_marginBottom="16dp" />
+                <TextView android:id="@+id/mediaPreviewTarget" style="@style/Text.Luma.Caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="12dp" android:textColor="@color/luma_secondary" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/mediaPreviewSendButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="match_parent" android:layout_height="56dp" android:text="@string/media_send" app:icon="@drawable/lucide_send" app:iconTint="@color/luma_on_accent" app:iconGravity="textEnd" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/mediaPreviewOpenButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/media_open_external" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background">
+    <include layout="@layout/common_toolbar"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:paddingHorizontal="28dp" android:paddingVertical="12dp">
+        <androidx.core.widget.NestedScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0.85" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+                <com.google.android.material.imageview.ShapeableImageView android:id="@+id/mediaCallAvatar" android:layout_width="104dp" android:layout_height="104dp" android:layout_marginTop="16dp" android:scaleType="centerCrop" android:contentDescription="@null" app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar" app:srcCompat="@drawable/lucide_user" app:strokeColor="@color/luma_outline" app:strokeWidth="2dp"/>
+                <TextView android:id="@+id/mediaCallName" style="@style/Text.Luma.Headline" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center"/>
+                <TextView style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textColor="@color/luma_accent_text" android:text="@string/media_call_status"/>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+        <androidx.core.widget.NestedScrollView android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.15" android:fillViewport="true">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center" android:layout_marginTop="20dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/mediaCallMicButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="64dp" android:layout_height="64dp" android:minWidth="0dp" android:padding="18dp" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="32dp" app:icon="@drawable/lucide_mic" app:iconPadding="0dp" app:iconGravity="textStart" app:iconTint="@color/luma_text" android:contentDescription="@string/media_mic_on"/>
+                        <TextView android:id="@+id/mediaCallMicLabel" style="@style/Text.Luma.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/media_mic_on"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/mediaCallCameraButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="64dp" android:layout_height="64dp" android:minWidth="0dp" android:padding="18dp" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="32dp" app:icon="@drawable/lucide_video" app:iconPadding="0dp" app:iconGravity="textStart" app:iconTint="@color/luma_text" android:contentDescription="@string/media_camera_off"/>
+                        <TextView android:id="@+id/mediaCallCameraLabel" style="@style/Text.Luma.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/media_camera_off"/>
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center">
+                        <com.google.android.material.button.MaterialButton android:id="@+id/mediaCallSpeakerButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="64dp" android:layout_height="64dp" android:minWidth="0dp" android:padding="18dp" android:insetTop="0dp" android:insetBottom="0dp" app:cornerRadius="32dp" app:icon="@drawable/lucide_volume_2" app:iconPadding="0dp" app:iconGravity="textStart" app:iconTint="@color/luma_text" android:contentDescription="@string/media_speaker_off"/>
+                        <TextView android:id="@+id/mediaCallSpeakerLabel" style="@style/Text.Luma.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:text="@string/media_speaker_off"/>
+                    </LinearLayout>
+                </LinearLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/mediaCallEndButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="24dp" android:text="@string/media_end_call" android:textColor="@color/luma_on_accent" app:backgroundTint="@color/luma_danger" app:icon="@drawable/lucide_phone" app:iconTint="@color/luma_on_accent" app:iconGravity="textStart"/>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
+</LinearLayout>
