@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<resources>
+    <string name="auth_brand">luma.</string>
+    <string name="auth_hero_title">Gần nhau hơn.\nMỗi ngày.</string>
+    <string name="auth_hero_caption">Những cuộc trò chuyện, theo cách của bạn.</string>
+    <string name="auth_login_title">Chào bạn trở lại</string>
+    <string name="auth_login_caption">Đăng nhập bằng tài khoản đã đăng ký.</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Mật khẩu</string>
+    <string name="auth_login_submit">Đăng nhập</string>
+    <string name="auth_open_register">Chưa có tài khoản? Đăng ký</string>
+    <string name="auth_register_title">Đăng ký</string>
+    <string name="auth_register_headline">Bắt đầu câu chuyện\ncủa bạn.</string>
+    <string name="auth_register_caption">Tạo tài khoản của bạn trên Luma.</string>
+    <string name="auth_full_name">Tên hiển thị</string>
+    <string name="auth_confirm_password">Nhập lại mật khẩu</string>
+    <string name="auth_password_hint">Mật khẩu tối thiểu 8 ký tự.</string>
+    <string name="auth_register_submit">Tạo tài khoản</string>
+    <string name="auth_profile_title">Hồ sơ của tôi</string>
+    <string name="auth_profile_photo">Ảnh hồ sơ của bạn</string>
+    <string name="auth_edit_profile">Chỉnh sửa hồ sơ</string>
+    <string name="auth_dark_mode">Giao diện tối</string>
+    <string name="auth_logout">Đăng xuất</string>
+    <string name="auth_edit_title">Chỉnh sửa hồ sơ</string>
+    <string name="auth_change_photo">Chọn ảnh từ thiết bị</string>
+    <string name="auth_remove_photo">Dùng chữ cái tên</string>
+    <string name="auth_bio">Giới thiệu</string>
+    <string name="auth_save_profile">Lưu thay đổi</string>
+    <string name="auth_name_error">Nhập tên từ 2 đến 60 ký tự.</string>
+    <string name="auth_email_error">Nhập một địa chỉ email hợp lệ.</string>
+    <string name="auth_password_error">Mật khẩu cần ít nhất 8 ký tự.</string>
+    <string name="auth_confirm_error">Hai mật khẩu chưa trùng nhau.</string>
+    <string name="auth_saved">Đã lưu hồ sơ trên thiết bị.</string>
+    <string name="auth_photo_error">Không đọc được ảnh. Bạn hãy chọn ảnh khác.</string>
+    <string name="auth_local_email">Chưa cập nhật email</string>
+    <string name="auth_logout_title">Bạn muốn đăng xuất?</string>
+    <string name="auth_phone">Số điện thoại</string>
+    <string name="auth_logout_body">Bạn sẽ cần đăng nhập lại để tiếp tục.</string>
+    <string name="auth_discard_title">Bỏ thay đổi chưa lưu?</string>
+    <string name="auth_discard_body">Các thay đổi hồ sơ chưa được lưu.</string>
+    <string name="auth_discard_confirm">Bỏ thay đổi</string>
+    <string name="auth_photo_pending">Ảnh mới sẽ được áp dụng khi bạn bấm Lưu thay đổi.</string>
+    <string name="auth_invalid_credentials">Email hoặc mật khẩu không đúng. Hãy đăng ký nếu chưa có tài khoản.</string><string name="auth_account_exists">Thiết bị đã có tài khoản. Hãy đăng nhập bằng tài khoản hiện có.</string></resources>

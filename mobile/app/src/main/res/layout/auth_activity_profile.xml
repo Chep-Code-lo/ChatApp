@@ -1,0 +1,20 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background"><include layout="@layout/common_toolbar"/><androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="24dp"><FrameLayout android:layout_width="96dp" android:layout_height="96dp" android:layout_gravity="center_horizontal">
+    <TextView android:id="@+id/authAvatarInitials" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="30sp" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_on_accent" android:background="@drawable/bg_luma_avatar" tools:text="HA"/>
+    <com.google.android.material.imageview.ShapeableImageView android:id="@+id/authAvatarImage" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:visibility="gone" android:contentDescription="@string/auth_profile_photo" app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar"/>
+</FrameLayout><TextView android:id="@+id/authProfileName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Title" tools:text="Hồng Anh"/>
+    <TextView android:id="@+id/authProfileEmail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Caption" tools:text="Hồ sơ trên thiết bị"/>
+    <TextView android:id="@+id/authProfileBio" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Body" android:textColor="@color/luma_secondary" tools:text="Luôn sẵn sàng cho những câu chuyện mới."/><com.google.android.material.button.MaterialButton android:id="@+id/authEditProfileButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/auth_edit_profile" app:icon="@drawable/lucide_user" app:iconGravity="textStart"/><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:padding="20dp" android:orientation="vertical" android:background="@drawable/bg_luma_surface">
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/authDarkMode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/manrope_semibold"
+            android:minHeight="48dp"
+            android:text="@string/auth_dark_mode"
+            android:textColor="@color/luma_text"
+            android:textSize="15sp" />
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="16dp" android:background="@color/luma_outline"/>
+    </LinearLayout><com.google.android.material.button.MaterialButton android:id="@+id/authLogoutButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/auth_logout" app:icon="@drawable/lucide_log_out" app:iconGravity="textStart"/></LinearLayout></androidx.core.widget.NestedScrollView><include layout="@layout/common_bottom_navigation"/></LinearLayout>
