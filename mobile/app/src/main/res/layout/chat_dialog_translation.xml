@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:paddingHorizontal="24dp" android:paddingVertical="8dp">
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/chatTranslationEnabled" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="@string/chat_translation_enabled" />
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/chatTranslationAuto" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="48dp"
+            android:text="@string/chat_translation_auto" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="16dp" android:text="@string/chat_translation_language"
+            android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_secondary" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/chatTranslationTarget" style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+            android:gravity="start|center_vertical" android:textAllCaps="false"
+            app:icon="@drawable/chat_ic_translate" app:iconTint="@color/luma_accent_text" />
+    </LinearLayout>
+</ScrollView>

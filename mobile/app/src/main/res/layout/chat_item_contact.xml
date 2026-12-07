@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="72dp" android:layout_height="wrap_content" android:orientation="vertical"
+    android:gravity="center_horizontal" android:paddingTop="6dp" android:paddingBottom="8dp"
+    android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true">
+    <FrameLayout android:layout_width="58dp" android:layout_height="58dp">
+        <com.google.android.material.imageview.ShapeableImageView android:id="@+id/chatContactAvatar"
+            android:layout_width="54dp" android:layout_height="54dp" android:scaleType="centerCrop"
+            android:contentDescription="@string/chat_contact_photo" app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar" />
+        <View android:id="@+id/chatContactOnline" android:layout_width="14dp" android:layout_height="14dp"
+            android:layout_gravity="bottom|end" android:background="@drawable/chat_bg_dot" />
+    </FrameLayout>
+    <TextView android:id="@+id/chatContactName" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="5dp" android:gravity="center" android:maxLines="1" android:ellipsize="end"
+        android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_text" />
+</LinearLayout>

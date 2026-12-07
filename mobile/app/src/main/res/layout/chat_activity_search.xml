@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background" tools:context=".chat.ChatSearchActivity">
+    <include layout="@layout/common_toolbar" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="24dp" android:layout_marginEnd="24dp" android:layout_marginTop="10dp" android:text="@string/chat_search_title" android:textAppearance="@style/Text.Luma.Headline" android:textColor="@color/luma_text" />
+    <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="24dp" app:cardCornerRadius="28dp" app:cardElevation="0dp" app:cardBackgroundColor="@color/luma_surface" app:strokeWidth="0dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="16dp">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/lucide_search" app:tint="@color/luma_text" android:importantForAccessibility="no" />
+            <EditText android:id="@+id/chatSearchInput" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:minHeight="54dp" android:background="@null" android:padding="12dp" android:textSize="14sp" android:fontFamily="@font/manrope_regular"
+                android:textColor="@color/luma_text" android:textColorHint="@color/luma_secondary" android:hint="@string/chat_search_hint" android:inputType="text" android:imeOptions="actionSearch" android:maxLines="1" android:selectAllOnFocus="false" />
+            <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatSearchClear" android:layout_width="48dp" android:layout_height="48dp" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_x" app:tint="@color/luma_secondary" android:contentDescription="@string/chat_search_clear" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+    <TextView android:id="@+id/chatSearchCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="8dp" android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/luma_secondary" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/chatSearchList" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="16dp" tools:listitem="@layout/chat_item_conversation" />
+        <LinearLayout android:id="@+id/chatSearchEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:orientation="vertical" android:padding="32dp" android:visibility="gone">
+            <ImageView android:layout_width="48dp" android:layout_height="48dp" android:src="@drawable/lucide_search" app:tint="@color/luma_accent_text" android:importantForAccessibility="no" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center" android:text="@string/chat_search_empty" android:textAppearance="@style/Text.Luma.Body" android:textColor="@color/luma_text" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:text="@string/chat_search_empty_body" android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/luma_secondary" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

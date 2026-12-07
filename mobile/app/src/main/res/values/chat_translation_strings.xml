@@ -1,0 +1,19 @@
+<resources>
+    <string name="chat_translate_message">Dịch tin nhắn</string>
+    <string name="chat_translation_hide">Ẩn bản dịch</string>
+    <string name="chat_translation_retry">Thử lại</string>
+    <string name="chat_translation_settings">Cài đặt dịch tin nhắn</string>
+    <string name="chat_translation_enabled">Dịch tin nhắn</string>
+    <string name="chat_translation_auto">Tự động dịch khi xem</string>
+    <string name="chat_translation_disabled">Dịch tin nhắn đang tắt</string>
+    <string name="chat_translation_language">Ngôn ngữ dịch</string>
+    <string name="chat_translation_target">Dịch sang %1$s</string>
+    <string name="chat_translation_app_language">Theo ngôn ngữ ứng dụng</string>
+    <string name="chat_translation_app_target">Theo ngôn ngữ ứng dụng (%1$s)</string>
+    <string name="chat_translation_pair">%1$s → %2$s</string>
+    <string name="chat_translation_attribution">Dịch tự động bằng Google Dịch</string>
+    <string name="chat_message_saved_at">%1$s, %2$s</string>
+    <string name="chat_translation_loading">Đang dịch… Lần đầu có thể cần tải mô hình qua mạng.</string>
+    <string name="chat_translation_failed">Chưa thể dịch tin nhắn. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="chat_conversation_message_hint">Nhập tin nhắn…</string>
+</resources>

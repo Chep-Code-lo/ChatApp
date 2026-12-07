@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="@dimen/luma_space_lg" android:paddingVertical="2dp">
+    <TextView android:id="@+id/chatMessageDate" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp" android:layout_marginBottom="6dp"
+        android:paddingHorizontal="12dp" android:paddingVertical="5dp"
+        android:background="@drawable/chat_bg_date" android:accessibilityHeading="true"
+        android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_secondary"
+        android:visibility="gone" tools:visibility="visible" tools:text="6 thg 12, 2026" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+        <LinearLayout android:id="@+id/chatMessageCluster" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="start" android:orientation="vertical">
+            <TextView android:id="@+id/chatMessageSender" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:layout_marginBottom="4dp" android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_accent_text" tools:text="Mai Anh" />
+            <LinearLayout android:id="@+id/chatMessageBubble" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:background="@drawable/chat_bubble_incoming">
+                <com.google.android.material.imageview.ShapeableImageView android:id="@+id/chatMessageImage" android:layout_width="220dp" android:layout_height="160dp" android:scaleType="centerCrop" android:contentDescription="@string/chat_image" app:shapeAppearanceOverlay="@style/ShapeAppearance.Chat.Attachment" android:visibility="gone" />
+                <LinearLayout android:id="@+id/chatMessageAttachment" android:layout_width="220dp" android:layout_height="wrap_content" android:minHeight="@dimen/luma_touch_target" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
+                    <ImageView android:id="@+id/chatMessageAttachmentIcon" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/lucide_archive" android:importantForAccessibility="no" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
+                        <TextView android:id="@+id/chatMessageAttachmentName" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Label" android:maxLines="2" android:ellipsize="end" />
+                        <TextView android:id="@+id/chatMessageAttachmentAction" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/chat_open_attachment" android:textAppearance="@style/Text.Luma.Caption" />
+                    </LinearLayout>
+                </LinearLayout>
+                <TextView android:id="@+id/chatMessageText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="250dp" android:textSize="15sp" android:fontFamily="@font/manrope_regular" android:lineSpacingExtra="3dp" android:textColor="@color/luma_text" tools:text="Cuối tuần này mình đi đâu đó nhé?" />
+                <LinearLayout android:id="@+id/chatTranslationPanel" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:orientation="vertical"
+                    android:layout_marginTop="10dp" android:visibility="gone">
+                    <View android:layout_width="match_parent" android:layout_height="1dp"
+                        android:background="@color/luma_outline" android:importantForAccessibility="no" />
+                    <androidx.appcompat.widget.AppCompatTextView android:id="@+id/chatTranslationPair" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:maxWidth="250dp"
+                        android:layout_marginTop="12dp" android:textAppearance="@style/Text.Luma.Label"
+                        android:drawablePadding="6dp" app:drawableStartCompat="@drawable/chat_ic_translate"
+                        app:drawableTint="@color/luma_secondary" android:textColor="@color/luma_secondary"
+                        tools:text="Tiếng Anh → Tiếng Việt" />
+                    <TextView android:id="@+id/chatTranslationStatus" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:maxWidth="250dp"
+                        android:layout_marginTop="8dp" android:textAppearance="@style/Text.Luma.Label"
+                        android:accessibilityLiveRegion="polite" android:visibility="gone" />
+                    <TextView android:id="@+id/chatTranslationText" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:maxWidth="250dp"
+                        android:layout_marginTop="8dp" android:fontFamily="@font/manrope_regular"
+                        android:textSize="15sp" android:lineSpacingExtra="3dp"
+                        android:textColor="@color/luma_text" android:textIsSelectable="true"
+                        android:accessibilityLiveRegion="polite" />
+                    <TextView android:id="@+id/chatTranslationAttribution" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                        android:maxWidth="250dp" android:textAppearance="@style/Text.Luma.Caption"
+                        android:text="@string/chat_translation_attribution" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/chatMessageMetadata"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/chatTranslateMessage" style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:minHeight="@dimen/luma_touch_target"
+                        android:minWidth="@dimen/luma_touch_target" android:paddingHorizontal="8dp"
+                        android:insetTop="6dp" android:insetBottom="6dp" android:textAllCaps="false"
+                        android:text="@string/chat_translate_message" android:textAppearance="@style/Text.Luma.Label"
+                        android:textColor="@color/chat_translation_action" android:visibility="gone"
+                        app:icon="@drawable/chat_ic_translate" app:iconSize="14dp" app:iconPadding="4dp"
+                        app:iconTint="@color/chat_translation_action" />
+                    <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1" />
+                    <TextView android:id="@+id/chatMessageTime" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginStart="8dp" android:drawablePadding="4dp"
+                        android:textAppearance="@style/Text.Luma.Caption" tools:text="10:45" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

@@ -1,0 +1,5 @@
+<resources>
+    <color name="chat_outgoing_background">#3152CD</color>
+    <color name="chat_translation_action">#AABFFF</color>
+    <color name="chat_conversation_background">@color/luma_background</color>
+</resources>
