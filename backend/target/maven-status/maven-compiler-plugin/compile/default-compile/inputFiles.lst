@@ -15,3 +15,5 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\common\security\RestAuthent
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\security\SecurityErrorWriter.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\RequestIdFilter.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\SecurityConfig.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\config\StorageConfig.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\config\StorageProperties.java
