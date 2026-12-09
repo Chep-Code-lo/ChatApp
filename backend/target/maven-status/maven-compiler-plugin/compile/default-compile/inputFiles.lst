@@ -17,3 +17,5 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\config\RequestIdFilter.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\SecurityConfig.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\StorageConfig.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\StorageProperties.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\media\storage\LocalFileStorage.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\media\validation\ImageValidator.java
