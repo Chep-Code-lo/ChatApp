@@ -1,3 +1,4 @@
+com\example\chatapp\group\entity\GroupMemberId.class
 com\example\chatapp\config\RequestIdFilter.class
 com\example\chatapp\common\security\CurrentUser.class
 com\example\chatapp\common\security\AuthenticatedUser.class
@@ -5,10 +6,13 @@ com\example\chatapp\ChatAppApplication.class
 com\example\chatapp\common\exception\GlobalExceptionHandler.class
 com\example\chatapp\config\SecurityConfig.class
 com\example\chatapp\common\security\AccessTokenVerifier.class
+com\example\chatapp\group\entity\GroupMember$Role.class
 com\example\chatapp\common\dto\CursorPage.class
 com\example\chatapp\common\security\RestAccessDeniedHandler.class
+com\example\chatapp\group\entity\GroupMember$LeftReason.class
 com\example\chatapp\common\dto\RealtimeEvent.class
 com\example\chatapp\common\dto\ApiError.class
+com\example\chatapp\group\entity\GroupMember.class
 com\example\chatapp\common\exception\MethodArgumentNotVaildException.class
 com\example\chatapp\common\dto\AttachmentDto.class
 com\example\chatapp\common\security\SecurityErrorWriter.class
