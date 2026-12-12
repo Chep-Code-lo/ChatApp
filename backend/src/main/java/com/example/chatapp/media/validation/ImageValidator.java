@@ -16,7 +16,7 @@ import com.example.chatapp.common.exception.ApiException;
 public class ImageValidator {
     private static final long MAX_SIZE_BYTES = 10L*1024*1024;
     private static final long MAX_PIXELS = 16_000_000L;
-    public record ImageInfo(String mimeTyoe, int width, int height) {}
+    public record ImageInfo(String mimeTye, int width, int height) {}
     public ImageInfo validate (MultipartFile file){
         if (file.isEmpty()){
             throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_FILE", "Vui lòng chọn ảnh");

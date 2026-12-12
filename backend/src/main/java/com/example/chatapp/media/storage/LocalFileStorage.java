@@ -46,4 +46,21 @@ public class LocalFileStorage {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_STORAGE_ERROR", "Không thể lưu file. Vui lòng thử lại sau.");
         }
     }
+
+    public void deleteIfExists(String storageKey){
+        if(storageKey == null || storageKey.isBlank()){return ;}
+        if(!storageKey.matches("upload-[a-zA-Z0-9_-]+\\\\.bin")){
+            throw new IllegalArgumentException("Storage key không hợp lệ");
+        }
+
+        Path target = root.resolve(storageKey).normalize();
+
+        if(!target.startsWith(root)){
+            throw new IllegalArgumentException("Đường dẫn không hợp lệ");
+        }
+        try{ Files.deleteIfExists(target); }
+        catch (IOException exception){
+            log.error("Không thể xóa file: {}", storageKey, exception);
+        }
+    }
 }

@@ -17,6 +17,7 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\config\RequestIdFilter.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\SecurityConfig.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\StorageConfig.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\StorageProperties.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\group\dto\GroupDtos.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupAvatarFile.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupConversation.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupInviteLink.java
@@ -24,5 +25,7 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupMember.ja
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupMemberId.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupMessage.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\media\entity\MediaFile.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\media\repository\MediaFileRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\media\service\ImageUploadService.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\media\storage\LocalFileStorage.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\media\validation\ImageValidator.java
