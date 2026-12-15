@@ -1,3 +1,17 @@
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\controller\DirectCallController.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\controller\DirectChatController.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\dto\DirectCallDto.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\dto\DirectChatDto.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\entity\DirectConversation.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\realtime\DirectChatSocket.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\realtime\DirectChatWebSocketConfig.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\DirectCallRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\DirectChatRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\DirectConversationRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\DirectCallService.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\DirectChatService.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\DirectVoiceService.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\VoiceRecording.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\ChatAppApplication.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\dto\ApiError.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\dto\AttachmentDto.java
@@ -24,6 +38,9 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupInviteLin
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupMember.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupMemberId.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\group\entity\GroupMessage.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\group\GroupService.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\group\repository\GroupConversationRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\group\repository\GroupMemberRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\media\entity\MediaFile.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\media\repository\MediaFileRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\media\service\ImageUploadService.java
