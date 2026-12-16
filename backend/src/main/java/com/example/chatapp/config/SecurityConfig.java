@@ -7,7 +7,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import com.example.chatapp.common.security.AccessTokenFilter;
+import com.example.chatapp.common.security.AccessTokenVerifier;
 import com.example.chatapp.common.security.RestAccessDeniedHandler;
 import com.example.chatapp.common.security.RestAuthenticationEntryPoint;
 
@@ -19,9 +22,11 @@ public class SecurityConfig {
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
 
-    @Bean 
-    public SecurityFilterChain securityFilterChain(HttpSecurity http)
-    throws Exception{ http.csrf(AbstractHttpConfigurer :: disable).formLogin(AbstractHttpConfigurer::disable).httpBasic(AbstractHttpConfigurer::disable)
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AccessTokenVerifier verifier) throws Exception {
+        http.addFilterBefore(new AccessTokenFilter(verifier, authenticationEntryPoint),
+                UsernamePasswordAuthenticationFilter.class);
+        http.csrf(AbstractHttpConfigurer::disable).formLogin(AbstractHttpConfigurer::disable).httpBasic(AbstractHttpConfigurer::disable)
                             .logout(AbstractHttpConfigurer::disable).requestCache(AbstractHttpConfigurer::disable)
                             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                             .exceptionHandling(exception -> exception.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler))
