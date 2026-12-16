@@ -47,7 +47,7 @@ class SessionServiceTest {
         assertEquals(Duration.ofDays(30), Duration.between(saved.getCreatedAt().toInstant(ZoneOffset.UTC),
                 pair.refreshTokenExpiresAt()));
         assertTrue(saved.getRefreshTokenHash().matches("[0-9a-f]{64}"));
-        when(sessions.existsByIdAndUserIdAndRevokedAtIsNullAndExpiresAtAfter(eq(id), eq(1L), any()))
+        when(sessions.isActiveSession(eq(id), eq(1L), any()))
                 .thenReturn(true, false);
         assertEquals(new CurrentUser(1L, id), service.verify(pair.accessToken()));
         assertThrows(BadCredentialsException.class, () -> service.verify(pair.accessToken()));

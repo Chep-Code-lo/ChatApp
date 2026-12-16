@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.example.chatapp.auth.service.AuthService;
 import com.example.chatapp.auth.service.PasswordService;
 import com.example.chatapp.common.dto.ApiError;
 import com.example.chatapp.common.exception.ApiException;
@@ -120,6 +122,13 @@ public class UserController {
             // Handle malformed and abbreviated UUIDs with the same API error.
         }
         throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Mã thiết bị không hợp lệ.");
+    }
+
+    @ExceptionHandler(AuthService.RateLimited.class)
+    public ResponseEntity<ApiError> rateLimited(AuthService.RateLimited ex) {
+        return ResponseEntity.status(ex.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(ex.getRetryAfterSeconds()))
+                .body(ApiError.of(ex.getCode(), ex.getMessage()));
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})

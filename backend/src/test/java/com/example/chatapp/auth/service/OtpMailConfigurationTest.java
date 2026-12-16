@@ -8,6 +8,25 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import com.example.chatapp.auth.entity.OtpPurpose;
 
 class OtpMailConfigurationTest {
+    @Test
+    void retriesAfterLocalServerDoesNotSendSmtpGreeting() throws Exception {
+        var loopback = java.net.InetAddress.getByName("127.0.0.1");
+        try (var server = new java.net.ServerSocket(0, 2, loopback);
+             var queue = new OtpMailConfiguration().otpMailQueue("127.0.0.1", server.getLocalPort(),
+                     "demo@example.invalid", "test-only", "demo@example.invalid", 1, 1)) {
+            server.setSoTimeout(15000);
+            queue.enqueue("recipient@example.invalid", OtpPurpose.REGISTER, "012345");
+            try (var first = server.accept()) {
+                long start = System.nanoTime();
+                // Keep the first connection open and silent while waiting for the retry.
+                try (var retry = server.accept()) {
+                    assertTrue(retry.isConnected());
+                    assertTrue(System.nanoTime() - start >= java.util.concurrent.TimeUnit.SECONDS.toNanos(4));
+                }
+            }
+        }
+    }
+
     private final ApplicationContextRunner context = new ApplicationContextRunner()
             .withUserConfiguration(OtpMailConfiguration.class);
 
