@@ -73,10 +73,17 @@ public class MediaFile {
     private LocalDateTime attachedAt;
 
     public static MediaFile pendingImage(Long ownerId, String originalName, String mimeType, long sizeBytes, int width, int height, String storageKey) {
+        return pending(ownerId, Kind.IMAGE, originalName, mimeType, sizeBytes, width, height, null, storageKey);
+    }
+
+    public static MediaFile pending(long ownerId, Kind kind, String originalName, String mimeType,
+                                    long sizeBytes, Integer width, Integer height, Integer durationMs,
+                                    String storageKey) {
         MediaFile file = new MediaFile();
 
         file.ownerId = ownerId;
-        file.kind = Kind.IMAGE;
+        file.kind = kind;
+        file.durationMs = durationMs;
         file.originalName = originalName;
         file.mimeType = mimeType;
         file.sizeBytes = sizeBytes;
