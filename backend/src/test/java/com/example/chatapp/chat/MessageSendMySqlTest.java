@@ -4,47 +4,94 @@ import com.example.chatapp.chat.dto.ChatMessageDto.Result;
 import com.example.chatapp.chat.dto.ChatMessageDto.Send;
 import com.example.chatapp.chat.dto.ChatMessageDto.Type;
 import com.example.chatapp.chat.repository.MessageSendRepository;
-import com.example.chatapp.chat.service.MessageFileBinder;
 import com.example.chatapp.chat.service.MessageSendService;
 import com.example.chatapp.common.dto.AttachmentDto;
 import com.example.chatapp.common.exception.ApiException;
+import com.example.chatapp.media.entity.MediaFile;
+import com.example.chatapp.media.repository.MediaFileRepository;
+import com.example.chatapp.media.service.MediaAttachmentService;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
-import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.transaction.TransactionDefinition;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 // Use only a disposable schema initialized from database/schema.sql.
 @EnabledIfEnvironmentVariable(named = "CHAT_SEND_TEST_DB_URL", matches = ".+")
+@SpringJUnitConfig(MessageSendMySqlTest.Config.class)
 class MessageSendMySqlTest {
-    private JdbcClient jdbc;
-    private TransactionTemplate tx;
-    private MessageSendService service;
-    private final AtomicInteger deliveries = new AtomicInteger();
+    @TestConfiguration(proxyBeanMethods = false)
+    @EnableTransactionManagement
+    @EnableJpaRepositories(basePackageClasses = MediaFileRepository.class)
+    @Import({MessageSendService.class, MessageSendRepository.class, MediaAttachmentService.class})
+    static class Config {
+        @Bean
+        DataSource dataSource() {
+            return new DriverManagerDataSource(System.getenv("CHAT_SEND_TEST_DB_URL"),
+                    System.getenv("CHAT_SEND_TEST_DB_USER"), System.getenv("CHAT_SEND_TEST_DB_PASSWORD"));
+        }
+
+        @Bean
+        LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
+            var factory = new LocalContainerEntityManagerFactoryBean();
+            factory.setDataSource(dataSource);
+            factory.setPackagesToScan(MediaFile.class.getPackageName());
+            factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+            return factory;
+        }
+
+        @Bean
+        JpaTransactionManager transactionManager(EntityManagerFactory factory) {
+            return new JpaTransactionManager(factory);
+        }
+
+        @Bean
+        JdbcClient jdbcClient(DataSource dataSource) {
+            return JdbcClient.create(dataSource);
+        }
+
+        final AtomicInteger deliveries = new AtomicInteger();
+
+        @EventListener
+        void delivered(MessageSendService.Delivery delivery) {
+            deliveries.incrementAndGet();
+        }
+    }
+
+    @Autowired private JdbcClient jdbc;
+    @Autowired private MessageSendService service;
+    @Autowired private MediaAttachmentService media;
+    @Autowired private JpaTransactionManager transactions;
+    @Autowired private Config config;
     private long sender, peer, conversation, file;
-    private boolean failAfterAttach;
 
     @BeforeEach
     void setup() {
-        var data = new DriverManagerDataSource(System.getenv("CHAT_SEND_TEST_DB_URL"),
-                System.getenv("CHAT_SEND_TEST_DB_USER"), System.getenv("CHAT_SEND_TEST_DB_PASSWORD"));
-        jdbc = JdbcClient.create(data);
-        tx = new TransactionTemplate(new DataSourceTransactionManager(data));
-        tx.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
+        config.deliveries.set(0);
         sender = user();
         peer = user();
         conversation = insert("INSERT INTO conversations(type,created_by) VALUES ('DIRECT',?)", sender);
@@ -56,50 +103,12 @@ class MessageSendMySqlTest {
                 INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,duration_ms,storage_key)
                 VALUES (?,'VOICE','voice.m4a','audio/mp4',2048,500,?)
                 """, sender, UUID.randomUUID().toString());
+    }
 
-        // Test double for Media. No production storage or Media service is invoked.
-        var repository = new MessageSendRepository(jdbc);
-        record Lock(long owner, AttachmentDto.Kind kind, List<AttachmentDto> attachments)
-                implements MessageFileBinder.LockedFiles {}
-        MessageFileBinder binding = new MessageFileBinder() {
-            @Override
-            public LockedFiles lockForMessage(long owner, AttachmentDto.Kind kind, List<Long> ids) {
-                var files = ids.stream().map(id -> jdbc.sql("""
-                        SELECT kind,status,original_name,mime_type,size_bytes,duration_ms
-                        FROM files WHERE id=? AND owner_id=? FOR UPDATE
-                        """).params(id, owner).query((rs, n) -> {
-                    if (!kind.name().equals(rs.getString("kind"))) {
-                        throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Wrong kind");
-                    }
-                    if (!"PENDING".equals(rs.getString("status"))) {
-                        throw new ApiException(HttpStatus.CONFLICT, "CONFLICT", "File unavailable");
-                    }
-                    return new AttachmentDto(id.toString(), kind, rs.getString("original_name"),
-                            rs.getString("mime_type"), rs.getLong("size_bytes"),
-                            rs.getObject("duration_ms", Long.class), null, null, false);
-                }).optional().orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Missing file")))
-                        .toList();
-                return new Lock(owner, kind, files);
-            }
-
-            @Override
-            public void markAttached(LockedFiles lockedFiles) {
-                Lock lock = (Lock) lockedFiles;
-                for (var item : lock.attachments()) {
-                    assertEquals(1, jdbc.sql("SELECT COUNT(*) FROM message_attachments WHERE file_id=?")
-                            .param(Long.valueOf(item.fileId())).query(Integer.class).single());
-                    int changed = jdbc.sql("""
-                            UPDATE files SET status='ATTACHED',attached_at=UTC_TIMESTAMP(3)
-                            WHERE id=? AND owner_id=? AND kind=? AND status='PENDING'
-                            """).params(Long.valueOf(item.fileId()), lock.owner(), lock.kind().name()).update();
-                    if (changed != 1) throw new ApiException(HttpStatus.CONFLICT, "CONFLICT", "File unavailable");
-                }
-                if (failAfterAttach) throw new IllegalStateException("Simulated failure");
-            }
-        };
-        service = new MessageSendService(repository, Optional.of(binding), event -> {
-            if (event instanceof MessageSendService.Delivery) deliveries.incrementAndGet();
-        });
+    @Test
+    void mediaRequiresTheChatTransaction() {
+        assertThrows(IllegalTransactionStateException.class,
+                () -> media.lockForMessage(sender, AttachmentDto.Kind.VOICE, List.of(file)));
     }
 
     @Test
@@ -113,15 +122,15 @@ class MessageSendMySqlTest {
                 WHERE conversation_id=? AND user_id=?
                 """).params(group, former).update();
         var text = new Send(UUID.randomUUID(), Type.TEXT, "Hi", null, List.of());
-        var result = tx.execute(s -> service.send(sender, group, text));
+        var result = service.send(sender, group, text);
         long messageId = Long.parseLong(result.message().messageId());
         var reply = new Send(UUID.randomUUID(), Type.TEXT, "Hello", messageId, List.of());
-        assertEquals("Hi", tx.execute(s -> service.send(peer, group, reply)).message().replyTo().preview());
+        assertEquals("Hi", service.send(peer, group, reply).message().replyTo().preview());
         assertEquals("NOT_FOUND", assertThrows(ApiException.class,
-                () -> tx.execute(s -> service.send(former, group, text))).getCode());
+                () -> service.send(former, group, text)).getCode());
         assertEquals(0, jdbc.sql("SELECT unread_count FROM conversation_members WHERE user_id=?")
                 .param(former).query(Integer.class).single());
-        assertEquals(2, deliveries.get());
+        assertEquals(2, config.deliveries.get());
     }
 
     @Test
@@ -130,24 +139,51 @@ class MessageSendMySqlTest {
         var image = new Send(UUID.randomUUID(), Type.IMAGE, null, null, List.of(Long.toString(file)));
         var missing = new Send(UUID.randomUUID(), Type.VOICE, null, null, List.of(Long.toString(Long.MAX_VALUE)));
         assertEquals("NOT_FOUND", assertThrows(ApiException.class,
-                () -> tx.execute(s -> service.send(peer, conversation, voice))).getCode());
+                () -> service.send(peer, conversation, voice)).getCode());
         assertEquals("NOT_FOUND", assertThrows(ApiException.class,
-                () -> tx.execute(s -> service.send(sender, conversation, missing))).getCode());
+                () -> service.send(sender, conversation, missing)).getCode());
         assertEquals("VALIDATION_ERROR", assertThrows(ApiException.class,
-                () -> tx.execute(s -> service.send(sender, conversation, image))).getCode());
+                () -> service.send(sender, conversation, image)).getCode());
         assertEquals(0, count("messages"));
         assertEquals(0, count("message_attachments"));
-        assertEquals(0, deliveries.get());
+        assertEquals(0, config.deliveries.get());
     }
 
     @Test
     void rollbackRestoresPendingFile() {
-        failAfterAttach = true;
-        assertThrows(IllegalStateException.class, () -> send(UUID.randomUUID()));
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            assertTrue(send(UUID.randomUUID()).created());
+            assertEquals("ATTACHED", jdbc.sql("SELECT status FROM files WHERE id=?").param(file).query(String.class).single());
+            assertEquals(1, count("message_attachments"));
+            assertEquals(0, config.deliveries.get());
+            status.setRollbackOnly();
+        });
         assertEquals("PENDING", jdbc.sql("SELECT status FROM files WHERE id=?").param(file).query(String.class).single());
         assertEquals(0, count("messages"));
         assertEquals(0, count("message_attachments"));
-        assertEquals(0, deliveries.get());
+        assertEquals(0, config.deliveries.get());
+    }
+
+    @Test
+    void multipleFilesPreserveRequestOrderOnCreateAndReplay() {
+        long first = image();
+        long second = image();
+        var ids = List.of(Long.toString(second), Long.toString(first));
+        Send request = new Send(UUID.randomUUID(), Type.IMAGE, "images", null, ids);
+        var created = service.send(sender, conversation, request);
+        var replay = service.send(sender, conversation, request);
+        assertTrue(created.created());
+        assertFalse(replay.created());
+        assertEquals(ids, created.message().attachments().stream().map(AttachmentDto::fileId).toList());
+        assertEquals(created.message().attachments(), replay.message().attachments());
+        assertEquals(1, config.deliveries.get());
+    }
+
+    private long image() {
+        return insert("""
+                INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,width,height,storage_key)
+                VALUES (?,'IMAGE','sample.png','image/png',2048,20,20,?)
+                """, sender, UUID.randomUUID().toString());
     }
 
     @Test
@@ -165,30 +201,46 @@ class MessageSendMySqlTest {
 
     @Test
     void concurrentDifferentRequestsCannotShareOnePendingFile() throws Exception {
-        race(UUID.randomUUID(), UUID.randomUUID(), 409);
+        race(conversation, UUID.randomUUID(), conversation, UUID.randomUUID(), 409);
+        checkSingleSend();
+    }
+
+    @Test
+    void differentConversationsCompeteForTheSamePendingFile() throws Exception {
+        long group = insert("INSERT INTO conversations(type,title,created_by) VALUES ('GROUP','files',?)", sender);
+        jdbc.sql("INSERT INTO conversation_members(conversation_id,user_id) VALUES (?,?),(?,?)")
+                .params(group, sender, group, peer).update();
+        race(conversation, UUID.randomUUID(), group, UUID.randomUUID(), 409);
+        assertEquals(1, jdbc.sql("SELECT COUNT(*) FROM message_attachments WHERE file_id=?")
+                .param(file).query(Integer.class).single());
+        assertEquals(1, jdbc.sql("SELECT COUNT(*) FROM messages WHERE sender_id=?")
+                .param(sender).query(Integer.class).single());
+        assertEquals(1, jdbc.sql("SELECT SUM(unread_count) FROM conversation_members WHERE user_id=?")
+                .param(peer).query(Integer.class).single());
+        assertEquals(1, config.deliveries.get());
     }
 
     @Test
     void concurrentSameRequestCreatesOnlyOnce() throws Exception {
         UUID id = UUID.randomUUID();
-        race(id, id, 200);
-    }
-
-    private void race(UUID a, UUID b, int otherStatus) throws Exception {
-        var start = new CyclicBarrier(2);
-        try (var pool = Executors.newFixedThreadPool(2)) {
-            var one = pool.submit(() -> attempt(start, a));
-            var two = pool.submit(() -> attempt(start, b));
-            var statuses = List.of(one.get(15, TimeUnit.SECONDS), two.get(15, TimeUnit.SECONDS));
-            assertTrue(statuses.contains(201) && statuses.contains(otherStatus), statuses.toString());
-        }
+        race(conversation, id, conversation, id, 200);
         checkSingleSend();
     }
 
-    private int attempt(CyclicBarrier start, UUID id) throws Exception {
+    private void race(long first, UUID a, long second, UUID b, int otherStatus) throws Exception {
+        var start = new CyclicBarrier(2);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var one = pool.submit(() -> attempt(start, first, a));
+            var two = pool.submit(() -> attempt(start, second, b));
+            var statuses = List.of(one.get(15, TimeUnit.SECONDS), two.get(15, TimeUnit.SECONDS));
+            assertTrue(statuses.contains(201) && statuses.contains(otherStatus), statuses.toString());
+        }
+    }
+
+    private int attempt(CyclicBarrier start, long target, UUID id) throws Exception {
         start.await(5, TimeUnit.SECONDS);
         try {
-            return send(id).created() ? 201 : 200;
+            return send(target, id).created() ? 201 : 200;
         } catch (ApiException failure) {
             return failure.getStatus().value();
         }
@@ -197,7 +249,7 @@ class MessageSendMySqlTest {
     private void checkSingleSend() {
         assertEquals(1, count("messages"));
         assertEquals(1, count("message_attachments"));
-        assertEquals(1, deliveries.get());
+        assertEquals(1, config.deliveries.get());
         assertEquals(1, jdbc.sql("SELECT unread_count FROM conversation_members WHERE conversation_id=? AND user_id=?")
                 .params(conversation, peer).query(Integer.class).single());
     }
@@ -208,8 +260,12 @@ class MessageSendMySqlTest {
     }
 
     private Result send(UUID id) {
-        return tx.execute(status -> service.send(sender, conversation,
-                new Send(id, Type.VOICE, null, null, List.of(Long.toString(file)))));
+        return send(conversation, id);
+    }
+
+    private Result send(long target, UUID id) {
+        return service.send(sender, target,
+                new Send(id, Type.VOICE, null, null, List.of(Long.toString(file))));
     }
 
     private long user() {

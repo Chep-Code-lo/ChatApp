@@ -9,10 +9,10 @@ import com.example.chatapp.chat.repository.MessageSendRepository.Stored;
 import com.example.chatapp.common.dto.AttachmentDto;
 import com.example.chatapp.common.dto.RealtimeEvent;
 import com.example.chatapp.common.exception.ApiException;
+import com.example.chatapp.media.service.MediaAttachmentService;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,10 +30,10 @@ public class MessageSendService {
 
     private static final Logger log = LoggerFactory.getLogger(MessageSendService.class);
     private final MessageSendRepository repository;
-    private final Optional<MessageFileBinder> media;
+    private final MediaAttachmentService media;
     private final ApplicationEventPublisher events;
 
-    public MessageSendService(MessageSendRepository repository, Optional<MessageFileBinder> media,
+    public MessageSendService(MessageSendRepository repository, MediaAttachmentService media,
                               ApplicationEventPublisher events) {
         this.repository = repository;
         this.media = media;
@@ -53,10 +53,6 @@ public class MessageSendService {
             throw missing();
         }
 
-        if (request.type() != Type.TEXT && media.isEmpty()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "UPSTREAM_UNAVAILABLE", "Dịch vụ gắn tệp chưa sẵn sàng");
-        }
         long id;
         try {
             id = repository.insert(user, conversation, request);
@@ -65,16 +61,15 @@ public class MessageSendService {
         }
         List<AttachmentDto> files = List.of();
         if (request.type() != Type.TEXT) {
-            var binder = media.orElseThrow();
             var ids = request.attachmentIds().stream().map(Long::valueOf).toList();
             var kind = AttachmentDto.Kind.valueOf(request.type().name());
-            var lockedFiles = binder.lockForMessage(user, kind, ids);
+            var lockedFiles = media.lockForMessage(user, kind, ids);
             files = List.copyOf(lockedFiles.attachments());
             if (!fileIds(files).equals(request.attachmentIds()) || files.stream().anyMatch(file -> file.kind() != kind)) {
                 throw new IllegalStateException("Media attachment mismatch");
             }
             repository.link(conversation, id, request.type(), ids);
-            binder.markAttached(lockedFiles);
+            media.markAttached(lockedFiles);
         }
         repository.advance(conversation, id, user);
         Message message = repository.response(id, files, Map.of());
