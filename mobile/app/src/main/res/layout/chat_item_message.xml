@@ -66,6 +66,10 @@
                     <TextView android:id="@+id/chatMessageTime" android:layout_width="wrap_content"
                         android:layout_height="wrap_content" android:layout_marginStart="8dp" android:drawablePadding="4dp"
                         android:textAppearance="@style/Text.Luma.Caption" tools:text="10:45" />
+                    <TextView android:id="@+id/chatMessageStatus" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginStart="6dp"
+                        android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/chat_outgoing_metadata"
+                        android:visibility="gone" tools:visibility="visible" tools:text="@string/chat_message_read" />
                 </LinearLayout>
             </LinearLayout>
 

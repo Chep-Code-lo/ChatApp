@@ -1,0 +1,183 @@
+package com.example.chatapp.chat;
+
+import androidx.appcompat.app.AlertDialog;
+import com.example.chatapp.R;
+
+final class ChatVoiceComposer {
+    private final ChatConversationActivity activity;
+    private final String path;
+    private final VoicePlayback playback;
+    private VoiceDraft voiceDraft;
+    private AlertDialog voiceDialog;
+    private boolean voiceUploading;
+
+    ChatVoiceComposer(ChatConversationActivity activity, String path) {
+        this.activity = activity;
+        this.path = path;
+        this.playback = new VoicePlayback(activity, activity.main);
+    }
+
+    boolean isUploading() {
+        return voiceUploading;
+    }
+
+    void prepareForCall() {
+        if (!voiceUploading) {
+            discardVoice();
+        }
+        playback.close();
+    }
+
+    void stop() {
+        playback.close();
+        if (voiceDraft != null && voiceDraft.recording()) {
+            discardVoice();
+        }
+    }
+
+    void close() {
+        playback.close();
+        discardVoice();
+    }
+
+    void record() {
+        if (voiceUploading || activity.calls.isActive()) {
+            return;
+        }
+        if (voiceDraft != null) {
+            reviewVoice();
+            return;
+        }
+        activity.withMicrophone(() -> {
+            if (voiceUploading || activity.calls.isActive()) {
+                return;
+            }
+            discardVoice();
+            playback.close();
+            try {
+                voiceDraft = new VoiceDraft(activity);
+                voiceDialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_voice_message)
+                        .setMessage(activity.getString(R.string.chat_voice_recording, "0:00"))
+                        .setNegativeButton(android.R.string.cancel, (dialog, button) -> discardVoice())
+                        .setPositiveButton(R.string.chat_voice_stop, (dialog, button) -> stopRecording()).create();
+                voiceDialog.setOnCancelListener(dialog -> discardVoice());
+                voiceDialog.show();
+                activity.main.post(recordingClock);
+            } catch (Exception failure) {
+                discardVoice();
+                activity.loadError();
+            }
+        });
+    }
+
+    private final Runnable recordingClock = new Runnable() {
+        @Override public void run() {
+            if (voiceDraft == null || !voiceDraft.recording() || voiceDialog == null) {
+                return;
+            }
+            if (voiceDraft.elapsed() >= VoiceTransfer.MAX_DURATION_MS - 2_000) {
+                stopRecording();
+                return;
+            }
+            voiceDialog.setMessage(activity.getString(R.string.chat_voice_recording, VoicePlayback.duration(voiceDraft.elapsed())));
+            activity.main.postDelayed(this, 250);
+        }
+    };
+
+    private void stopRecording() {
+        if (voiceDraft == null || !voiceDraft.recording()) {
+            return;
+        }
+        activity.main.removeCallbacks(recordingClock);
+        try {
+            voiceDraft.finish();
+            reviewVoice();
+        } catch (RuntimeException failure) {
+            discardVoice();
+            activity.loadError();
+        }
+    }
+
+    private void reviewVoice() {
+        if (voiceDialog != null) {
+            voiceDialog.dismiss();
+        }
+        voiceDialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_voice_message)
+                .setNegativeButton(android.R.string.cancel, (dialog, button) -> discardVoice())
+                .setPositiveButton(R.string.chat_send, (dialog, button) -> uploadVoice()).create();
+        voiceDialog.setOnCancelListener(dialog -> discardVoice());
+        voiceDialog.show();
+    }
+
+    private void uploadVoice() {
+        if (voiceDraft == null || voiceDraft.recording() || voiceUploading || activity.calls.isActive()) {
+            return;
+        }
+        VoiceDraft draft = voiceDraft;
+        voiceUploading = true;
+        long length = Math.max(1, draft.file.length());
+        var progress = new AlertDialog.Builder(activity).setMessage(activity.getString(R.string.chat_voice_progress, 0))
+                .setCancelable(false).create();
+        voiceDialog = progress;
+        progress.show();
+        activity.run(() -> {
+            int[] previous = {0};
+            var stored = activity.session.data.upload(path + "/voice", draft.id, draft.file, uploaded -> {
+                int percent = (int) Math.min(100, 100 * uploaded / length);
+                if (percent <= previous[0]) {
+                    return;
+                }
+                previous[0] = percent;
+                activity.main.post(() -> {
+                    if (voiceDialog == progress && progress.isShowing()) {
+                        progress.setMessage(activity.getString(R.string.chat_voice_progress, percent));
+                    }
+                });
+            });
+            if (stored == null || !draft.id.equals(stored.optString("clientMessageId"))
+                    || stored.optLong("messageId") <= 0 || !"VOICE".equals(stored.optString("type"))
+                    || !path.equals("/conversations/" + stored.optLong("conversationId"))) {
+                throw new IllegalStateException("Mismatched voice acknowledgement");
+            }
+            return stored;
+        }, saved -> {
+            voiceUploading = false;
+            discardVoice();
+            activity.onVoiceSent(saved);
+        }, () -> {
+            voiceUploading = false;
+            progress.dismiss();
+            if (!activity.foreground || activity.calls.isActive()) {
+                voiceDialog = null;
+                return;
+            }
+            voiceDialog = new AlertDialog.Builder(activity).setMessage(R.string.chat_message_failed)
+                    .setPositiveButton(R.string.chat_voice_retry, (dialog, button) -> uploadVoice())
+                    .setOnCancelListener(dialog -> discardVoice())
+                    .setNegativeButton(android.R.string.cancel, (dialog, button) -> discardVoice()).show();
+        });
+    }
+
+    private void discardVoice() {
+        activity.main.removeCallbacks(recordingClock);
+        if (voiceDialog != null) {
+            voiceDialog.dismiss();
+            voiceDialog = null;
+        }
+        if (voiceDraft != null) {
+            voiceDraft.close();
+            voiceDraft = null;
+        }
+    }
+
+    void play(long message) {
+        if (message <= 0 || !activity.foreground || activity.calls.isActive() || voiceDraft != null) {
+            return;
+        }
+        try {
+            playback.open(activity.session.data.audio(path + "/messages/" + message + "/audio"));
+        } catch (Exception failure) {
+            activity.loadError();
+        }
+    }
+}

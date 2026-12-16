@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="chat_voice_message">Tin nhắn thoại</string>
+    <string name="chat_voice_play">Phát</string>
+    <string name="chat_voice_pause">Tạm dừng</string>
+    <string name="chat_voice_recording">Đang ghi âm %1$s</string>
+    <string name="chat_voice_stop">Dừng ghi âm</string>
+    <string name="chat_voice_permission">Cần quyền microphone để ghi âm hoặc gọi thoại.</string>
+    <string name="chat_voice_progress">Đang gửi bản ghi %1$d%%</string>
+    <string name="chat_voice_retry">Gửi lại</string>
+    <string name="chat_call_connecting">Đang kết nối cuộc gọi…</string>
+    <string name="chat_call_connected">Đang gọi thoại</string>
+    <string name="chat_call_accept">Chấp nhận</string>
+    <string name="chat_call_reject">Từ chối</string>
+    <string name="chat_call_end">Kết thúc</string>
+    <string name="chat_call_failed">Không thể kết nối cuộc gọi.</string>
+    <string name="chat_call_history">Lịch sử cuộc gọi</string>
+    <string name="chat_call_history_empty">Chưa có cuộc gọi</string>
+    <string name="chat_call_rejected">Đã từ chối</string>
+    <string name="chat_call_cancelled">Đã hủy</string>
     <string name="chat_title">Tin nhắn</string>
     <string name="chat_brand">QALL</string>
     <string name="chat_profile">Mở hồ sơ</string>
@@ -17,6 +35,7 @@
     <string name="chat_search_title">Tìm kiếm cuộc trò chuyện</string>
     <string name="chat_search_hint">Tìm người dùng hoặc tin nhắn…</string>
     <string name="chat_search_results">%1$d kết quả</string>
+    <string name="chat_search_length">Nhập từ 2 đến 100 ký tự để tìm kiếm.</string>
     <string name="chat_search_messages_section">Hội thoại &amp; tin nhắn</string>
     <string name="chat_search_users_section">Người dùng</string>
     <string name="chat_search_empty">Không tìm thấy kết quả</string>
