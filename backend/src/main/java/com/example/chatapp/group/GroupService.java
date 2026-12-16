@@ -1,40 +1,40 @@
 package com.example.chatapp.group;
 
-import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.common.dto.CursorPage;
-import com.example.chatapp.group.dto.GroupDtos;
+import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.group.dto.GroupDtos.Detail;
 import com.example.chatapp.group.dto.GroupDtos.Invite;
-import com.example.chatapp.group.dto.GroupDtos.Message;
 import com.example.chatapp.group.dto.GroupDtos.Summary;
+import com.example.chatapp.group.dto.GroupDtos;
+import com.example.chatapp.group.dto.GroupEventDtos;
 import com.example.chatapp.group.entity.GroupAvatarFile;
 import com.example.chatapp.group.entity.GroupConversation;
 import com.example.chatapp.group.entity.GroupInviteLink;
 import com.example.chatapp.group.entity.GroupMember;
-import com.example.chatapp.group.entity.GroupMessage;
+import com.example.chatapp.group.entity.GroupMemberId;
 import com.example.chatapp.group.repository.GroupAvatarRepository;
 import com.example.chatapp.group.repository.GroupConversationRepository;
 import com.example.chatapp.group.repository.GroupInviteRepository;
 import com.example.chatapp.group.repository.GroupMemberRepository;
-import com.example.chatapp.group.repository.GroupMessageRepository;
 import com.example.chatapp.group.repository.GroupReferenceRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.time.Instant;
-import java.time.DateTimeException;
+import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -44,41 +44,27 @@ public class GroupService {
     private final GroupConversationRepository conversations;
     private final GroupMemberRepository members;
     private final GroupInviteRepository invites;
-    private final GroupMessageRepository messages;
+    private final GroupEvents events;
     private final GroupAvatarRepository files;
     private final GroupReferenceRepository references;
     private final SecureRandom random = new SecureRandom();
 
     public GroupService(GroupConversationRepository conversations, GroupMemberRepository members,
-                        GroupInviteRepository invites, GroupMessageRepository messages,
+                        GroupInviteRepository invites, GroupEvents events,
                         GroupAvatarRepository files, GroupReferenceRepository references) {
         this.conversations = conversations;
         this.members = members;
         this.invites = invites;
-        this.messages = messages;
+        this.events = events;
         this.files = files;
         this.references = references;
-    }
-
-    @Transactional(readOnly = true)
-    public CursorPage<Summary> groupPage(long userId, String cursor, int limit) {
-        if (limit < 1) throw bad("VALIDATION_ERROR", "limit phải lớn hơn 0.");
-        int pageSize = Math.min(limit, 50);
-        GroupCursor decoded = cursor == null ? null : decodeGroupCursor(cursor);
-        List<Summary> page = conversations.findGroupPage(userId,
-                        decoded == null ? null : decoded.updatedAt(), decoded == null ? 0 : decoded.id(),
-                        PageRequest.of(0, pageSize + 1))
-                .stream().map(GroupDtos.SummaryView::toDto).toList();
-        List<Summary> items = page.subList(0, Math.min(pageSize, page.size()));
-        String next = page.size() <= pageSize ? null : encodeGroupCursor(items.getLast());
-        return CursorPage.of(items, next);
     }
 
     @Transactional
     public Detail create(long userId, String name, List<Long> requestedIds, Long avatarFileId) {
         String title = normalizedName(name);
         List<Long> memberIds = requestedIds.stream().distinct().filter(id -> id != userId).toList();
-        if (memberIds.size() < 2) throw bad("TOO_FEW_MEMBERS", "Chọn ít nhất hai thành viên khác.");
+        if (memberIds.size() < 2) throw bad("Chọn ít nhất hai thành viên khác.");
         if (memberIds.size() + 1 > MAX_MEMBERS) throw conflict("GROUP_FULL", "Nhóm đã đủ thành viên.");
         requireFriends(userId, memberIds);
 
@@ -87,6 +73,9 @@ public class GroupService {
         members.saveAll(memberIds.stream()
                 .map(memberId -> new GroupMember(group.getId(), memberId, GroupMember.Role.MEMBER)).toList());
         if (avatarFileId != null) attachAvatar(group, userId, avatarFileId);
+        Set<Long> participants = new HashSet<>(memberIds);
+        participants.add(userId);
+        events.joined(group.getId(), participants);
         return detail(userId, group.getId());
     }
 
@@ -111,232 +100,249 @@ public class GroupService {
     public CursorPage<GroupDtos.Member> memberPage(long userId, long groupId, String cursor, int limit) {
         conversations.lockForRead(groupId).orElseThrow(this::missingGroup);
         members.findActiveMember(groupId, userId).orElseThrow(this::missingGroup);
-        if (limit < 1) throw bad("VALIDATION_ERROR", "limit phải lớn hơn 0.");
-        int pageSize = Math.min(limit, 50);
-        long after = cursor == null ? 0 : decodeMemberCursor(cursor, groupId);
-        List<GroupDtos.Member> page = members.findMemberPage(groupId, after, PageRequest.of(0, pageSize + 1))
+        GroupPage page = GroupPage.of("members:" + userId + ":" + groupId, cursor, limit, 0);
+        var rows = members.findMemberPage(groupId, page.position(), PageRequest.of(0, page.size() + 1))
                 .stream().map(GroupDtos.MemberView::toDto).toList();
-        List<GroupDtos.Member> items = page.subList(0, Math.min(pageSize, page.size()));
-        String next = page.size() <= pageSize ? null
-                : encodeMemberCursor(groupId, items.getLast().userId());
-        return CursorPage.of(items, next);
+        return page.result(rows, GroupDtos.Member::userId);
     }
 
     @Transactional
     public void addMembers(long userId, long groupId, List<Long> requestedIds) {
-        GroupConversation group = lockGroup(groupId);
+        lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
-        requireOpen(group);
-        List<Long> memberIds = requestedIds.stream().distinct().filter(id -> id != userId).toList();
-        if (memberIds.isEmpty()) return;
+        if (requestedIds.contains(userId)) {
+            throw forbidden("Không thể thêm chính mình vào nhóm.");
+        }
+
+        List<Long> memberIds = requestedIds.stream().distinct().toList();
         requireFriends(userId, memberIds);
+        if (memberIds.size() >= MAX_MEMBERS) {
+            throw conflict("GROUP_FULL", "Nhóm đã đủ thành viên.");
+        }
 
         Map<Long, GroupMember> existing = members.lockExistingMembers(groupId, memberIds).stream()
                 .collect(Collectors.toMap(GroupMember::getUserId, Function.identity()));
-        long addedCount = memberIds.stream()
-                .filter(id -> !existing.containsKey(id) || !existing.get(id).isActive()).count();
-        if (members.countActiveMembers(groupId) + addedCount > MAX_MEMBERS)
+        var added = memberIds.stream().filter(id -> !existing.containsKey(id) || !existing.get(id).isActive())
+                .collect(Collectors.toSet());
+        if (added.isEmpty()) return;
+        Set<Long> previous = members.activeIds(groupId);
+        if (previous.size() + added.size() > MAX_MEMBERS)
             throw conflict("GROUP_FULL", "Nhóm đã đủ thành viên.");
 
-        for (Long memberId : memberIds) {
-            GroupMember existingMember = existing.get(memberId);
-            if (existingMember == null) members.save(new GroupMember(groupId, memberId, GroupMember.Role.MEMBER));
-            else if (!existingMember.isActive()) existingMember.rejoin();
+        for (Long id : added) {
+            GroupMember member = existing.get(id);
+            if (member == null) members.save(new GroupMember(groupId, id, GroupMember.Role.MEMBER));
+            else member.rejoin();
         }
-        conversations.touchUpdatedAt(group.getId());
+        conversations.touchUpdatedAt(groupId);
+        var newMembers = members.findAddedMembers(groupId, added).stream().map(GroupDtos.MemberView::toDto).toList();
+        notifyAdded(groupId, userId, previous, newMembers);
+        events.joined(groupId, added);
     }
 
     @Transactional
     public void removeMember(long userId, long groupId, long memberId) {
-        lockGroup(groupId);
+        lockGroup(groupId, userId);
         GroupMember actor = activeMember(groupId, userId);
         requireManager(actor);
-        GroupMember target = members.lockMember(groupId, memberId).orElseThrow(this::missingGroup);
-        if (!target.isActive()) throw missingGroup();
+        GroupMember target = activeMember(groupId, memberId);
         if (memberId == userId || target.getRole() == GroupMember.Role.OWNER
                 || (actor.getRole() == GroupMember.Role.ADMIN && target.getRole() == GroupMember.Role.ADMIN)) {
-            throw forbidden("REMOVE_MEMBER_FORBIDDEN", "Bạn không có quyền xóa thành viên này.");
+            throw forbidden("Bạn không có quyền xóa thành viên này.");
         }
+        Set<Long> recipients = members.activeIds(groupId);
         target.leave(GroupMember.LeftReason.REMOVED);
         invites.revokeCreatedBy(groupId, memberId, now());
         conversations.touchUpdatedAt(groupId);
+        events.send(recipients, "group.member.removed",
+                new GroupEventDtos.MemberRemoved(groupId, memberId, GroupMember.LeftReason.REMOVED));
     }
 
     @Transactional
     public void leave(long userId, long groupId) {
-        lockGroup(groupId);
+        GroupConversation group = lockGroup(groupId, userId);
         GroupMember member = activeMember(groupId, userId);
-        if (member.getRole() == GroupMember.Role.OWNER && members.countActiveMembers(groupId) > 1)
+        Set<Long> recipients = members.activeIds(groupId);
+        if (member.getRole() == GroupMember.Role.OWNER && recipients.size() > 1)
             throw conflict("OWNER_MUST_TRANSFER", "Chủ nhóm phải chuyển quyền trước khi rời nhóm.");
 
         member.leave(GroupMember.LeftReason.LEFT);
-        invites.revokeCreatedBy(groupId, userId, now());
         if (member.getRole() == GroupMember.Role.OWNER) {
-            conversations.closeGroup(groupId);
+            group.close();
             invites.revokeAllForGroup(groupId, now());
+            notifyUpdated(group, recipients);
         } else {
+            invites.revokeCreatedBy(groupId, userId, now());
             conversations.touchUpdatedAt(groupId);
         }
+        events.send(recipients, "group.member.removed",
+                new GroupEventDtos.MemberRemoved(groupId, userId, GroupMember.LeftReason.LEFT));
     }
 
     @Transactional
-    public void rename(long userId, long groupId, String name) {
-        GroupConversation group = lockGroup(groupId);
+    public Detail rename(long userId, long groupId, String name) {
+        GroupConversation group = lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
-        requireOpen(group);
-        group.rename(normalizedName(name));
+        String title = normalizedName(name);
+        if (!title.equals(group.getTitle())) {
+            group.rename(title);
+            notifyUpdated(group, members.activeIds(groupId));
+        }
+        return detail(userId, groupId);
     }
 
     @Transactional
-    public void setAvatar(long userId, long groupId, long fileId) {
-        GroupConversation group = lockGroup(groupId);
+    public Detail setAvatar(long userId, long groupId, long fileId) {
+        GroupConversation group = lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
-        requireOpen(group);
-        attachAvatar(group, userId, fileId);
+        if (!Long.valueOf(fileId).equals(group.getAvatarFileId())) {
+            attachAvatar(group, userId, fileId);
+            notifyUpdated(group, members.activeIds(groupId));
+        }
+        return detail(userId, groupId);
     }
 
     @Transactional
     public void deleteAvatar(long userId, long groupId) {
-        GroupConversation group = lockGroup(groupId);
+        GroupConversation group = lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
-        group.setAvatarFileId(null);
+        if (group.getAvatarFileId() != null) {
+            group.setAvatarFileId(null);
+            notifyUpdated(group, members.activeIds(groupId));
+        }
     }
 
     @Transactional
-    public void changeRole(long userId, long groupId, long memberId, GroupMember.Role role) {
-        lockGroup(groupId);
+    public Detail changeRole(long userId, long groupId, long memberId, GroupMember.Role role) {
+        lockGroup(groupId, userId);
         if (activeMember(groupId, userId).getRole() != GroupMember.Role.OWNER)
-            throw forbidden("OWNER_REQUIRED", "Chỉ chủ nhóm được đổi vai trò.");
-        if (role == GroupMember.Role.OWNER)
-            throw bad("INVALID_ROLE", "Không thể cấp OWNER bằng API này.");
-        GroupMember target = members.lockMember(groupId, memberId).orElseThrow(this::missingGroup);
-        if (!target.isActive()) throw missingGroup();
+            throw forbidden("Chỉ chủ nhóm được đổi vai trò.");
+        if (role == null || role == GroupMember.Role.OWNER)
+            throw bad("Không thể cấp OWNER bằng API này.");
+        GroupMember target = activeMember(groupId, memberId);
         if (target.getRole() == GroupMember.Role.OWNER)
-            throw forbidden("ROLE_CHANGE_FORBIDDEN", "Không thể đổi vai trò thành viên này.");
-        target.setRole(role);
+            throw forbidden("Không thể đổi vai trò thành viên này.");
+        if (target.getRole() != role) {
+            target.setRole(role);
+            if (role == GroupMember.Role.MEMBER) invites.revokeCreatedBy(groupId, memberId, now());
+            conversations.touchUpdatedAt(groupId);
+            notifyRole(groupId, target, members.activeIds(groupId));
+        }
+        return detail(userId, groupId);
     }
 
     @Transactional
-    public void transferOwnership(long userId, long groupId, long newOwnerId) {
-        lockGroup(groupId);
+    public Detail transferOwnership(long userId, long groupId, long newOwnerId) {
+        lockGroup(groupId, userId);
         GroupMember owner = activeMember(groupId, userId);
         if (owner.getRole() != GroupMember.Role.OWNER)
-            throw forbidden("OWNER_REQUIRED", "Chỉ chủ nhóm được chuyển quyền.");
+            throw forbidden("Chỉ chủ nhóm được chuyển quyền.");
         GroupMember nextOwner = members.lockMember(groupId, newOwnerId).orElseThrow(this::missingGroup);
         if (!nextOwner.isActive() || newOwnerId == userId)
-            throw bad("INVALID_OWNER", "Chủ mới phải là thành viên khác.");
+            throw bad("Chủ mới phải là thành viên khác.");
 
         owner.setRole(GroupMember.Role.ADMIN);
         members.flush();
         nextOwner.setRole(GroupMember.Role.OWNER);
+        conversations.touchUpdatedAt(groupId);
+        var recipients = members.activeIds(groupId);
+        notifyRole(groupId, owner, recipients);
+        notifyRole(groupId, nextOwner, recipients);
+        return detail(userId, groupId);
     }
 
     @Transactional
     public Invite createInvite(long userId, long groupId, int expiryHours) {
-        GroupConversation group = lockGroup(groupId);
+        lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
-        requireOpen(group);
         if (expiryHours < 1 || expiryHours > 168)
-            throw bad("VALIDATION_ERROR", "Link mời phải có thời hạn từ 1 đến 168 giờ.");
+            throw bad("Link mời phải có thời hạn từ 1 đến 168 giờ.");
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        LocalDateTime createdAt = now();
         GroupInviteLink saved = invites.saveAndFlush(
-                new GroupInviteLink(groupId, hash(token), userId, now().plusHours(expiryHours)));
+                new GroupInviteLink(groupId, hash(token), userId, createdAt, createdAt.plusHours(expiryHours)));
         return new Invite(saved.getId(), token, saved.getExpiresAt());
     }
 
     @Transactional
     public void revokeInvite(long userId, long groupId, long inviteId) {
-        lockGroup(groupId);
+        lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
-        invites.lockInvite(groupId, inviteId).orElseThrow(this::invalidInvite).revoke();
+        invites.lockInvite(groupId, inviteId).filter(link -> link.active(now()))
+                .orElseThrow(this::invalidInvite).revoke();
     }
 
-    @Transactional
+    // The token lookup precedes the group lock. Read the latest membership after waiting for that lock.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public GroupDtos.JoinResult join(long userId, String token) {
         if (!references.isActiveUser(userId)) throw missingGroup();
-        long groupId = invites.findConversationIdByTokenHash(hash(token)).orElseThrow(this::invalidInvite);
-        GroupConversation group = conversations.lockGroupForJoin(groupId).orElseThrow(this::missingGroup);
-        invites.lockByTokenHash(hash(token)).filter(link -> link.active(now())).orElseThrow(this::invalidInvite);
+        String tokenHash = hash(token);
+        long groupId = invites.findConversationIdByTokenHash(tokenHash).orElseThrow(this::invalidInvite);
+        GroupConversation group = conversations.lockGroup(groupId).orElseThrow(this::missingGroup);
+        // Closing a group also revokes its links. Report GROUP_CLOSED for a known token in that group.
         requireOpen(group);
+        var link = invites.lockByTokenHash(tokenHash).filter(i -> i.getConversationId() == groupId && i.active(now()))
+                .orElseThrow(this::invalidInvite);
         GroupMember existing = members.lockMember(groupId, userId).orElse(null);
         if (existing != null && existing.isActive()) return new GroupDtos.JoinResult(detail(userId, groupId), false);
         if (existing != null && existing.wasRemoved())
-            throw forbidden("GROUP_REJOIN_FORBIDDEN", "Hãy liên hệ quản trị viên nhóm.");
-        if (members.countActiveMembers(groupId) >= MAX_MEMBERS)
-            throw conflict("GROUP_FULL", "Nhóm đã đủ thành viên.");
+            throw forbidden("Hãy liên hệ quản trị viên để được thêm lại vào nhóm.");
+        Set<Long> previous = members.activeIds(groupId);
+        if (previous.size() >= MAX_MEMBERS) throw conflict("GROUP_FULL", "Nhóm đã đủ thành viên.");
         if (existing == null) members.save(new GroupMember(groupId, userId, GroupMember.Role.MEMBER));
         else existing.rejoin();
-        conversations.touchUpdatedAt(group.getId());
-        return new GroupDtos.JoinResult(detail(userId, groupId), true);
+        conversations.touchUpdatedAt(groupId);
+        Detail result = detail(userId, groupId);
+        notifyAdded(groupId, link.getCreatedBy(), previous,
+                result.members().stream().filter(m -> m.userId() == userId).toList());
+        events.joined(groupId, Set.of(userId));
+        return new GroupDtos.JoinResult(result, true);
     }
 
-    @Transactional(readOnly = true)
-    public List<Message> messages(long userId, long groupId, Long beforeId, int limit) {
-        conversations.lockForRead(groupId).orElseThrow(this::missingGroup);
-        members.findActiveMember(groupId, userId).orElseThrow(this::missingGroup);
-        if (limit < 1 || (beforeId != null && beforeId < 1))
-            throw bad("VALIDATION_ERROR", "Thông tin phân trang không hợp lệ.");
-        return messages.page(groupId, beforeId == null ? Long.MAX_VALUE : beforeId,
-                        PageRequest.of(0, Math.min(limit, 50))).stream()
-                .map(this::toDto).toList();
-    }
-
-    @Transactional
-    public GroupDtos.SendResult send(long userId, long groupId, UUID clientMessageId, String text) {
-        GroupConversation group = lockGroup(groupId);
-        activeMember(groupId, userId);
-        requireOpen(group);
-        references.lockActiveUser(userId);
-        String body = text.strip();
-        if (body.isEmpty()) throw bad("VALIDATION_ERROR", "Nội dung tin nhắn không được rỗng.");
-
-        var previous = messages.findBySenderIdAndClientMessageId(userId, clientMessageId.toString());
-        if (previous.isPresent()) {
-            GroupMessage existing = previous.get();
-            if (!existing.getConversationId().equals(groupId)
-                    || existing.getType() != GroupMessage.Type.TEXT
-                    || !body.equals(existing.getOriginalText()))
-                throw conflict("CONFLICT", "Mã tin nhắn đã được dùng cho nội dung khác.");
-            return new GroupDtos.SendResult(toDto(existing), false);
+    private void notifyAdded(long groupId, long addedBy, Set<Long> previous, List<GroupDtos.Member> added) {
+        for (var member : added) {
+            var data = new GroupEventDtos.Member(member.userId(), member.displayName(), member.avatarFileId(), member.role());
+            events.send(previous, "group.member.added", new GroupEventDtos.MemberAdded(groupId, data, addedBy));
         }
-
-        GroupMessage saved = messages.saveAndFlush(
-                new GroupMessage(groupId, userId, clientMessageId.toString(), body));
-        conversations.setLastMessage(groupId, saved.getId());
-        members.incrementUnread(groupId, userId);
-        return new GroupDtos.SendResult(toDto(saved), true);
     }
 
-    @Transactional
-    public void markRead(long userId, long groupId, long messageId) {
-        lockGroup(groupId);
-        activeMember(groupId, userId);
-        if (!messages.existsByIdAndConversationId(messageId, groupId)) throw missingMessage();
-        long unread = messages.countByConversationIdAndIdGreaterThanAndSenderIdNot(groupId, messageId, userId);
-        members.advanceReadCursor(groupId, userId, messageId, Math.toIntExact(unread));
+    private void notifyUpdated(GroupConversation group, Set<Long> recipients) {
+        events.send(recipients, "group.updated", new GroupEventDtos.GroupUpdated(group.getId(), group.getTitle(),
+                group.getAvatarFileId(), group.getStatus()));
+    }
+
+    private void notifyRole(long groupId, GroupMember member, Set<Long> recipients) {
+        events.send(recipients, "group.member.role.updated",
+                new GroupEventDtos.RoleUpdated(groupId, member.getUserId(), member.getRole()));
     }
 
     private void attachAvatar(GroupConversation group, long userId, long fileId) {
         GroupAvatarFile file = files.lockById(fileId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tệp ảnh."));
-        if (!file.getOwnerId().equals(userId) || file.getKind() != GroupAvatarFile.Kind.IMAGE
-                || file.getStatus() != GroupAvatarFile.Status.PENDING) {
-            throw bad("VALIDATION_ERROR", "Ảnh nhóm phải là ảnh đang chờ tải lên của bạn.");
-        }
+        if (!file.getOwnerId().equals(userId))
+            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tệp ảnh.");
+        if (file.getKind() != GroupAvatarFile.Kind.IMAGE)
+            throw bad("Ảnh nhóm phải là tệp hình ảnh.");
+        if (file.getStatus() != GroupAvatarFile.Status.PENDING)
+            throw conflict("CONFLICT", "Tệp đã được sử dụng.");
         file.attach(now());
         group.setAvatarFileId(fileId);
     }
 
     private void requireFriends(long userId, List<Long> userIds) {
         if (userIds.isEmpty() || references.countActiveFriends(userId, userIds) != userIds.size())
-            throw forbidden("FORBIDDEN", "Chỉ có thể thêm bạn bè đang hoạt động.");
+            throw forbidden("Chỉ có thể thêm bạn bè đang hoạt động.");
     }
 
-    private GroupConversation lockGroup(long groupId) {
-        return conversations.lockActiveGroup(groupId)
-                .orElseThrow(this::missingGroup);
+    private GroupConversation lockGroup(long groupId, long userId) {
+        GroupConversation group = conversations.lockGroup(groupId).orElseThrow(this::missingGroup);
+        if (group.getStatus() == GroupConversation.Status.CLOSED) {
+            if (!members.existsById(new GroupMemberId(groupId, userId))) throw missingGroup();
+            requireOpen(group);
+        }
+        return group;
     }
 
     private GroupMember activeMember(long groupId, long userId) {
@@ -350,23 +356,17 @@ public class GroupService {
 
     private void requireManager(GroupMember member) {
         if (member.getRole() == GroupMember.Role.MEMBER)
-            throw forbidden("FORBIDDEN", "Cần quyền quản trị nhóm.");
+            throw forbidden("Cần quyền quản trị nhóm.");
     }
 
     private String normalizedName(String name) {
         String normalized = name == null ? "" : name.strip();
         if (normalized.isEmpty() || normalized.length() > 100)
-            throw bad("VALIDATION_ERROR", "Tên nhóm phải có từ 1 đến 100 ký tự.");
+            throw bad("Tên nhóm phải có từ 1 đến 100 ký tự.");
         return normalized;
     }
 
-    private Message toDto(GroupMessage message) {
-        return new Message(message.getId(), message.getConversationId(), message.getSenderId(),
-                message.getClientMessageId(), message.getType().name(), message.getOriginalText(),
-                message.getCreatedAt());
-    }
-
-    private LocalDateTime now() { return LocalDateTime.now(ZoneOffset.UTC); }
+    private LocalDateTime now() { return LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MILLIS); }
 
     private static String hash(String token) {
         try {
@@ -377,47 +377,9 @@ public class GroupService {
         }
     }
 
-    private GroupCursor decodeGroupCursor(String cursor) {
-        try {
-            String[] parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":", -1);
-            if (parts.length != 2) throw new IllegalArgumentException();
-            long id = Long.parseLong(parts[1]);
-            if (id < 1) throw new IllegalArgumentException();
-            return new GroupCursor(LocalDateTime.ofInstant(Instant.ofEpochMilli(Long.parseLong(parts[0])), ZoneOffset.UTC), id);
-        } catch (IllegalArgumentException | DateTimeException exception) {
-            throw bad("VALIDATION_ERROR", "Cursor không hợp lệ.");
-        }
-    }
-
-    private String encodeGroupCursor(Summary summary) {
-        long updatedAt = summary.updatedAt().toInstant(ZoneOffset.UTC).toEpochMilli();
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                (updatedAt + ":" + summary.id()).getBytes(StandardCharsets.UTF_8));
-    }
-
-    private long decodeMemberCursor(String cursor, long groupId) {
-        try {
-            String[] parts = new String(Base64.getUrlDecoder().decode(cursor), StandardCharsets.UTF_8).split(":", -1);
-            if (parts.length != 2 || Long.parseLong(parts[0]) != groupId) throw new IllegalArgumentException();
-            long after = Long.parseLong(parts[1]);
-            if (after < 1) throw new IllegalArgumentException();
-            return after;
-        } catch (IllegalArgumentException exception) {
-            throw bad("VALIDATION_ERROR", "Cursor không hợp lệ.");
-        }
-    }
-
-    private String encodeMemberCursor(long groupId, long memberId) {
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(
-                (groupId + ":" + memberId).getBytes(StandardCharsets.UTF_8));
-    }
-
-    private record GroupCursor(LocalDateTime updatedAt, long id) { }
-
     private ApiException missingGroup() { return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy nhóm."); }
     private ApiException invalidInvite() { return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Lời mời không hợp lệ hoặc đã hết hạn."); }
-    private ApiException missingMessage() { return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tin nhắn trong nhóm."); }
-    private static ApiException bad(String code, String message) { return new ApiException(HttpStatus.BAD_REQUEST, code, message); }
-    private static ApiException forbidden(String code, String message) { return new ApiException(HttpStatus.FORBIDDEN, code, message); }
+    private static ApiException bad(String message) { return new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message); }
+    private static ApiException forbidden(String message) { return new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", message); }
     private static ApiException conflict(String code, String message) { return new ApiException(HttpStatus.CONFLICT, code, message); }
 }
