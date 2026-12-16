@@ -42,6 +42,16 @@ class MediaInspectorTest {
     }
 
     @Test
+    void pdfNeedsHeaderVersionAndTrailer() throws Exception {
+        var path = Files.writeString(root.resolve("document.pdf"), "%PDF-1.7\nwrong");
+        assertThatThrownBy(() -> inspector.inspect(path, Kind.FILE, null)).isInstanceOf(ApiException.class);
+        Files.writeString(path, "%PDF-1.7\n1 0 obj\n<<>>\nendobj\nxref\n0 1\n0000000000 65535 f \n"
+                + "trailer\n<< /Size 1 >>\nstartxref\n29\n%%EOF\n");
+        assertThat(inspector.inspect(path, Kind.FILE, null).mime()).isEqualTo("application/pdf");
+        verifyNoInteractions(tools);
+    }
+
+    @Test
     void disguisedFilesAndMalformedZipAreRejectedBeforeProbe() throws Exception {
         var file = Files.write(root.resolve("photo.jpg"), new byte[]{80,75,3,4,5,6});
         assertThatThrownBy(() -> inspector.inspect(file,Kind.IMAGE,null)).isInstanceOf(ApiException.class);

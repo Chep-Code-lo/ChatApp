@@ -149,7 +149,7 @@ public class OtpService {
 
     private MailQueue requireMail() {
         return mail.orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
-                "SERVICE_UNAVAILABLE", "Dịch vụ gửi OTP tạm thời không khả dụng."));
+                "UPSTREAM_UNAVAILABLE", "Dịch vụ gửi OTP tạm thời không khả dụng."));
     }
 
     private void afterCommit(String email, OtpPurpose purpose, String code) {

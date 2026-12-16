@@ -21,7 +21,7 @@ import com.example.chatapp.group.dto.GroupEventDtos;
 import com.example.chatapp.group.entity.GroupConversation;
 import com.example.chatapp.group.entity.GroupInviteLink;
 import com.example.chatapp.group.entity.GroupMember;
-import com.example.chatapp.group.repository.GroupAvatarRepository;
+import com.example.chatapp.media.service.MediaAttachmentService;
 import com.example.chatapp.group.repository.GroupConversationRepository;
 import com.example.chatapp.group.repository.GroupInviteRepository;
 import com.example.chatapp.group.repository.GroupMemberRepository;
@@ -47,7 +47,7 @@ class GroupServiceTest {
     @Mock GroupMemberRepository members;
     @Mock GroupInviteRepository invites;
     @Mock GroupEvents events;
-    @Mock GroupAvatarRepository files;
+    @Mock MediaAttachmentService files;
     @Mock GroupReferenceRepository references;
 
     private GroupService service;

@@ -15,6 +15,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -23,7 +24,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 public class RequestLimits extends OncePerRequestFilter {
     private static final int MAX_JSON = 1024 * 1024;
-    private static final Map<String, Integer> LIMITS = Map.of("/api/v1/files", 20, "/api/v1/calls", 10);
+    private static final String TRANSLATIONS = "/api/v1/messages/{messageId}/translations";
+    private static final PathPatternRequestMatcher TRANSLATION_REQUEST =
+            PathPatternRequestMatcher.withDefaults().matcher(TRANSLATIONS);
+    private static final PathPatternRequestMatcher DIRECT_CALL =
+            PathPatternRequestMatcher.withDefaults().matcher("/api/v1/direct-chat/conversations/{id}/calls");
+    private static final PathPatternRequestMatcher DIRECT_VOICE =
+            PathPatternRequestMatcher.withDefaults().matcher("/api/v1/direct-chat/conversations/{id}/voice");
+    private static final Map<String, Integer> LIMITS = Map.of(
+            "/api/v1/files", 20, "/api/v1/calls", 10, TRANSLATIONS, 20);
     private final SecurityErrorWriter errors;
     private record Bucket(long user, String path) {}
     private final Map<Bucket, ArrayDeque<Long>> history = new HashMap<>();
@@ -32,10 +41,9 @@ public class RequestLimits extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         var auth = SecurityContextHolder.getContext().getAuthentication();
-        String path = request.getServletPath();
-        if ("POST".equals(request.getMethod()) && LIMITS.containsKey(path)
-                && auth != null && auth.getPrincipal() instanceof CurrentUser user) {
-            long wait = acquire(user.userId(), path, System.nanoTime());
+        if ("POST".equals(request.getMethod()) && auth != null && auth.getPrincipal() instanceof CurrentUser user) {
+            String path = bucket(request);
+            long wait = LIMITS.containsKey(path) ? acquire(user.userId(), path, System.nanoTime()) : 0;
             if (wait > 0) {
                 response.setHeader("Retry-After", Long.toString(wait));
                 errors.write(response, HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Vui lòng thử lại sau.");
@@ -53,6 +61,13 @@ public class RequestLimits extends OncePerRequestFilter {
             if (chunked != null) request = buffered(request, chunked);
         }
         chain.doFilter(request, response);
+    }
+
+    private static String bucket(HttpServletRequest request) {
+        if (TRANSLATION_REQUEST.matches(request)) return TRANSLATIONS;
+        if (DIRECT_CALL.matches(request)) return "/api/v1/calls";
+        if (DIRECT_VOICE.matches(request)) return "/api/v1/files";
+        return request.getServletPath();
     }
 
     synchronized long acquire(long user, String path, long now) {

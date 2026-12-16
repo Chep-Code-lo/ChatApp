@@ -14,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -24,6 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class SocketRegistry implements RealtimePublisher {
     public record Presence(CurrentUser user) {}
     public record Signal(CurrentUser sender, String type, tools.jackson.databind.JsonNode data) {}
@@ -103,9 +105,11 @@ public class SocketRegistry implements RealtimePublisher {
                     if (socket.isOpen()) socket.close(status);
                 } catch (IOException ignored) {
                     // Transport already gone.
+                } finally {
+                    // Revocation may run in an after-commit callback that still owns a JDBC connection.
+                    events.publishEvent(new Presence(user));
                 }
             });
-            events.publishEvent(new Presence(user));
         }
     }
 
@@ -149,6 +153,7 @@ public class SocketRegistry implements RealtimePublisher {
     }
 
     @EventListener
+    @org.springframework.core.annotation.Order(0)
     public void chat(MessageSendService.Delivery delivery) {
         publishToUsers(delivery.recipients(), delivery.event());
     }
@@ -171,6 +176,15 @@ public class SocketRegistry implements RealtimePublisher {
     @Scheduled(fixedRate = 20000)
     public void ping() {
         users.values().forEach(peers -> peers.forEach(p -> p.enqueue(new PingMessage())));
+    }
+
+    public int connectionCount() {
+        return users.values().stream().mapToInt(List::size).sum();
+    }
+
+    @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
+    public void logConnections() {
+        log.info("WebSocket connections={}", connectionCount());
     }
 
     @Scheduled(fixedRate = 1000)

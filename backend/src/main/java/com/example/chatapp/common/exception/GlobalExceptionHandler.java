@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 
 import com.example.chatapp.common.dto.ApiError;
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
 
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.http.HttpStatus;
@@ -42,6 +43,9 @@ public class GlobalExceptionHandler {
             return internalError(exception);
         }
 
+        if (exception instanceof MessageRateLimit.Exceeded limit) {
+            response.setHeader("Retry-After", Long.toString(limit.retryAfter()));
+        }
         return ResponseEntity.status(exception.getStatus())
                 .body(ApiError.of(
                         exception.getCode(),

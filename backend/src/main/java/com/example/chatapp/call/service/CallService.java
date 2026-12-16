@@ -2,7 +2,6 @@ package com.example.chatapp.call.service;
 
 import com.example.chatapp.call.repository.CallRepository;
 import com.example.chatapp.call.repository.CallRepository.Call;
-import com.example.chatapp.chat.service.DirectCallService;
 import com.example.chatapp.common.dto.RealtimeEvent;
 import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.common.security.CurrentUser;
@@ -13,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
@@ -25,6 +26,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import tools.jackson.databind.JsonNode;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class CallService {
@@ -32,6 +34,11 @@ public class CallService {
     public record Started(Call call, boolean created) {}
     public record Delivery(List<Long> recipients, CurrentUser target, RealtimeEvent<?> event) {}
     public record Incoming(long callee, String id, String name) {}
+    public record StateChanged(long caller, long callee, long callId) {}
+    public interface ControlChannel {
+        boolean online(CurrentUser user);
+    }
+    private final ObjectProvider<ControlChannel> legacyControl;
     private final CallRepository calls;
     private final RealtimePublisher sockets;
     private final ApplicationEventPublisher events;
@@ -59,6 +66,7 @@ public class CallService {
                 Map.of("callId", Long.toString(id), "caller", profile,
                         "expiresAt", call.ringExpiresAt().toInstant(ZoneOffset.UTC)))));
         events.publishEvent(new Incoming(callee, Long.toString(id), profile.displayName()));
+        changed(call);
         return new Started(call, true);
     }
 
@@ -101,44 +109,56 @@ public class CallService {
 
     @EventListener
     public void signal(SocketRegistry.Signal signal) {
+        relay(signal);
+    }
+
+    public CurrentUser relay(SocketRegistry.Signal signal) {
         JsonNode data = signal.data();
         String id = data.path("callId").asString("");
         long number;
         try {
             number = Long.parseLong(id);
         } catch (NumberFormatException ex) {
-            return;
+            return null;
         }
         CurrentUser sender = signal.sender();
         Call call = calls.find(number, sender.userId(), true).orElse(null);
         if (call == null || !call.live() || !call.selected(sender) || expire(call)
-                || call.callerSessionId() == null || call.acceptedSessionId() == null) return;
+                || call.callerSessionId() == null || call.acceptedSessionId() == null) return null;
         boolean caller = sender.userId() == call.callerId();
         if (signal.type().equals("call.media-state")) {
             report(call, caller, data.path("state").asString(""));
-            return;
+            return null;
         }
         Map<String, Object> payload;
         switch (signal.type()) {
             case "call.offer", "call.answer" -> {
-                if (caller != signal.type().equals("call.offer") || !text(data, "sdp")) return;
+                if (caller != signal.type().equals("call.offer") || !text(data, "sdp")) return null;
                 payload = Map.of("callId", id, "sdp", data.get("sdp").asString());
             }
             case "call.ice-candidate" -> {
                 var index = data.path("sdpMLineIndex");
                 if (!text(data, "candidate") || !data.path("sdpMid").isString()
-                        || !index.isIntegralNumber() || !index.canConvertToInt() || index.asInt() < 0) return;
+                        || !index.isIntegralNumber() || !index.canConvertToInt() || index.asInt() < 0) return null;
                 payload = Map.of("callId", id, "candidate", data.get("candidate").asString(),
                         "sdpMid", data.get("sdpMid").asString(), "sdpMLineIndex", index.asInt());
             }
-            default -> { return; }
+            default -> { return null; }
         }
-        events.publishEvent(new Delivery(List.of(), caller ? call.callee() : call.caller(),
-                RealtimeEvent.of(signal.type(), payload)));
+        CurrentUser target = caller ? call.callee() : call.caller();
+        events.publishEvent(new Delivery(List.of(), target, RealtimeEvent.of(signal.type(), payload)));
+        return target;
     }
 
     private static boolean text(JsonNode data, String field) {
         return data.path(field).isString() && !data.get(field).asString().isBlank();
+    }
+
+    public void mediaState(CurrentUser user, long id, String state) {
+        Call c = find(user.userId(), id);
+        require(c.selected(user) && c.live() && c.timeout() == null);
+        if (!"CONNECTED".equals(state) && !"FAILED".equals(state)) throw invalid();
+        report(c, user.userId() == c.callerId(), state);
     }
 
     private void report(Call c, boolean caller, String state) {
@@ -161,7 +181,7 @@ public class CallService {
     private void reconcile(Call c) {
         if (expire(c)) return;
         boolean connected = c.callerSessionId() != null && c.acceptedSessionId() != null
-                && sockets.online(c.caller()) && sockets.online(c.callee());
+                && online(c.caller()) && online(c.callee());
         if (connected == (c.controlLostAt() != null)) calls.control(c.id(), connected);
     }
 
@@ -187,20 +207,8 @@ public class CallService {
         return true;
     }
 
-    // The legacy DIRECT timer can win the same row lock. Normalize its timeout before commit.
-    @EventListener
-    public void legacyTimeout(DirectCallService.CallChanged event) {
-        Call c = calls.find(event.callId(), event.caller(), true).orElse(null);
-        if (c == null) return;
-        if ("MISSED".equals(c.status())) {
-            ended(c, "MISSED", "TIMEOUT");
-        } else if ("FAILED".equals(c.status()) && ("TIMEOUT".equals(c.endReason())
-                || "DISCONNECTED".equals(c.endReason()))) {
-            boolean lost = c.controlLostAt() != null && !c.controlLostAt().plusSeconds(30).isAfter(c.serverNow())
-                    && (c.setupDeadlineAt() == null || c.controlLostAt().plusSeconds(30).isBefore(c.setupDeadlineAt())
-                    || "DISCONNECTED".equals(c.endReason()));
-            end(c, lost ? "ENDED" : "FAILED", lost ? "DISCONNECTED" : "CONNECTION_FAILED");
-        }
+    private boolean online(CurrentUser user) {
+        return sockets.online(user) || legacyControl.stream().anyMatch(channel -> channel.online(user));
     }
 
     private void end(Call call, String status, String reason) {
@@ -212,13 +220,21 @@ public class CallService {
         broadcast(call, "call.ended", Map.of("callId", Long.toString(call.id()), "reason", reason, "status", status));
     }
 
+    private void changed(Call call) {
+        events.publishEvent(new StateChanged(call.callerId(), call.calleeId(), call.id()));
+    }
+
     private void broadcast(Call call, String type, Object data) {
+        changed(call);
         events.publishEvent(new Delivery(List.of(call.callerId(), call.calleeId()), null, RealtimeEvent.of(type, data)));
     }
 
     @TransactionalEventListener
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public void deliver(Delivery delivery) {
+        if ("call.ended".equals(delivery.event().type()) && delivery.event().data() instanceof Map<?, ?> result) {
+            log.info("Call finished status={} reason={}", result.get("status"), result.get("reason"));
+        }
         if (delivery.target() != null) sockets.publishToSession(delivery.target(), delivery.event());
         else sockets.publishToUsers(delivery.recipients(), delivery.event());
     }

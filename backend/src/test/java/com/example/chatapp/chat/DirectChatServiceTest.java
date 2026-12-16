@@ -11,6 +11,9 @@ import com.example.chatapp.chat.dto.DirectChatDto.Person;
 import com.example.chatapp.chat.dto.DirectChatDto.Send;
 import com.example.chatapp.chat.repository.DirectChatRepository;
 import com.example.chatapp.chat.service.DirectChatService;
+import com.example.chatapp.chat.service.MessageSendService;
+import com.example.chatapp.chat.service.ConversationService;
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
 import com.example.chatapp.common.exception.ApiException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,7 +26,8 @@ import org.springframework.context.ApplicationEventPublisher;
 class DirectChatServiceTest {
     private final DirectChatRepository repository = Mockito.mock(DirectChatRepository.class);
     private final ApplicationEventPublisher events = Mockito.mock(ApplicationEventPublisher.class);
-    private final DirectChatService chat = new DirectChatService(repository, events);
+    private final DirectChatService chat = new DirectChatService(repository, events,
+            Mockito.mock(MessageSendService.class), new MessageRateLimit(), Mockito.mock(ConversationService.class));
 
     @Test
     void doesNotWriteToAnInaccessibleConversation() {

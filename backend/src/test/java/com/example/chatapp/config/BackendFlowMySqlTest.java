@@ -82,6 +82,14 @@ class BackendFlowMySqlTest {
 
     private final HttpClient client = HttpClient.newHttpClient();
 
+    @Test
+    void loopbackHealthChecksDatabaseAndUploadDirectoryWithoutExposingConfiguration() throws Exception {
+        var response = send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/internal/health")));
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(json.readTree(response.body()).toString()).isEqualTo("{\"status\":\"UP\"}");
+        assertThat(response.headers().firstValue("X-Request-Id")).isPresent();
+    }
+
     private HttpRequest.Builder api(String path, String token) {
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1" + path))
                 .timeout(Duration.ofSeconds(12)).header("Authorization", "Bearer " + token);
@@ -111,7 +119,7 @@ class BackendFlowMySqlTest {
                 new MockMultipartFile("audio", "voice.m4a", "audio/mp4", audio));
         long oldId = sql.sql("SELECT file_id FROM message_attachments WHERE message_id=?")
                 .param(old.messageId()).query(Long.class).single();
-        assertThat(legacy.download(peer,conversation,old.messageId()).getContentAsByteArray()).isEqualTo(audio);
+        assertThat(legacy.playback(peer,conversation,old.messageId()).resource().getContentAsByteArray()).isEqualTo(audio);
         assertThat(send(api("/files/" + oldId + "/content", sessions.create(peer).accessToken())).body()).isEqualTo(audio);
         var body = new ByteArrayOutputStream();
         body.write(("--part\r\nContent-Disposition: form-data; name=\"kind\"\r\n\r\nVOICE\r\n"
@@ -214,6 +222,13 @@ class BackendFlowMySqlTest {
         var image = ImageIO.read(new java.io.ByteArrayInputStream(thumb.body()));
         assertThat(image.getWidth()).isEqualTo(320);
         assertThat(image.getHeight()).isEqualTo(180);
+        String oldThumbnail = media.readable(owner, id).getThumbnailKey();
+        sql.sql("UPDATE files SET thumbnail_key=NULL,created_at=UTC_TIMESTAMP(3)-INTERVAL 3 MINUTE WHERE id=?")
+                .param(id).update();
+        storage.deleteIfExists(oldThumbnail);
+        media.recoverThumbnails();
+        for (int i = 0; i < 100 && media.readable(owner,id).getThumbnailKey() == null; i++) Thread.sleep(100);
+        assertThat(send(api(path + "/thumbnail", token)).statusCode()).isEqualTo(200);
         assertThat(send(api(path + "/thumbnail", viewer)).statusCode()).isEqualTo(404);
         var update = send(api("/users/me/avatar",token).header("Content-Type","application/json")
                 .PUT(HttpRequest.BodyPublishers.ofString("{\"fileId\":\"" + id + "\"}")));
@@ -256,9 +271,13 @@ class BackendFlowMySqlTest {
         final LinkedBlockingQueue<String> frames = new LinkedBlockingQueue<>();
 
         Device(String token) throws Exception {
+            this(token, "/ws");
+        }
+
+        Device(String token, String path) throws Exception {
             this.token = token;
             socket = client.newWebSocketBuilder().header("Authorization", "Bearer " + token)
-                    .buildAsync(URI.create("ws://127.0.0.1:" + port + "/ws"), this)
+                    .buildAsync(URI.create("ws://127.0.0.1:" + port + path), this)
                     .get(10, TimeUnit.SECONDS);
         }
 
@@ -316,6 +335,90 @@ class BackendFlowMySqlTest {
             assertThat(send(api("/calls/" + id + "/end",caller.token).POST(empty)).statusCode()).isEqualTo(200);
             assertThat(other.receive("call.ended").path("reason").asString()).isEqualTo("HANGUP");
         }
+    }
+
+    @Test
+    void selectedSessionsExchangeSignalsAcrossBothSocketProtocols() throws Exception {
+        long a = user(), b = user();
+        sql.sql("INSERT INTO friendships(user_low,user_high) VALUES (?,?)").params(a,b).update();
+        try (var caller = new Device(sessions.create(a).accessToken());
+             var receiver = new Device(sessions.create(b).accessToken(), "/api/v1/direct-chat/events")) {
+            var call = calls.create(sessions.verify(caller.token), b, UUID.randomUUID()).call();
+            receiver.receive("DIRECT_CALL_CHANGED");
+            calls.change(sessions.verify(receiver.token), call.id(), CallService.Action.ACCEPT);
+            caller.receive("call.accepted");
+            receiver.receive("DIRECT_CALL_CHANGED");
+            String id = Long.toString(call.id());
+            assertThat(calls.detail(a, call.id()).controlLostAt()).isNull();
+            caller.offer(id);
+            var offer = receiver.receive("DIRECT_CALL_SIGNAL");
+            assertThat(offer.path("kind").asString()).isEqualTo("OFFER");
+            assertThat(offer.path("payload").asString()).isEqualTo("v=0");
+            receiver.socket.sendText(json.writeValueAsString(Map.of("callId", call.id(),
+                    "kind", "ANSWER", "payload", "answer")), true).join();
+            assertThat(caller.receive("call.answer").path("sdp").asString()).isEqualTo("answer");
+            String candidate = json.writeValueAsString(Map.of("mid", "audio", "line", 0, "candidate", "ice"));
+            receiver.socket.sendText(json.writeValueAsString(Map.of("callId", call.id(),
+                    "kind", "ICE", "payload", candidate)), true).join();
+            var ice = caller.receive("call.ice-candidate");
+            assertThat(ice.path("sdpMid").asString()).isEqualTo("audio");
+            assertThat(ice.path("sdpMLineIndex").asInt()).isZero();
+            calls.change(sessions.verify(caller.token), call.id(), CallService.Action.END);
+        }
+    }
+
+    @Autowired com.example.chatapp.chat.repository.MessageSendRepository sending;
+
+    @Test
+    void pushRecipientsMustStillBeMembersWithActiveSessions() {
+        long owner = user(), peer = user(), outsider = user();
+        long group = insert("INSERT INTO conversations(type,title,created_by) VALUES ('GROUP','push',?)", owner);
+        sql.sql("INSERT INTO conversation_members(conversation_id,user_id) VALUES (?,?),(?,?)")
+                .params(group, owner, group, peer).update();
+        var session = sessions.create(peer);
+        for (var person : List.of(sessions.verify(session.accessToken()), device(outsider))) {
+            sql.sql("INSERT INTO user_devices(device_id,user_id,session_id,platform,fcm_token) VALUES (?,?,?,'ANDROID',?)")
+                    .params(UUID.randomUUID().toString(), person.userId(), person.sessionId().toString(),
+                            "test-" + person.userId()).update();
+        }
+        assertThat(sending.activeDevices(group, List.of(peer, outsider))).containsExactly("test-" + peer);
+        sql.sql("UPDATE conversation_members SET left_at=UTC_TIMESTAMP(3),left_reason='LEFT' WHERE conversation_id=? AND user_id=?")
+                .params(group, peer).update();
+        assertThat(sending.activeDevices(group, List.of(peer))).isEmpty();
+        sql.sql("UPDATE conversation_members SET left_at=NULL,left_reason=NULL WHERE conversation_id=? AND user_id=?")
+                .params(group, peer).update();
+        sessions.logout(session.refreshToken());
+        assertThat(sending.activeDevices(group, List.of(peer))).isEmpty();
+    }
+
+    @Test
+    void translationQuotaCoversAllMessageIdsAndIsSeparateFromCalls() throws Exception {
+        String token = sessions.create(user()).accessToken();
+        for (int i = 1; i <= 21; i++) {
+            var request = api("/messages/" + i + "/translations", token).header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{}"));
+            var result = send(request);
+            assertThat(result.statusCode()).isEqualTo(i == 21 ? 429 : 400);
+            if (i == 21) assertThat(result.headers().firstValue("Retry-After")).isPresent();
+        }
+        assertThat(send(api("/calls", token).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("{}"))).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void closedGroupRejectsFormerMemberButDoesNotDiscloseExistenceToOutsiders() {
+        long owner = user(), outsider = user();
+        long group = insert("INSERT INTO conversations(type,title,created_by) VALUES ('GROUP','closed',?)", owner);
+        sql.sql("INSERT INTO conversation_members(conversation_id,user_id,role) VALUES (?,?,'OWNER')")
+                .params(group, owner).update();
+        sql.sql("UPDATE conversation_members SET left_at=UTC_TIMESTAMP(3),left_reason='LEFT' WHERE conversation_id=?")
+                .param(group).update();
+        sql.sql("UPDATE conversations SET status='CLOSED' WHERE id=?").param(group).update();
+        var text = new ChatMessageDto.Send(UUID.randomUUID(), ChatMessageDto.Type.TEXT, "text", null, List.of());
+        assertThatThrownBy(() -> messages.send(owner, group, text))
+                .isInstanceOf(ApiException.class).hasFieldOrPropertyWithValue("code", "GROUP_CLOSED");
+        assertThatThrownBy(() -> messages.send(outsider, group, text))
+                .isInstanceOf(ApiException.class).hasFieldOrPropertyWithValue("code", "NOT_FOUND");
     }
 
     @Test
@@ -446,6 +549,8 @@ class BackendFlowMySqlTest {
             assertThat(race(() -> messages.send(a, conversation, send), () -> messages.send(a, conversation, other))).isOne();
             var delivered = device.receive("message.created");
             assertThat(delivered.at("/attachments/0/fileId").asString()).isEqualTo(file.fileId());
+            assertThat(device.receive("conversation.updated").path("conversationId").asString())
+                    .isEqualTo(Long.toString(conversation));
         }
         String won = sql.sql("SELECT client_message_id FROM messages WHERE conversation_id=?")
                 .param(conversation).query(String.class).single();

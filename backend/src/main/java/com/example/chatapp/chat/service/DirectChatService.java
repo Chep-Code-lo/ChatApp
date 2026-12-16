@@ -7,6 +7,7 @@ import com.example.chatapp.chat.dto.DirectChatDto.Send;
 import com.example.chatapp.chat.repository.DirectChatRepository;
 import com.example.chatapp.common.dto.CursorPage;
 import com.example.chatapp.common.exception.ApiException;
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Function;
@@ -24,10 +25,17 @@ public class DirectChatService {
 
     private final DirectChatRepository repository;
     private final ApplicationEventPublisher events;
+    private final MessageSendService delivery;
+    private final MessageRateLimit limit;
+    private final ConversationService conversations;
 
-    public DirectChatService(DirectChatRepository repository, ApplicationEventPublisher events) {
+    public DirectChatService(DirectChatRepository repository, ApplicationEventPublisher events,
+                             MessageSendService delivery, MessageRateLimit limit, ConversationService conversations) {
+        this.conversations = conversations;
         this.repository = repository;
         this.events = events;
+        this.delivery = delivery;
+        this.limit = limit;
     }
 
     public CursorPage<Person> users(long me, String query, String after, int limit) {
@@ -61,18 +69,8 @@ public class DirectChatService {
         if (peer <= 0 || me == peer) {
             throw invalid("Người đối thoại không hợp lệ");
         }
-        long low = Math.min(me, peer);
-        long high = Math.max(me, peer);
-        // All direct-chat writers acquire the pair in the same order before checking uniqueness.
-        if (!repository.lockActiveUser(low) || !repository.lockActiveUser(high)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "CHAT_USER_NOT_FOUND", "Không tìm thấy người đối thoại");
-        }
-        var existing = repository.pair(low, high);
-        long id = existing.orElseGet(() -> repository.create(me, low, high));
-        if (existing.isEmpty()) {
-            events.publishEvent(new Changed(me, peer, id));
-        }
-        return conversation(me, id);
+        var opened = conversations.open(me, peer);
+        return conversation(me, Long.parseLong(opened.conversation().conversationId()));
     }
 
     public Conversation conversation(long me, long id) {
@@ -117,6 +115,7 @@ public class DirectChatService {
         if (existing.isPresent()) {
             return matchingReplay(existing.get(), id, content);
         }
+        limit.acquire(me, 1);
         try {
             repository.insertMessage(id, me, clientId, content);
         } catch (DuplicateKeyException duplicate) {
@@ -126,17 +125,15 @@ public class DirectChatService {
         }
         var stored = repository.sentMessage(me, clientId).orElseThrow();
         repository.onSent(id, peer, stored.messageId());
+        delivery.notifyDirectSend(me, peer, stored.messageId());
         events.publishEvent(new Changed(me, peer, id));
         return stored;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Conversation read(long me, long id, long messageId) {
-        long peer = repository.lockPeer(me, id).orElseThrow(DirectChatService::missingConversation);
-        repository.message(id, messageId).orElseThrow(DirectChatService::missingMessage);
-        if (repository.markRead(id, me, messageId)) {
-            events.publishEvent(new Changed(me, peer, id));
-        }
+        conversation(me, id); // Only DIRECT conversations belong to this compatibility route.
+        conversations.read(me, id, messageId);
         return conversation(me, id);
     }
 

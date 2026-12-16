@@ -11,6 +11,8 @@ import com.example.chatapp.media.validation.MediaTools;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -34,6 +36,8 @@ public class MediaService {
     private final MediaTools tools;
     private final MediaFileRepository files;
     private final TransactionTemplate transactions;
+    private final Set<Long> queued = ConcurrentHashMap.newKeySet();
+    private long thumbnailCursor;
     private final ThreadPoolExecutor thumbnails = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(64), Thread.ofPlatform().name("thumbnail-", 0).factory());
 
@@ -51,12 +55,8 @@ public class MediaService {
             // saveAndFlush opens and commits its own short transaction.
             MediaFile saved = files.saveAndFlush(pending);
             persisted = true;
-            if (metadata.width() != null) {
-                try {
-                    thumbnails.execute(() -> thumbnail(saved.getId(), key, metadata.format()));
-                } catch (RejectedExecutionException busy) {
-                    log.warn("Thumbnail queue full for file {}", saved.getId());
-                }
+            if (metadata.width() != null && !enqueue(saved.getId(), key, metadata.format())) {
+                log.warn("Thumbnail deferred for file {}", saved.getId());
             }
             return dto(saved);
         } catch (IOException e) {
@@ -64,6 +64,48 @@ public class MediaService {
         } finally {
             if (!persisted) storage.deleteIfExists(key);
         }
+    }
+
+    private boolean enqueue(long id, String original, String format) {
+        if (!queued.add(id)) return true;
+        try {
+            thumbnails.execute(() -> {
+                try {
+                    thumbnail(id, original, format);
+                } finally {
+                    queued.remove(id);
+                }
+            });
+            return true;
+        } catch (RejectedExecutionException busy) {
+            queued.remove(id);
+            return false;
+        }
+    }
+
+    @Scheduled(initialDelay = 120_000, fixedDelay = 300_000)
+    public synchronized void recoverThumbnails() {
+        if (thumbnails.getQueue().remainingCapacity() < 32) return;
+        var batch = files.thumbnailBatch(thumbnailCursor);
+        int jobs = 0;
+        for (var row : batch) {
+            if (row.getStorageKey() != null) {
+                String format = switch (row.getMimeType()) {
+                    case "image/jpeg" -> "jpeg_pipe";
+                    case "image/png" -> "png_pipe";
+                    case "image/webp" -> "webp_pipe";
+                    case "video/mp4" -> "mov";
+                    default -> null;
+                };
+                if (format != null) {
+                    if (!enqueue(row.getId(), row.getStorageKey(), format)) return;
+                    jobs++;
+                }
+            }
+            thumbnailCursor = row.getId();
+            if (jobs == 16) return;
+        }
+        if (batch.size() < 512) thumbnailCursor = 0;
     }
 
     private void thumbnail(long id, String original, String format) {

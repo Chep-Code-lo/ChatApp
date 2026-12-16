@@ -137,6 +137,7 @@ public class CallRepository {
     public List<String> tokens(long user) {
         return jdbc.sql("""
                 SELECT DISTINCT d.fcm_token FROM user_devices d JOIN auth_sessions s ON s.id=d.session_id
+                JOIN users u ON u.id=d.user_id AND u.status='ACTIVE'
                 WHERE d.user_id=? AND s.user_id=d.user_id AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP(3)
                 """).param(user).query(String.class).list();
     }

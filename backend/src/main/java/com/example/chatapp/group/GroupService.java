@@ -7,12 +7,11 @@ import com.example.chatapp.group.dto.GroupDtos.Invite;
 import com.example.chatapp.group.dto.GroupDtos.Summary;
 import com.example.chatapp.group.dto.GroupDtos;
 import com.example.chatapp.group.dto.GroupEventDtos;
-import com.example.chatapp.group.entity.GroupAvatarFile;
 import com.example.chatapp.group.entity.GroupConversation;
 import com.example.chatapp.group.entity.GroupInviteLink;
 import com.example.chatapp.group.entity.GroupMember;
 import com.example.chatapp.group.entity.GroupMemberId;
-import com.example.chatapp.group.repository.GroupAvatarRepository;
+import com.example.chatapp.media.service.MediaAttachmentService;
 import com.example.chatapp.group.repository.GroupConversationRepository;
 import com.example.chatapp.group.repository.GroupInviteRepository;
 import com.example.chatapp.group.repository.GroupMemberRepository;
@@ -45,13 +44,13 @@ public class GroupService {
     private final GroupMemberRepository members;
     private final GroupInviteRepository invites;
     private final GroupEvents events;
-    private final GroupAvatarRepository files;
+    private final MediaAttachmentService files;
     private final GroupReferenceRepository references;
     private final SecureRandom random = new SecureRandom();
 
     public GroupService(GroupConversationRepository conversations, GroupMemberRepository members,
                         GroupInviteRepository invites, GroupEvents events,
-                        GroupAvatarRepository files, GroupReferenceRepository references) {
+                        MediaAttachmentService files, GroupReferenceRepository references) {
         this.conversations = conversations;
         this.members = members;
         this.invites = invites;
@@ -319,16 +318,7 @@ public class GroupService {
     }
 
     private void attachAvatar(GroupConversation group, long userId, long fileId) {
-        GroupAvatarFile file = files.lockById(fileId)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tệp ảnh."));
-        if (!file.getOwnerId().equals(userId))
-            throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tệp ảnh.");
-        if (file.getKind() != GroupAvatarFile.Kind.IMAGE)
-            throw bad("Ảnh nhóm phải là tệp hình ảnh.");
-        if (file.getStatus() != GroupAvatarFile.Status.PENDING)
-            throw conflict("CONFLICT", "Tệp đã được sử dụng.");
-        file.attach(now());
-        group.setAvatarFileId(fileId);
+        group.setAvatarFileId(files.attachOwnedImage(userId, fileId));
     }
 
     private void requireFriends(long userId, List<Long> userIds) {

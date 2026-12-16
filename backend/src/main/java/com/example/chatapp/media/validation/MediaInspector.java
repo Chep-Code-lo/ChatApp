@@ -106,7 +106,20 @@ public class MediaInspector {
     }
 
     private static String document(Path path, String magic, String ascii) throws IOException {
-        if (ascii.startsWith("%PDF-")) return "application/pdf";
+        if (ascii.startsWith("%PDF-")) {
+            if (!ascii.matches("(?s)%PDF-(1[.][0-7]|2[.]0)[\\r\\n].*")) throw unsupported();
+            // Read only the trailer, even for large documents. A magic prefix alone is insufficient.
+            long bytes = Files.size(path);
+            try (var input = Files.newInputStream(path)) {
+                input.skipNBytes(Math.max(0, bytes - 2048));
+                String trailer = new String(input.readNBytes(2048), StandardCharsets.ISO_8859_1);
+                int offset = trailer.lastIndexOf("startxref");
+                if (offset < 0 || !trailer.substring(offset).matches("startxref\\s+[0-9]+\\s+%%EOF\\s*")) {
+                    throw unsupported();
+                }
+            }
+            return "application/pdf";
+        }
         if (magic.startsWith("504b0304") || magic.startsWith("504b0506")) {
             try (var zip = new ZipFile(path.toFile())) {
                 if (zip.getEntry("[Content_Types].xml") != null) {

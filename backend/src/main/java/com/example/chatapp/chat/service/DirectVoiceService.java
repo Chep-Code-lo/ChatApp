@@ -4,7 +4,7 @@ import com.example.chatapp.chat.dto.DirectChatDto.Message;
 import com.example.chatapp.chat.repository.DirectChatRepository;
 import com.example.chatapp.chat.service.DirectChatService.Changed;
 import com.example.chatapp.common.exception.ApiException;
-import com.example.chatapp.config.StorageProperties;
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
 import com.example.chatapp.media.storage.LocalFileStorage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -32,19 +32,22 @@ public class DirectVoiceService {
     private final DirectChatService chat;
     private final DirectChatRepository repository;
     private final LocalFileStorage storage;
-    private final Path root;
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher events;
+    private final MessageSendService delivery;
+    private final MessageRateLimit limit;
 
-    private record Saved(Message message, boolean attached) {}
+    private record Saved(Message message, String previousKey) {}
+    public record Playback(FileSystemResource resource, String mimeType) {}
 
     public DirectVoiceService(DirectChatService chat, DirectChatRepository repository, LocalFileStorage storage,
-                              StorageProperties properties, PlatformTransactionManager manager,
-                              ApplicationEventPublisher events) {
+                              PlatformTransactionManager manager,
+                              ApplicationEventPublisher events, MessageSendService delivery, MessageRateLimit limit) {
+        this.delivery = delivery;
+        this.limit = limit;
         this.chat = chat;
         this.repository = repository;
         this.storage = storage;
-        this.root = properties.root().toAbsolutePath().normalize();
         this.transaction = new TransactionTemplate(manager);
         this.transaction.setIsolationLevel(TransactionDefinition.ISOLATION_READ_COMMITTED);
         this.events = events;
@@ -65,7 +68,9 @@ public class DirectVoiceService {
             key = storage.store(audio);
             String uploaded = key;
             Saved saved = transaction.execute(status -> persist(me, id, clientId.toString(), uploaded, audio.getSize(), duration));
-            attached = saved.attached();
+            attached = saved.previousKey() == null;
+            // A retry only needs the immutable storage key while holding the row lock.
+            if (!attached && Files.mismatch(resolve(saved.previousKey()), resolve(key)) != -1) throw conflict();
             return saved.message();
         } catch (IOException exception) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VOICE_READ_FAILED", "Không thể đọc bản ghi âm");
@@ -81,56 +86,54 @@ public class DirectVoiceService {
         long peer = repository.lockPeer(me, id).orElseThrow(this::notFound);
         var prior = repository.sentMessage(me, client);
         if (prior.isPresent()) {
-            return replay(prior.get(), id, key);
+            return replay(prior.get(), id);
         }
+        limit.acquire(me, 1);
         try {
             repository.insertVoice(id, me, client, key, size, duration);
         } catch (DuplicateKeyException conflict) {
             var existing = repository.sentMessage(me, client).orElseThrow(() -> conflict);
-            return replay(existing, id, key);
+            return replay(existing, id);
         }
         Message saved = repository.sentMessage(me, client).orElseThrow();
         repository.onSent(id, peer, saved.messageId());
+        delivery.notifyDirectSend(me, peer, saved.messageId());
         events.publishEvent(new Changed(me, peer, id));
-        return new Saved(saved, true);
+        return new Saved(saved, null);
     }
 
-    private Saved replay(Message existing, long id, String uploaded) {
-        if (existing.conversationId() == id && "VOICE".equals(existing.type())) {
-            String previous = repository.voiceKey(id, existing.messageId()).orElseThrow(this::notFound);
-            try {
-                if (Files.mismatch(resolve(previous), resolve(uploaded)) == -1) {
-                    return new Saved(existing, false);
-                }
-            } catch (IOException exception) {
-                throw notFound();
-            }
-        }
-        throw new ApiException(HttpStatus.CONFLICT, "CHAT_CLIENT_ID_CONFLICT", "Mã tin nhắn đã được sử dụng");
+    private Saved replay(Message existing, long id) {
+        if (existing.conversationId() != id || !"VOICE".equals(existing.type())) throw conflict();
+        var previous = repository.voiceFile(id, existing.messageId()).orElseThrow(this::notFound);
+        return new Saved(existing, previous.storageKey());
     }
 
-    public FileSystemResource download(long me, long id, long messageId) {
+    private static ApiException conflict() {
+        return new ApiException(HttpStatus.CONFLICT, "CHAT_CLIENT_ID_CONFLICT", "Mã tin nhắn đã được sử dụng");
+    }
+
+    public Playback playback(long me, long id, long messageId) {
         chat.conversation(me, id);
-        Path file = resolve(repository.voiceKey(id, messageId).orElseThrow(this::notFound));
-        if (!Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
-            throw notFound();
-        }
-        return new FileSystemResource(file);
+        var metadata = repository.voiceFile(id, messageId).orElseThrow(this::notFound);
+        Path file = resolve(metadata.storageKey());
+        if (!Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS)) throw notFound();
+        return new Playback(new FileSystemResource(file), metadata.mimeType());
     }
 
     private Path resolve(String key) {
-        if (!key.matches("upload-[0-9]+\\.bin")) {
+        try {
+            return storage.resolve(key);
+        } catch (IllegalArgumentException invalid) {
             throw notFound();
         }
-        return root.resolve(key);
     }
 
     private void discardIfUnattached(String key) {
         try {
             if (!repository.hasFile(key)) {
-                Files.deleteIfExists(resolve(key));
+                storage.deleteIfExists(key);
             }
-        } catch (IOException | RuntimeException failure) {
+        } catch (RuntimeException failure) {
             log.warn("Unable to discard an unreferenced direct voice upload");
         }
     }

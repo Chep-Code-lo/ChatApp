@@ -27,9 +27,10 @@ public class MessageSendRepository {
 
     public Optional<String> lockConversation(long user, long conversation) {
         return jdbc.sql("""
-                SELECT c.type FROM conversations c
+                SELECT IF(c.status='CLOSED','CLOSED',c.type) FROM conversations c
                 JOIN conversation_members me ON me.conversation_id=c.id AND me.user_id=:user
-                WHERE c.id=:id AND c.status='ACTIVE' AND me.left_at IS NULL
+                WHERE c.id=:id AND ((c.status='ACTIVE' AND me.left_at IS NULL)
+                    OR (c.type='GROUP' AND c.status='CLOSED'))
                 FOR UPDATE
                 """).param("user", user).param("id", conversation).query(String.class).optional();
     }
@@ -44,6 +45,18 @@ public class MessageSendRepository {
     }
 
     public record Stored(long id, long conversationId, Type type, String text, Long replyId, boolean forwarded) {}
+
+    public List<String> activeDevices(long conversation, List<Long> recipients) {
+        if (recipients.isEmpty()) return List.of();
+        return jdbc.sql("""
+                SELECT DISTINCT d.fcm_token FROM conversation_members cm
+                JOIN users u ON u.id=cm.user_id AND u.status='ACTIVE'
+                JOIN user_devices d ON d.user_id=cm.user_id
+                JOIN auth_sessions s ON s.id=d.session_id AND s.user_id=d.user_id
+                WHERE cm.conversation_id=:conversation AND cm.user_id IN (:recipients)
+                    AND cm.left_at IS NULL AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP(3)
+                """).param("conversation", conversation).param("recipients", recipients).query(String.class).list();
+    }
 
     public Optional<Stored> find(long user, String clientId) {
         return jdbc.sql("""
@@ -107,7 +120,10 @@ public class MessageSendRepository {
 
     public Map<String, Long> reactions(long message) {
         Map<String, Long> summary = new LinkedHashMap<>();
-        jdbc.sql("SELECT emoji, COUNT(*) total FROM message_reactions WHERE message_id=:id GROUP BY emoji")
+        jdbc.sql("""
+                SELECT emoji COLLATE utf8mb4_bin AS emoji, COUNT(*) total FROM message_reactions
+                WHERE message_id=:id GROUP BY emoji COLLATE utf8mb4_bin
+                """)
                 .param("id", message).query((rs, n) -> Map.entry(rs.getString("emoji"), rs.getLong("total")))
                 .list().forEach(entry -> summary.put(entry.getKey(), entry.getValue()));
         return Map.copyOf(summary);

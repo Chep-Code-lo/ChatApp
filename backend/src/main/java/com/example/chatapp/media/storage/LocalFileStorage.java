@@ -32,7 +32,7 @@ public class LocalFileStorage {
 
     public String store(MultipartFile file) {
         if (file.isEmpty()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_FILE", "File tải lên không được rỗng");
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "File tải lên không được rỗng");
         }
         Path destination = null;
         try {

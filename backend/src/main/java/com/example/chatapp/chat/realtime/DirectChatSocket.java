@@ -3,7 +3,10 @@ package com.example.chatapp.chat.realtime;
 import com.example.chatapp.chat.service.DirectChatService.Changed;
 import com.example.chatapp.chat.dto.DirectCallDto.Signal;
 import com.example.chatapp.chat.service.DirectCallService;
-import com.example.chatapp.chat.service.DirectCallService.CallChanged;
+import com.example.chatapp.auth.service.SessionService;
+import com.example.chatapp.call.service.CallService;
+import com.example.chatapp.realtime.SocketRegistry;
+import org.springframework.context.ApplicationEventPublisher;
 import com.example.chatapp.common.dto.RealtimeEvent;
 import com.example.chatapp.common.security.AccessTokenVerifier;
 import com.example.chatapp.common.security.CurrentUser;
@@ -31,7 +34,7 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import tools.jackson.databind.json.JsonMapper;
 
 @Component
-public class DirectChatSocket extends TextWebSocketHandler {
+public class DirectChatSocket extends TextWebSocketHandler implements CallService.ControlChannel {
     private static final int MAX_CONNECTIONS = 512;
     private static final int MAX_PER_USER = 4;
     private static final long LEASE_MINUTES = 5;
@@ -60,11 +63,13 @@ public class DirectChatSocket extends TextWebSocketHandler {
     private final ScheduledThreadPoolExecutor expiry = new ScheduledThreadPoolExecutor(1);
     private final JsonMapper json;
     private final DirectCallService calls;
+    private final ApplicationEventPublisher events;
     private final JdbcClient jdbc;
     private final ObjectProvider<AccessTokenVerifier> verifiers;
 
     public DirectChatSocket(JsonMapper json, DirectCallService calls, JdbcClient jdbc,
-                            ObjectProvider<AccessTokenVerifier> verifiers) {
+                            ObjectProvider<AccessTokenVerifier> verifiers, ApplicationEventPublisher events) {
+        this.events = events;
         this.json = json;
         this.calls = calls;
         this.jdbc = jdbc;
@@ -85,7 +90,7 @@ public class DirectChatSocket extends TextWebSocketHandler {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
-        calls.reconnected(user);
+        events.publishEvent(new SocketRegistry.Presence(user));
     }
 
     private synchronized boolean register(CurrentUser user, WebSocketSession session) {
@@ -111,8 +116,7 @@ public class DirectChatSocket extends TextWebSocketHandler {
                 session.close(CloseStatus.POLICY_VIOLATION);
                 return;
             }
-            var relay = calls.relay(source.user(), json.readValue(message.getPayload(), Signal.class));
-            broadcast("DIRECT_CALL_SIGNAL", relay.signal(), relay.user(), relay.user(), relay.session());
+            calls.relay(source.user(), json.readValue(message.getPayload(), Signal.class));
         } catch (RuntimeException invalid) {
             session.close(CloseStatus.POLICY_VIOLATION);
         }
@@ -128,7 +132,26 @@ public class DirectChatSocket extends TextWebSocketHandler {
             }
             disconnected = removed.user();
         }
-        calls.disconnected(disconnected);
+        events.publishEvent(new SocketRegistry.Presence(disconnected));
+    }
+
+    @Override
+    public synchronized boolean online(CurrentUser user) {
+        return connections.values().stream().anyMatch(c ->
+                c.user().equals(user) && c.socket().isOpen() && !expired(c));
+    }
+
+    @TransactionalEventListener
+    public void onRevoked(SessionService.Revoked event) {
+        for (Connection connection : snapshot().values()) {
+            var user = connection.user();
+            if (user.userId() == event.userId()
+                    && (event.sessionId() == null || user.sessionId().equals(event.sessionId()))
+                    && !user.sessionId().equals(event.exceptSessionId())) {
+                // Closing also reconciles call presence. Do it outside the revocation transaction.
+                Thread.startVirtualThread(() -> close(connection));
+            }
+        }
     }
 
     @TransactionalEventListener
@@ -137,7 +160,27 @@ public class DirectChatSocket extends TextWebSocketHandler {
     }
 
     @TransactionalEventListener
-    public void onCallChanged(CallChanged changed) {
+    public void onSignal(CallService.Delivery delivery) {
+        var target = delivery.target();
+        if (target == null || !online(target)) return;
+        var event = delivery.event();
+        var data = json.valueToTree(event.data());
+        long id = Long.parseLong(data.path("callId").asString());
+        Signal signal = switch (event.type()) {
+            case "call.offer" -> new Signal(id, "OFFER", data.path("sdp").asString());
+            case "call.answer" -> new Signal(id, "ANSWER", data.path("sdp").asString());
+            case "call.ice-candidate" -> new Signal(id, "ICE", json.writeValueAsString(Map.of(
+                    "candidate", data.path("candidate").asString(), "line", data.path("sdpMLineIndex").asInt(),
+                    "mid", data.path("sdpMid").asString())));
+            default -> null;
+        };
+        if (signal != null) {
+            broadcast("DIRECT_CALL_SIGNAL", signal, target.userId(), target.userId(), target.sessionId().toString());
+        }
+    }
+
+    @TransactionalEventListener
+    public void onCallChanged(CallService.StateChanged changed) {
         broadcast("DIRECT_CALL_CHANGED", new CallInvalidation(changed.callId()), changed.caller(), changed.callee(), null);
     }
 

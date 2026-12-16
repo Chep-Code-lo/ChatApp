@@ -33,6 +33,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -57,11 +58,13 @@ class DirectChatMySqlTest {
     @Autowired DirectChatService chat;
     @Autowired DirectVoiceService voice;
     @Autowired DirectCallService calls;
+    @Autowired com.example.chatapp.call.service.CallService control;
     @Autowired JdbcClient jdbc;
 
     @TestConfiguration(proxyBeanMethods = false)
     static class TestAuth {
         @Bean
+        @Primary
         AccessTokenVerifier directChatTestVerifier(JdbcClient jdbc) {
             return token -> {
                 UUID session;
@@ -151,10 +154,10 @@ class DirectChatMySqlTest {
         assertThat(voice.send(sender, conversation, request, input).messageId()).isEqualTo(saved.messageId());
         assertThat(chat.conversation(receiver, conversation).unreadCount()).isEqualTo(1);
         assertThat(chat.searchMessages(receiver, "voice", null, 30).items()).isEmpty();
-        try (var stream = voice.download(receiver, conversation, saved.messageId()).getInputStream()) {
+        try (var stream = voice.playback(receiver, conversation, saved.messageId()).resource().getInputStream()) {
             assertThat(stream.readAllBytes()).isEqualTo(recording);
         }
-        assertThatThrownBy(() -> voice.download(outsider, conversation, saved.messageId()))
+        assertThatThrownBy(() -> voice.playback(outsider, conversation, saved.messageId()))
                 .isInstanceOfSatisfying(ApiException.class,
                         failure -> assertThat(failure.getCode()).isEqualTo("DIRECT_CHAT_NOT_FOUND"));
     }
@@ -167,6 +170,12 @@ class DirectChatMySqlTest {
         long conversation = chat.open(caller.userId(), callee.userId()).conversationId();
         long other = chat.open(outsider.userId(), callee.userId()).conversationId();
         UUID request = UUID.randomUUID();
+        assertThatThrownBy(() -> calls.start(caller, conversation, request))
+                .isInstanceOfSatisfying(ApiException.class, failure -> assertThat(failure.getCode()).isEqualTo("FORBIDDEN"));
+        for (var friend : java.util.List.of(caller, outsider)) {
+            jdbc.sql("INSERT INTO friendships(user_low,user_high) VALUES (?,?)")
+                    .params(Math.min(friend.userId(), callee.userId()), Math.max(friend.userId(), callee.userId())).update();
+        }
         var started = calls.start(caller, conversation, request);
         long id = started.callId();
         assertThat(calls.start(caller, conversation, request).callId()).isEqualTo(id);
@@ -182,7 +191,7 @@ class DirectChatMySqlTest {
         assertThat(calls.update(callee, id, Action.END).status()).isEqualTo("ENDED");
         var next = calls.start(outsider, other, UUID.randomUUID());
         jdbc.sql("UPDATE calls SET ring_expires_at = UTC_TIMESTAMP(3) WHERE id = :id").param("id", next.callId()).update();
-        calls.expireCalls();
+        control.deadlines();
         assertThat(calls.get(callee.userId(), next.callId()).status()).isEqualTo("MISSED");
         assertThat(calls.active(callee.userId())).isNull();
     }

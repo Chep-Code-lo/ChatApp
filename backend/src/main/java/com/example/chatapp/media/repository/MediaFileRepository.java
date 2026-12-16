@@ -43,6 +43,23 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
             """, nativeQuery = true)
     int setThumbnail(long id, String original, String key);
 
+    interface ThumbnailCandidate {
+        Long getId();
+        String getStorageKey();
+        String getMimeType();
+    }
+
+    // Keep the scan bounded even if virtually every file already has a thumbnail.
+    @Query(value = """
+            SELECT id, mime_type AS mimeType,
+                CASE WHEN kind IN ('IMAGE','VIDEO') AND thumbnail_key IS NULL
+                    AND created_at < UTC_TIMESTAMP(3) - INTERVAL 2 MINUTE
+                    AND (status='ATTACHED' OR created_at >= UTC_TIMESTAMP(3) - INTERVAL 24 HOUR)
+                    THEN storage_key END AS storageKey
+            FROM files WHERE id > :afterId ORDER BY id LIMIT 512
+            """, nativeQuery = true)
+    List<ThumbnailCandidate> thumbnailBatch(long afterId);
+
     Optional<MediaFile> findByIdAndOwnerId(Long id, Long ownerId);
     interface AttachmentRow {
         Long getId();
