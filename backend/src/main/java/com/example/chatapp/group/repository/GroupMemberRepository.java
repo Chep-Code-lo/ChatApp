@@ -7,10 +7,10 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupMemberId> {
     String ACTIVE_GROUP = """
         exists (select g.id from GroupConversation g
-                where g.id = m.id.conversationId and g.type = GROUP and g.status = ACTIVE)
+                where g.id = m.id.conversationId and g.type = com.example.chatapp.group.entity.GroupConversation$Type.GROUP and g.status = ACTIVE)
         """;
     String ACTIVE_MEMBER_PROJECTION = """
         select m.user_id as userId, u.display_name as displayName, u.avatar_file_id as avatarFileId,
@@ -43,9 +43,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupM
         """ + ACTIVE_GROUP)
     Optional<GroupMember> findActiveMember(long groupId, long userId);
 
-    @Query("select count(m) from GroupMember m where m.id.conversationId = :groupId and m.leftAt is null and "
-            + ACTIVE_GROUP)
-    long countActiveMembers(long groupId);
+    @Query(value = ACTIVE_MEMBER_PROJECTION + " and m.user_id in (:ids) order by m.user_id", nativeQuery = true)
+    List<MemberView> findAddedMembers(long groupId, Set<Long> ids);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
@@ -66,20 +65,6 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupM
         """, nativeQuery = true)
     List<MemberView> findMemberPage(long groupId, long afterId, Pageable pageable);
 
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
-        update GroupMember m set m.unreadCount = m.unreadCount + 1
-        where m.id.conversationId = :groupId and m.leftAt is null and m.id.userId <> :senderId
-          and
-        """ + ACTIVE_GROUP)
-    void incrementUnread(long groupId, long senderId);
-
-    @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("""
-        update GroupMember m set m.lastReadMessageId = :messageId, m.unreadCount = :unread
-        where m.id.conversationId = :groupId and m.id.userId = :userId and m.leftAt is null
-          and (m.lastReadMessageId is null or m.lastReadMessageId < :messageId)
-          and
-        """ + ACTIVE_GROUP)
-    void advanceReadCursor(long groupId, long userId, long messageId, int unread);
+    @Query("select m.id.userId from GroupMember m where m.id.conversationId = :groupId and m.leftAt is null")
+    Set<Long> activeIds(long groupId);
 }

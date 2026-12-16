@@ -7,7 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
-import org.hibernate.annotations.CreationTimestamp;
 
 @Entity @Table(name = "group_invite_links")
 public class GroupInviteLink {
@@ -17,10 +16,15 @@ public class GroupInviteLink {
     @Column(name = "created_by", nullable = false) private Long createdBy;
     @Column(name = "expires_at", nullable = false) private LocalDateTime expiresAt;
     @Column(name = "revoked_at") private LocalDateTime revokedAt;
-    @CreationTimestamp @Column(name = "created_at", nullable = false, updatable = false) private LocalDateTime createdAt;
+    @Column(name = "created_at", nullable = false, updatable = false) private LocalDateTime createdAt;
     protected GroupInviteLink() { }
-    public GroupInviteLink(Long conversationId, String tokenHash, Long createdBy, LocalDateTime expiresAt) {
-        this.conversationId = conversationId; this.tokenHash = tokenHash; this.createdBy = createdBy; this.expiresAt = expiresAt;
+    public GroupInviteLink(Long conversationId, String tokenHash, Long createdBy,
+                           LocalDateTime createdAt, LocalDateTime expiresAt) {
+        this.conversationId = conversationId;
+        this.tokenHash = tokenHash;
+        this.createdBy = createdBy;
+        this.createdAt = createdAt;
+        this.expiresAt = expiresAt;
     }
     public Long getId() { return id; }
     public Long getConversationId() { return conversationId; }
