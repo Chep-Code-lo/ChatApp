@@ -21,6 +21,13 @@ public class VoiceTransferTest {
     }
 
     @Test
+    public void sharedPlaybackAcceptsMoreThanLegacyFiveMiB() throws IOException {
+        int length = 5 * 1024 * 1024 + 1;
+        VoiceTransfer.validateResponse(206, length, "bytes 0-" + (length - 1) + "/" + length);
+        VoiceTransfer.copy(new ByteArrayInputStream(new byte[length]), OutputStream.nullOutputStream(), length);
+    }
+
+    @Test
     public void acceptsExactLimit() throws IOException {
         VoiceTransfer.copy(new ByteArrayInputStream(new byte[VoiceTransfer.MAX_BYTES]),
                 OutputStream.nullOutputStream(), VoiceTransfer.MAX_BYTES);

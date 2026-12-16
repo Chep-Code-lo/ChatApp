@@ -31,7 +31,7 @@ public class DirectChatRepository {
                 peer.id peer_id, peer.display_name peer_name, peer.avatar_file_id peer_avatar,
                 m.id message_id, m.client_message_id, m.type, m.original_text, m.created_at,
                 sender.id sender_id, sender.display_name sender_name, sender.avatar_file_id sender_avatar,
-                a.id attachment_id, f.duration_ms, f.size_bytes, f.mime_type
+                a.id attachment_id, a.file_id, f.duration_ms, f.size_bytes, f.mime_type
             """ + DIRECT_ACCESS + """
             JOIN users peer ON peer.id = other.user_id
             LEFT JOIN messages m ON m.conversation_id = c.id AND m.id = c.last_message_id
@@ -46,7 +46,7 @@ public class DirectChatRepository {
             SELECT m.id message_id, m.conversation_id, m.client_message_id, m.type,
                 m.original_text, m.created_at, sender.id sender_id,
                 sender.display_name sender_name, sender.avatar_file_id sender_avatar,
-                a.id attachment_id, f.duration_ms, f.size_bytes, f.mime_type
+                a.id attachment_id, a.file_id, f.duration_ms, f.size_bytes, f.mime_type
             FROM messages m JOIN users sender ON sender.id = m.sender_id
             LEFT JOIN message_attachments a ON a.id = (SELECT MIN(voice.id) FROM message_attachments voice
                 WHERE voice.message_id = m.id AND voice.kind = 'VOICE')
@@ -247,7 +247,7 @@ public class DirectChatRepository {
 
     private static Message message(ResultSet rs, long conversationId) throws SQLException {
         Voice voice = rs.getObject("attachment_id") == null ? null : new Voice(rs.getLong("attachment_id"),
-                rs.getInt("duration_ms"), rs.getLong("size_bytes"), rs.getString("mime_type"));
+                rs.getInt("duration_ms"), rs.getLong("size_bytes"), rs.getString("mime_type"), rs.getString("file_id"));
         return new Message(rs.getLong("message_id"), conversationId, person(rs, "sender"),
                 rs.getString("client_message_id"), rs.getString("type"), rs.getString("original_text"),
                 rs.getObject("created_at", LocalDateTime.class), voice);

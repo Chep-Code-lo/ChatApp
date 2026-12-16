@@ -212,11 +212,9 @@ public final class ChatConversationActivity extends ChatActivity {
         }
         sending = true;
         long id = conversation;
-        String path = path();
         ChatOutbox.Draft draft = session.outbox.queue(id, text);
         run(() -> {
-            JSONObject saved = session.data.post(path + "/messages",
-                    ChatData.object("clientMessageId", draft.id, "originalText", draft.text));
+            JSONObject saved = session.data.sendTextMessage(id, draft.id, draft.text, null);
             if (saved == null || saved.optLong("messageId") <= 0 || saved.optLong("conversationId") != id
                     || !draft.id.equals(saved.optString("clientMessageId"))) {
                 throw new IllegalStateException("Mismatched message acknowledgement");

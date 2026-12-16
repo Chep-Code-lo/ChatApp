@@ -5,15 +5,16 @@ import android.media.MediaRecorder;
 import android.os.SystemClock;
 import java.io.File;
 import java.io.IOException;
-import java.util.UUID;
 
 final class VoiceDraft implements AutoCloseable {
-    final String id = UUID.randomUUID().toString();
+    final VoiceSendState send = new VoiceSendState();
+    private final int maxBytes;
     final File file;
     private MediaRecorder recorder;
     private long start;
 
-    VoiceDraft(Context context) throws IOException {
+    VoiceDraft(Context context, boolean sharedMedia) throws IOException {
+        maxBytes = sharedMedia ? VoiceTransfer.MAX_BYTES : VoiceTransfer.DIRECT_MAX_BYTES;
         file = File.createTempFile("direct-voice-", ".m4a", context.getCacheDir());
         try {
             recorder = new MediaRecorder(context);
@@ -23,7 +24,7 @@ final class VoiceDraft implements AutoCloseable {
             recorder.setAudioEncodingBitRate(64_000);
             recorder.setAudioSamplingRate(44_100);
             recorder.setMaxDuration(VoiceTransfer.MAX_DURATION_MS);
-            recorder.setMaxFileSize(VoiceTransfer.MAX_BYTES);
+            recorder.setMaxFileSize(maxBytes);
             recorder.setOutputFile(file.getAbsolutePath());
             recorder.prepare();
             recorder.start();
@@ -53,7 +54,7 @@ final class VoiceDraft implements AutoCloseable {
         } finally {
             active.release();
         }
-        if (file.length() == 0 || file.length() > VoiceTransfer.MAX_BYTES) {
+        if (file.length() == 0 || file.length() > maxBytes) {
             throw new IllegalStateException("Invalid voice recording size");
         }
     }

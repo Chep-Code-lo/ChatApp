@@ -23,6 +23,8 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
 
+/** Compatibility path for multipart DIRECT clients. Shared sends use MessageSendService. */
+@Deprecated
 @Service
 public class DirectVoiceService {
     private static final Logger log = LoggerFactory.getLogger(DirectVoiceService.class);
