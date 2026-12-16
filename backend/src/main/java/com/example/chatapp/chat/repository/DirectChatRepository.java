@@ -213,15 +213,29 @@ public class DirectChatRepository {
                 """).param("id", id).param("peer", peer).update();
     }
 
-    public boolean markRead(long id, long me, long messageId) {
+    public boolean markRead(long conversationId, long userId, long messageId) {
         return jdbc.sql("""
                 UPDATE conversation_members
                 SET last_read_message_id = :messageId,
-                    unread_count = (SELECT COUNT(*) FROM messages
-                        WHERE conversation_id = :id AND id > :messageId AND sender_id <> :me)
-                WHERE conversation_id = :id AND user_id = :me
-                    AND (last_read_message_id IS NULL OR last_read_message_id < :messageId)
-                """).param("id", id).param("me", me).param("messageId", messageId).update() == 1;
+                    unread_count = (
+                        SELECT COUNT(*)
+                        FROM messages
+                        WHERE conversation_id = :conversationId
+                          AND id > :messageId
+                          AND sender_id <> :userId
+                    )
+                WHERE conversation_id = :conversationId
+                  AND user_id = :userId
+                  AND left_at IS NULL
+                  AND (
+                      last_read_message_id IS NULL
+                      OR last_read_message_id < :messageId
+                  )
+                """)
+                .param("conversationId", conversationId)
+                .param("userId", userId)
+                .param("messageId", messageId)
+                .update() == 1;
     }
 
     private static Conversation conversation(ResultSet rs) throws SQLException {
