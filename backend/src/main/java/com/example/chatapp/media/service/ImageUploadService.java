@@ -1,7 +1,5 @@
 package com.example.chatapp.media.service;
 
-import javax.print.attribute.standard.Media;
-
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -24,26 +22,45 @@ public class ImageUploadService {
     private final LocalFileStorage fileStorage;
     private final MediaFileRepository mediaFileRepository;
 
-    //upload 
+    // upload
     @Transactional
-    public AttachmentDto upload(CurrentUser user, MultipartFile file){
+    public AttachmentDto upload(CurrentUser user, MultipartFile file) {
         var imageInfo = imageValidator.validate(file);
-        String originalName = resolveOriginalName(file, imageInfo.mimeTye());
+
+        String originalName = resolveOriginalName(
+                file,
+                imageInfo.mimeType());
         String storageKey = fileStorage.store(file);
         registerRollbackCleanup(storageKey);
-        MediaFile mediaFile = MediaFile.pendingImage(user.userId(), originalName, imageInfo.mimeTye(), file.getSize(), imageInfo.width(), imageInfo.height(), storageKey);
+        MediaFile mediaFile = MediaFile.pendingImage(
+                user.userId(),
+                originalName,
+                imageInfo.mimeType(),
+                file.getSize(),
+                imageInfo.width(),
+                imageInfo.height(),
+                storageKey);
         MediaFile saved = mediaFileRepository.save(mediaFile);
-        return new AttachmentDto(saved.getId().toString(), AttachmentDto.Kind.IMAGE, saved.getOriginalName(), saved.getMimeType(), saved.getSizeBytes(), null, saved.getWidth(), saved.getHeight() , saved.getThumbnailKey() != null);
+        return new AttachmentDto(
+                saved.getId().toString(),
+                AttachmentDto.Kind.IMAGE,
+                saved.getOriginalName(),
+                saved.getMimeType(),
+                saved.getSizeBytes(),
+                null,
+                saved.getWidth(),
+                saved.getHeight(),
+                saved.getThumbnailKey() != null);
     }
     private String resolveOriginalName(
-        MultipartFile file, String mimeType) {
-
+            MultipartFile file, String mimeType) {
         String name = file.getOriginalFilename();
         String fallback = "image/png".equals(mimeType)
                 ? "image.png"
                 : "image.jpg";
-
-        if (name == null || name.isBlank()) { return fallback;}
+        if (name == null || name.isBlank()) {
+            return fallback;
+        }
         name = name.replace('\\', '/');
         name = name.substring(name.lastIndexOf('/') + 1).strip();
         if (name.isBlank()
@@ -65,7 +82,7 @@ public class ImageUploadService {
                         }
 
                     }
-                }
-        );
+                });
     }
 }
+    

@@ -11,22 +11,22 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.example.chatapp.common.exception.ApiException;
+import com.example.chatapp.media.entity.MediaFile;
 
 @Component
 public class ImageValidator {
-    private static final long MAX_SIZE_BYTES = 10L * 1024 * 1024;
     private static final long MAX_PIXELS = 16_000_000L;
 
-    public record ImageInfo(String mimeTye, int width, int height) {
+    public record ImageInfo(String mimeType, int width, int height) {
     }
 
     public ImageInfo validate(MultipartFile file) {
         if (file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "EMPTY_FILE", "Vui lòng chọn ảnh");
         }
-        if (file.getSize() > MAX_SIZE_BYTES) {
-            throw new ApiException(HttpStatus.CONTENT_TOO_LARGE, "FILE_TOO_LARGE", "Ảnh không được vượt quá 10 MB");
-        }
+        MediaSizeValidator.validateMaxSize(
+                MediaFile.Kind.IMAGE,
+                file.getSize());
         try (
                 var input = file.getInputStream();
                 var imageInput = new MemoryCacheImageInputStream(input);) {
