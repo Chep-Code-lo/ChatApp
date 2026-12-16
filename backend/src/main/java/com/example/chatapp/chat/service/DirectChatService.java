@@ -61,18 +61,12 @@ public class DirectChatService {
         if (peer <= 0 || me == peer) {
             throw invalid("Người đối thoại không hợp lệ");
         }
-        long low = Math.min(me, peer);
-        long high = Math.max(me, peer);
-        // All direct-chat writers acquire the pair in the same order before checking uniqueness.
-        if (!repository.lockActiveUser(low) || !repository.lockActiveUser(high)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "CHAT_USER_NOT_FOUND", "Không tìm thấy người đối thoại");
+        var pair = repository.openPair(me, peer).orElseThrow(() ->
+                new ApiException(HttpStatus.NOT_FOUND, "CHAT_USER_NOT_FOUND", "Không tìm thấy người đối thoại"));
+        if (pair.created()) {
+            events.publishEvent(new Changed(me, peer, pair.id()));
         }
-        var existing = repository.pair(low, high);
-        long id = existing.orElseGet(() -> repository.create(me, low, high));
-        if (existing.isEmpty()) {
-            events.publishEvent(new Changed(me, peer, id));
-        }
-        return conversation(me, id);
+        return conversation(me, pair.id());
     }
 
     public Conversation conversation(long me, long id) {
