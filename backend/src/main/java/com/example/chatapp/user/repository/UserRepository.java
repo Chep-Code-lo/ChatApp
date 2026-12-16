@@ -1,0 +1,95 @@
+package com.example.chatapp.user.repository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+import org.springframework.stereotype.Repository;
+
+import com.example.chatapp.user.entity.User;
+import com.example.chatapp.user.entity.UserStatus;
+
+import jakarta.persistence.LockModeType;
+
+@Repository
+public interface UserRepository extends JpaRepository<User, Long> {
+
+    interface PublicProfileView {
+        Long getId();
+        String getDisplayName();
+        String getBio();
+        Long getAvatarFileId();
+    }
+
+    interface MyProfileView extends PublicProfileView {
+        String getPhoneNumber();
+        String getEmail();
+    }
+
+    Optional<MyProfileView> findMyProfileByIdAndStatus(Long id, UserStatus status);
+
+    Optional<PublicProfileView> findPublicProfileByIdAndStatus(Long id, UserStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<User> findWithLockById(Long id);
+
+    Optional<User> findByPhoneNumber(String phoneNumber);
+
+    Optional<User> findByPhoneNumberAndStatus(
+            String phoneNumber,
+            UserStatus status
+    );
+
+    List<User> findByPhoneNumberOrEmail(
+            String phoneNumber,
+            String email
+    );
+
+    @Modifying(
+            flushAutomatically = true,
+            clearAutomatically = true
+    )
+    @Query("""
+            UPDATE User u
+            SET u.status = com.example.chatapp.user.entity.UserStatus.ACTIVE
+            WHERE u.id = :userId
+              AND u.status = com.example.chatapp.user.entity.UserStatus.PENDING
+              AND u.createdAt > :expirationCutoff
+            """)
+    int activatePendingUser(
+            @Param("userId") Long userId,
+            @Param("expirationCutoff") LocalDateTime expirationCutoff
+    );
+
+    @Modifying(
+            flushAutomatically = true,
+            clearAutomatically = true
+    )
+    @Query("""
+            DELETE FROM User u
+            WHERE u.id = :userId
+              AND u.status = com.example.chatapp.user.entity.UserStatus.PENDING
+              AND u.createdAt <= :expirationCutoff
+            """)
+    int deleteExpiredPendingUser(
+            @Param("userId") Long userId,
+            @Param("expirationCutoff") LocalDateTime expirationCutoff
+    );
+
+    // MySQL generates users.created_at using CURRENT_TIMESTAMP(3).
+    // Use the same clock and limit the number of rows locked per transaction.
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            DELETE FROM users
+            WHERE status = 'PENDING'
+              AND created_at <= CURRENT_TIMESTAMP(3) - INTERVAL 24 HOUR
+            ORDER BY created_at, id
+            LIMIT :batchSize
+            """, nativeQuery = true)
+    int deleteExpiredPendingBatch(@Param("batchSize") int batchSize);
+}
