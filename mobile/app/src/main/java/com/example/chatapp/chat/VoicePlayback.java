@@ -88,6 +88,7 @@ final class VoicePlayback implements AutoCloseable {
                         throw new IOException("Voice download failed");
                     }
                     var body = response.body();
+                    VoiceTransfer.validateResponse(response.code(), body.contentLength(), response.header("Content-Range"));
                     if (body.contentType() == null || !"audio".equals(body.contentType().type())) {
                         throw new IOException("Invalid voice content type");
                     }

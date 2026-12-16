@@ -7,6 +7,7 @@ final class ChatVoiceComposer {
     private final ChatConversationActivity activity;
     private final String path;
     private final VoicePlayback playback;
+    private final boolean sharedMedia;
     private VoiceDraft voiceDraft;
     private AlertDialog voiceDialog;
     private boolean voiceUploading;
@@ -14,6 +15,7 @@ final class ChatVoiceComposer {
     ChatVoiceComposer(ChatConversationActivity activity, String path) {
         this.activity = activity;
         this.path = path;
+        sharedMedia = activity.getResources().getBoolean(R.bool.chat_shared_voice_enabled);
         this.playback = new VoicePlayback(activity, activity.main);
     }
 
@@ -55,7 +57,7 @@ final class ChatVoiceComposer {
             discardVoice();
             playback.close();
             try {
-                voiceDraft = new VoiceDraft(activity);
+                voiceDraft = new VoiceDraft(activity, sharedMedia);
                 voiceDialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_voice_message)
                         .setMessage(activity.getString(R.string.chat_voice_recording, "0:00"))
                         .setNegativeButton(android.R.string.cancel, (dialog, button) -> discardVoice())
@@ -122,7 +124,7 @@ final class ChatVoiceComposer {
         progress.show();
         activity.run(() -> {
             int[] previous = {0};
-            var stored = activity.session.data.upload(path + "/voice", draft.id, draft.file, uploaded -> {
+            java.util.function.LongConsumer onProgress = uploaded -> {
                 int percent = (int) Math.min(100, 100 * uploaded / length);
                 if (percent <= previous[0]) {
                     return;
@@ -133,8 +135,20 @@ final class ChatVoiceComposer {
                         progress.setMessage(activity.getString(R.string.chat_voice_progress, percent));
                     }
                 });
-            });
-            if (stored == null || !draft.id.equals(stored.optString("clientMessageId"))
+            };
+            ChatData data = activity.session.data;
+            org.json.JSONObject stored;
+            if (sharedMedia) {
+                String fileId = draft.send.uploadedFile(() -> data.uploadVoiceFile(draft.file, onProgress));
+                stored = data.sendVoiceMessage(path, draft.send.clientId, fileId);
+                if (stored == null || !fileId.equals(stored.getJSONArray("attachments")
+                        .getJSONObject(0).getString("fileId"))) {
+                    throw new IllegalStateException("Mismatched voice file");
+                }
+            } else {
+                stored = data.upload(path + "/voice", draft.send.clientId, draft.file, onProgress);
+            }
+            if (stored == null || !draft.send.clientId.equals(stored.optString("clientMessageId"))
                     || stored.optLong("messageId") <= 0 || !"VOICE".equals(stored.optString("type"))
                     || !path.equals("/conversations/" + stored.optLong("conversationId"))) {
                 throw new IllegalStateException("Mismatched voice acknowledgement");
@@ -170,12 +184,14 @@ final class ChatVoiceComposer {
         }
     }
 
-    void play(long message) {
+    void play(long message, String fileId) {
         if (message <= 0 || !activity.foreground || activity.calls.isActive() || voiceDraft != null) {
             return;
         }
         try {
-            playback.open(activity.session.data.audio(path + "/messages/" + message + "/audio"));
+            playback.open(sharedMedia && fileId != null
+                    ? activity.session.data.voiceContent(fileId)
+                    : activity.session.data.audio(path + "/messages/" + message + "/audio"));
         } catch (Exception failure) {
             activity.loadError();
         }

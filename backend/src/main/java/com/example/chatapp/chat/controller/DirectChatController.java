@@ -97,12 +97,16 @@ public class DirectChatController {
         return chat.read(userId(user), id, input.messageId());
     }
 
+    /** Legacy DIRECT clients only. New clients upload at /files before sending a message. */
+    @Deprecated
     @PostMapping(path = "/conversations/{id}/voice", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Message voice(@AuthenticatedUser CurrentUser user, @PathVariable long id,
                          @RequestParam UUID clientMessageId, @RequestPart MultipartFile audio) {
         return voice.send(userId(user), id, clientMessageId, audio);
     }
 
+    /** Legacy DIRECT playback until authenticated file content is available. */
+    @Deprecated
     @GetMapping("/conversations/{id}/messages/{messageId}/audio")
     public ResponseEntity<Resource> audio(@AuthenticatedUser CurrentUser user, @PathVariable long id,
                                           @PathVariable long messageId) {

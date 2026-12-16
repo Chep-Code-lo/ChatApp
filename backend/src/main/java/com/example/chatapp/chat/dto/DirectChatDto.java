@@ -11,7 +11,7 @@ public final class DirectChatDto {
     private DirectChatDto() {}
 
     public record Person(long userId, String displayName, Long avatarFileId) {}
-    public record Voice(long attachmentId, int durationMs, long sizeBytes, String mimeType) {}
+    public record Voice(long attachmentId, int durationMs, long sizeBytes, String mimeType, String fileId) {}
     public record Message(long messageId, long conversationId, Person sender, String clientMessageId,
                           String type, String originalText, LocalDateTime createdAt, Voice voice) {}
     public record Conversation(long conversationId, Person peer, Message lastMessage,

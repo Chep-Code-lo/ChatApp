@@ -192,7 +192,7 @@ final class ChatData {
         return HTTP.newWebSocket(request("/events").build(), listener);
     }
 
-    JSONObject upload(String path, String clientId, File file, LongConsumer bytes) throws Exception {
+    private RequestBody voiceBody(File file, LongConsumer bytes) {
         RequestBody audio = RequestBody.create(file, MediaType.get("audio/mp4"));
         RequestBody tracked = new RequestBody() {
             @Override public MediaType contentType() { return audio.contentType(); }
@@ -215,9 +215,39 @@ final class ChatData {
                 buffer.flush();
             }
         };
+        return tracked;
+    }
+
+    String uploadVoiceFile(File file, LongConsumer bytes) throws IOException, JSONException {
+        RequestBody body = new MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("kind", "VOICE")
+                .addFormDataPart("file", "voice.m4a", voiceBody(file, bytes))
+                .build();
+        JSONObject saved = execute(apiRequest("/files").post(body).build());
+        if (saved == null || !"VOICE".equals(saved.optString("kind")) || saved.isNull("fileId")) {
+            throw new IOException("Invalid voice upload response");
+        }
+        return saved.getString("fileId");
+    }
+
+    JSONObject sendVoiceMessage(String path, String clientId, String fileId) throws IOException, JSONException {
+        JSONObject body = new JSONObject().put("clientMessageId", clientId).put("type", "VOICE")
+                .put("attachmentIds", new JSONArray().put(fileId));
+        return execute(apiRequest(path + MESSAGES).post(jsonBody(body)).build());
+    }
+
+    Call voiceContent(String fileId) throws IOException {
+        if (fileId == null || fileId.isBlank() || ".".equals(fileId) || "..".equals(fileId)) {
+            throw new IOException("Missing file ID");
+        }
+        return HTTP.newCall(apiRequest("/files/" + Uri.encode(fileId) + "/content")
+                .header("Accept", "audio/*").header("Range", "bytes=0-").build());
+    }
+
+    JSONObject upload(String path, String clientId, File file, LongConsumer bytes) throws Exception {
         RequestBody body = new MultipartBody.Builder().setType(MultipartBody.FORM)
                 .addFormDataPart("clientMessageId", clientId)
-                .addFormDataPart("audio", "voice.m4a", tracked)
+                .addFormDataPart("audio", "voice.m4a", voiceBody(file, bytes))
                 .build();
         return execute(request(path).post(body).build());
     }

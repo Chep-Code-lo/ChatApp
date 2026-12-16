@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 
+/** Legacy DIRECT M4A limits only. Shared upload validation belongs to Media. */
+@Deprecated
 final class VoiceRecording {
     static final long MAX_BYTES = 5 * 1024 * 1024;
     private static final long MAX_DURATION = 300_000;

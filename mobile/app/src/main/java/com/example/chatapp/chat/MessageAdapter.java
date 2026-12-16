@@ -13,13 +13,16 @@ import androidx.recyclerview.widget.SortedList;
 import androidx.recyclerview.widget.SortedListAdapterCallback;
 import com.example.chatapp.R;
 import java.util.List;
-import java.util.function.LongConsumer;
 import org.json.JSONObject;
 
 final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     private static final Object READ_STATUS = new Object();
     private final long userId;
-    private final LongConsumer playVoice;
+    interface VoicePlayer {
+        void play(long messageId, String fileId);
+    }
+
+    private final VoicePlayer playVoice;
     private long readThrough;
     private final SortedList<MessageRow> rows = new SortedList<>(MessageRow.class,
             new SortedListAdapterCallback<MessageRow>(this) {
@@ -39,7 +42,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
                 }
             });
 
-    MessageAdapter(long userId, LongConsumer playVoice) {
+    MessageAdapter(long userId, VoicePlayer playVoice) {
         this.userId = userId;
         this.playVoice = playVoice;
         setHasStableIds(true);
@@ -75,7 +78,13 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         String field = message.has("text") ? "text" : "originalText";
         String body = message.isNull(field) ? "" : message.optString(field);
         JSONObject voice = message.optJSONObject("voice");
-        boolean playable = "VOICE".equals(type) && voice != null;
+        var files = message.optJSONArray("attachments");
+        if ("VOICE".equals(type) && files != null && files.length() == 1) {
+            JSONObject file = files.optJSONObject(0);
+            if (file != null && "VOICE".equals(file.optString("kind"))) voice = file;
+        }
+        String fileId = voice == null || voice.isNull("fileId") ? null : voice.optString("fileId");
+        boolean playable = "VOICE".equals(type) && voice != null && (fileId != null || message.has("voice"));
         if (playable) {
             body = context.getString(R.string.chat_voice_message) + " · "
                     + VoicePlayback.duration(voice.optInt("durationMs"));
@@ -89,7 +98,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             }
         }
         return new MessageRow(message.optLong("messageId"), own, name, body,
-                ChatActivity.time(message.optString("createdAt")), playable);
+                ChatActivity.time(message.optString("createdAt")), playable, fileId);
     }
 
     private int firstAfter(long id) {
@@ -159,7 +168,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.time.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_metadata : R.color.luma_secondary));
         holder.time.setText(row.time);
         bindStatus(holder, row);
-        holder.text.setOnClickListener(row.canPlay() ? view -> playVoice.accept(row.id) : null);
+        holder.text.setOnClickListener(row.canPlay() ? view -> playVoice.play(row.id, row.fileId) : null);
         holder.text.setClickable(row.canPlay());
     }
 
