@@ -6,6 +6,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -25,13 +26,31 @@ public interface AuthSessionRepository
     );
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    Optional<AuthSession> findWithLockById(UUID id);
+    @Query("""
+            SELECT s FROM AuthSession s WHERE s.id = :id
+              AND EXISTS (SELECT u.id FROM User u WHERE u.id = s.userId
+                  AND u.status = com.example.chatapp.user.entity.UserStatus.ACTIVE)
+            """)
+    Optional<AuthSession> findWithLockById(@Param("id") UUID id);
 
-    boolean existsByIdAndUserIdAndRevokedAtIsNullAndExpiresAtAfter(
-            UUID id,
-            Long userId,
-            LocalDateTime now
+    @Query("""
+            SELECT COUNT(s) > 0 FROM AuthSession s JOIN User u ON u.id = s.userId
+            WHERE s.id = :id AND s.userId = :userId AND s.revokedAt IS NULL
+              AND s.expiresAt > :now AND u.status = com.example.chatapp.user.entity.UserStatus.ACTIVE
+            """)
+    boolean isActiveSession(
+            @Param("id") UUID id,
+            @Param("userId") Long userId,
+            @Param("now") LocalDateTime now
     );
+
+    @Query("""
+            SELECT u.id FROM User u
+            WHERE u.status = com.example.chatapp.user.entity.UserStatus.DISABLED
+              AND EXISTS (SELECT s.id FROM AuthSession s WHERE s.userId = u.id AND s.revokedAt IS NULL)
+            ORDER BY u.id
+            """)
+    List<Long> disabledOwnersWithSessions(Pageable page);
 
     List<AuthSession> findAllByPrevRefreshTokenHashAndRevokedAtIsNull(
             String prevRefreshTokenHash

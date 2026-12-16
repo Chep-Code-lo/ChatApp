@@ -20,6 +20,7 @@ import org.springframework.security.web.method.annotation.AuthenticationPrincipa
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.example.chatapp.auth.service.AuthService;
 import com.example.chatapp.auth.service.PasswordService;
 import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.common.exception.GlobalExceptionHandler;
@@ -110,6 +111,16 @@ class UserControllerTest {
                 {"currentPassword":"OldPassword1","newPassword":"NewPassword2"}
                 """)).andExpect(status().isNoContent());
         verify(passwords).change(owner, "OldPassword1", "NewPassword2");
+    }
+
+    @Test
+    void returnsRetryAfterForPasswordLimit() throws Exception {
+        doThrow(new AuthService.RateLimited(73)).when(passwords).change(owner, "wrong", "NewPassword2");
+        mvc.perform(put(ME + "/password").contentType(JSON).content("""
+                {"currentPassword":"wrong","newPassword":"NewPassword2"}
+                """)).andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "73"))
+                .andExpect(jsonPath("$.error.code").value("RATE_LIMITED"));
     }
 
     @Test
