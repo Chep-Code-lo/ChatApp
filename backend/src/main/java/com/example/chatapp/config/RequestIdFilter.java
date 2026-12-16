@@ -4,8 +4,6 @@ import java.io.IOException;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-import javax.print.DocFlavor.STRING;
-
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -16,25 +14,55 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 
-@Component 
+@Slf4j
+@Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class RequestIdFilter extends OncePerRequestFilter {
+
     private static final String HEADER_NAME = "X-Request-Id";
     private static final String MDC_KEY = "requestId";
-    
+
     private static final Pattern VALID_REQUEST_ID = Pattern.compile("[A-Za-z0-9_-]{1,64}");
 
-    @Override 
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException{
+    @Override
+    protected void doFilterInternal(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            FilterChain filterChain) throws ServletException, IOException {
+
         String requestId = request.getHeader(HEADER_NAME);
-        if (requestId == null || !VALID_REQUEST_ID.matcher(requestId).matches() ){
+
+        if (requestId == null || !VALID_REQUEST_ID.matcher(requestId).matches()) {
             requestId = UUID.randomUUID().toString();
         }
 
         response.setHeader(HEADER_NAME, requestId);
-        try (var ignored = MDC.putCloseable(MDC_KEY, requestId)){
+
+        String previousId = MDC.get(MDC_KEY);
+        MDC.put(MDC_KEY, requestId);
+
+        try {
             filterChain.doFilter(request, response);
+
+            if (request.isAsyncStarted()) {
+                log.info("HTTP async processing started");
+            } else {
+                log.info("HTTP response status={}", response.getStatus());
+            }
+        } catch (IOException | ServletException | RuntimeException exception) {
+            log.warn(
+                    "HTTP filter chain failed, type={}",
+                    exception.getClass().getName());
+
+            throw exception;
+        } finally {
+            if (previousId == null) {
+                MDC.remove(MDC_KEY);
+            } else {
+                MDC.put(MDC_KEY, previousId);
+            }
         }
     }
 }
