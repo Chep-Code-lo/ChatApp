@@ -1,0 +1,144 @@
+package com.example.chatapp.media.service;
+
+import com.example.chatapp.common.dto.AttachmentDto;
+import com.example.chatapp.common.exception.ApiException;
+import com.example.chatapp.media.entity.MediaFile;
+import com.example.chatapp.media.repository.MediaFileRepository;
+import com.example.chatapp.media.storage.LocalFileStorage;
+import com.example.chatapp.media.validation.MediaInspector;
+import com.example.chatapp.media.validation.MediaSizeValidator;
+import com.example.chatapp.media.validation.MediaTools;
+import jakarta.annotation.PreDestroy;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.multipart.MultipartFile;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class MediaService {
+    private final LocalFileStorage storage;
+    private final MediaInspector inspector;
+    private final MediaTools tools;
+    private final MediaFileRepository files;
+    private final TransactionTemplate transactions;
+    private final ThreadPoolExecutor thumbnails = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(64), Thread.ofPlatform().name("thumbnail-", 0).factory());
+
+    @Transactional(propagation = Propagation.NEVER)
+    public AttachmentDto upload(long user, MultipartFile file, MediaFile.Kind kind, Long durationMs) {
+        MediaSizeValidator.validateMaxSize(kind == null ? MediaFile.Kind.VIDEO : kind, file.getSize());
+        String originalName = name(file.getOriginalFilename());
+        String key = storage.store(file);
+        boolean persisted = false;
+        try {
+            var path = storage.resolve(key);
+            var metadata = inspector.inspect(path, kind, durationMs);
+            MediaFile pending = MediaFile.pending(user, metadata.kind(), originalName, metadata.mime(),
+                    Files.size(path), metadata.width(), metadata.height(), metadata.duration(), key);
+            // saveAndFlush opens and commits its own short transaction.
+            MediaFile saved = files.saveAndFlush(pending);
+            persisted = true;
+            if (metadata.width() != null) {
+                try {
+                    thumbnails.execute(() -> thumbnail(saved.getId(), key, metadata.format()));
+                } catch (RejectedExecutionException busy) {
+                    log.warn("Thumbnail queue full for file {}", saved.getId());
+                }
+            }
+            return dto(saved);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "FILE_STORAGE_ERROR", "Không thể đọc tệp.");
+        } finally {
+            if (!persisted) storage.deleteIfExists(key);
+        }
+    }
+
+    private void thumbnail(long id, String original, String format) {
+        String key = null;
+        try {
+            var destination = storage.reserveThumbnail();
+            key = destination.getFileName().toString();
+            tools.thumbnail(storage.resolve(original), format, destination);
+            if (Files.size(destination) > 0 && files.setThumbnail(id, original, key) == 1) key = null;
+        } catch (RuntimeException | IOException e) {
+            log.warn("Thumbnail failed for file {}", id);
+        } finally {
+            if (key != null) storage.deleteIfExists(key);
+        }
+    }
+
+    public MediaFile readable(long user, long id) {
+        return files.readable(id, user).orElseThrow(MediaService::notFound);
+    }
+
+    @Transactional(propagation = Propagation.NEVER)
+    public void delete(long user, long id) {
+        var deleted = transactions.execute(status -> {
+            MediaFile file = files.lockForDeletion(id, user).orElseThrow(MediaService::notFound);
+            if (file.getStatus() != MediaFile.Status.PENDING) {
+                throw new ApiException(HttpStatus.CONFLICT, "CONFLICT", "Tệp đã được sử dụng.");
+            }
+            files.delete(file);
+            return file;
+        });
+        removeBytes(deleted);
+    }
+
+    @Scheduled(fixedDelay = 3600000, initialDelay = 60000)
+    public void cleanExpired() {
+        for (int i = 0; i < 100; i++) {
+            var deleted = transactions.execute(status -> {
+                var batch = files.expired();
+                if (!batch.isEmpty()) files.deleteAllInBatch(batch);
+                return batch;
+            });
+            deleted.forEach(this::removeBytes);
+            if (deleted.size() < 100) break;
+        }
+    }
+
+    private void removeBytes(MediaFile file) {
+        storage.deleteIfExists(file.getStorageKey());
+        storage.deleteIfExists(file.getThumbnailKey());
+    }
+
+    private static String name(String supplied) {
+        if (supplied == null || supplied.isBlank()) return "upload";
+        String base = supplied.replace('\\', '/');
+        base = base.substring(base.lastIndexOf('/') + 1).strip();
+        if (base.isBlank() || base.equals(".") || base.equals("..") || base.codePointCount(0, base.length()) > 255
+                || base.codePoints().anyMatch(Character::isISOControl)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Tên tệp không hợp lệ.");
+        }
+        return base;
+    }
+
+    public static AttachmentDto dto(MediaFile file) {
+        return new AttachmentDto(file.getId().toString(), AttachmentDto.Kind.valueOf(file.getKind().name()),
+                file.getOriginalName(), file.getMimeType(), file.getSizeBytes(),
+                file.getDurationMs() == null ? null : file.getDurationMs().longValue(),
+                file.getWidth(), file.getHeight(), file.getThumbnailKey() != null);
+    }
+
+    public static ApiException notFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy tệp.");
+    }
+
+    @PreDestroy
+    void stop() {
+        thumbnails.shutdownNow();
+    }
+}
