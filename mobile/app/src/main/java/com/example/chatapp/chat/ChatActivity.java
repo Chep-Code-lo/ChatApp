@@ -7,10 +7,13 @@ import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.chatapp.R;
+import com.example.chatapp.auth.ProfileActivity;
+import com.example.chatapp.group.GroupListActivity;
 import java.lang.ref.WeakReference;
 import java.net.URI;
 import java.util.ArrayList;
@@ -108,6 +111,39 @@ public abstract class ChatActivity extends AppCompatActivity {
         realtime = new ChatRealtimeConnection(main, session.data, () -> currentSession == session,
                 this::reconcile, this::socketEvent);
         showInitialScreen(state);
+        bindTab(R.id.navChat, ChatListActivity.class);
+        bindTab(R.id.navGroups, GroupListActivity.class);
+        bindTab(R.id.navProfile, ProfileActivity.class);
+        View media = findViewById(R.id.navMedia);
+        if (media != null) media.setEnabled(false);
+    }
+
+    private void bindTab(int id, Class<? extends ChatActivity> target) {
+        View tab = findViewById(id);
+        if (tab == null) return;
+        tab.setSelected(getClass() == target);
+        tab.setOnClickListener(view -> {
+            if (getClass() != target && session == currentSession) {
+                startActivity(new Intent(this, target)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            }
+        });
+    }
+
+    protected final long accountId() {
+        return session.user;
+    }
+
+    protected final JSONObject get(String path) throws Exception {
+        return session.data.getShared(path);
+    }
+
+    protected final JSONObject post(String path, JSONObject body) throws Exception {
+        return session.data.postShared(path, body);
+    }
+
+    protected boolean usesDirectEvents() {
+        return true;
     }
 
     protected abstract void showInitialScreen(Bundle state);
@@ -121,7 +157,11 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
         displayed = new WeakReference<>(this);
         foreground = true;
-        realtime.start();
+        if (usesDirectEvents()) {
+            realtime.start();
+        } else {
+            refresh();
+        }
     }
 
     @Override
@@ -217,7 +257,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         android.widget.Toast.makeText(this, R.string.chat_load_failed, android.widget.Toast.LENGTH_SHORT).show();
     }
 
-    interface Work<T> {
+    protected interface Work<T> {
         T run() throws Exception;
     }
 
@@ -228,7 +268,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
     }
 
-    final <T> void run(Work<T> operation, Consumer<T> completed, Runnable error) {
+    protected final <T> void run(Work<T> operation, Consumer<T> completed, Runnable error) {
         long request = generation;
         runWhile(() -> request == generation, operation, completed, error);
     }

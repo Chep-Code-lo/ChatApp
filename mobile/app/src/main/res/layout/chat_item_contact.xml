@@ -8,7 +8,7 @@
             android:layout_width="54dp" android:layout_height="54dp" android:scaleType="centerCrop"
             android:contentDescription="@string/chat_contact_photo" app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar" />
         <View android:id="@+id/chatContactOnline" android:layout_width="14dp" android:layout_height="14dp"
-            android:layout_gravity="bottom|end" android:background="@drawable/chat_bg_dot" />
+            android:layout_gravity="bottom|end" android:background="@drawable/chat_bg_dot" android:visibility="gone" />
     </FrameLayout>
     <TextView android:id="@+id/chatContactName" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="5dp" android:gravity="center" android:maxLines="1" android:ellipsize="end"

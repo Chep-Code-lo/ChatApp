@@ -69,6 +69,14 @@ final class ChatData {
         return execute(request);
     }
 
+    JSONObject getShared(String path) throws IOException, JSONException {
+        return execute(apiRequest(path).get().build());
+    }
+
+    JSONObject postShared(String path, JSONObject body) throws IOException, JSONException {
+        return execute(apiRequest(path).post(jsonBody(body)).build());
+    }
+
     JSONObject put(String path, JSONObject data) throws IOException, JSONException {
         Request request = apiRequest(path)
                 .put(jsonBody(data))

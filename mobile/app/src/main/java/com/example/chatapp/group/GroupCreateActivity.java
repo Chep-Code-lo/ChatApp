@@ -1,6 +1,5 @@
 package com.example.chatapp.group;
 
-import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
@@ -9,50 +8,41 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.example.chatapp.R;
-import com.example.chatapp.core.storage.LocalStore;
-import com.example.chatapp.core.ui.BaseActivity;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.textfield.TextInputLayout;
-
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-public class GroupCreateActivity extends BaseActivity {
-    private static final String SELECTED_KEY = "group_selected_people";
-    private final Set<String> selected = new LinkedHashSet<>();
+public class GroupCreateActivity extends GroupActivity {
     private GroupPersonAdapter adapter;
     private EditText nameInput, search;
     private TextInputLayout nameLayout;
     private ChipGroup chips;
+    private TextView empty;
+    private MaterialButton submit;
+    private boolean loading, ready, creating;
 
-    @Override protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setScreen(R.layout.group_activity_create);
-        setupToolbar(getString(R.string.group_ui_create));
-        if (savedInstanceState != null) {
-            ArrayList<String> saved = savedInstanceState.getStringArrayList(SELECTED_KEY);
-            if (saved != null) selected.addAll(saved);
-        }
-        selected.removeIf(id -> store.person(id) == null);
+    @Override protected void showInitialScreen(Bundle state) {
+        screen(R.layout.group_activity_create, R.string.group_ui_create);
         nameInput = findViewById(R.id.groupNameInput);
         nameLayout = findViewById(R.id.groupNameLayout);
         search = findViewById(R.id.groupCreateSearchInput);
+        search.setHint(R.string.group_ui_find_friend_name);
         chips = findViewById(R.id.groupSelectedChips);
+        empty = findViewById(R.id.groupCreateEmpty);
+        submit = findViewById(R.id.groupCreateSubmitButton);
         RecyclerView list = findViewById(R.id.groupMembersRecycler);
         list.setLayoutManager(new LinearLayoutManager(this));
-        adapter = new GroupPersonAdapter(this, selected, Collections.emptySet(), "", this::renderSelection);
+        adapter = new GroupPersonAdapter(state, accountId(), this::renderSelection);
         list.setAdapter(adapter);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -64,31 +54,67 @@ public class GroupCreateActivity extends BaseActivity {
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { nameLayout.setError(null); }
             @Override public void afterTextChanged(Editable s) { }
         });
-        findViewById(R.id.groupCreateSubmitButton).setOnClickListener(view -> create());
-        renderSelection();
-        filter();
+        submit.setEnabled(false);
+        submit.setOnClickListener(view -> create());
+        empty.setOnClickListener(view -> refresh());
     }
 
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
-        outState.putStringArrayList(SELECTED_KEY, new ArrayList<>(selected));
+        if (adapter != null && !creating) adapter.save(outState, accountId());
         super.onSaveInstanceState(outState);
     }
 
+    @Override protected void onRestoreInstanceState(@NonNull Bundle state) {
+        super.onRestoreInstanceState(state);
+        if (adapter != null && !GroupPersonAdapter.canRestore(state, accountId())) {
+            nameInput.setText("");
+            search.setText("");
+        }
+    }
+
+    @Override protected void refresh() {
+        if (loading || creating) return;
+        loading = true;
+        ready = false;
+        submit.setEnabled(false);
+        adapter.lock(true);
+        chips.removeAllViews();
+        ((TextView) findViewById(R.id.groupSelectedCount)).setText(null);
+        submit.setText(R.string.group_ui_create);
+        findViewById(R.id.groupMembersRecycler).setVisibility(View.INVISIBLE);
+        empty.setText(R.string.group_ui_loading);
+        empty.setVisibility(View.VISIBLE);
+        run(() -> pages("/friends"), contacts -> {
+            loading = false;
+            ready = true;
+            adapter.submit(contacts, accountId(), true, Set.of());
+            adapter.lock(false);
+            findViewById(R.id.groupMembersRecycler).setVisibility(View.VISIBLE);
+            renderSelection();
+            filter();
+        }, () -> {
+            loading = false;
+            empty.setText(R.string.group_ui_contacts_failed);
+        });
+    }
+
     private void filter() {
-        List<LocalStore.Person> people = GroupText.filter(store.people(), search.getText().toString());
-        adapter.submit(people);
-        findViewById(R.id.groupCreateEmpty).setVisibility(people.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!ready) return;
+        adapter.filter(search.getText().toString());
+        empty.setText(R.string.group_ui_no_user_results);
+        empty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void renderSelection() {
+        List<Long> selected = adapter.selection();
         ((TextView) findViewById(R.id.groupSelectedCount)).setText(getString(R.string.group_ui_selected_count, selected.size()));
-        ((MaterialButton) findViewById(R.id.groupCreateSubmitButton)).setText(getString(R.string.group_ui_create_count, selected.size() + 1));
+        submit.setText(getString(R.string.group_ui_create_count, selected.size() + 1));
+        submit.setEnabled(ready && !creating);
         chips.removeAllViews();
-        for (String id : selected) {
-            LocalStore.Person person = store.person(id);
-            if (person == null) continue;
+        for (long id : selected) {
+            String name = adapter.name(id);
             Chip chip = new Chip(this);
-            chip.setText(person.name);
+            chip.setText(name);
             chip.setTextAppearance(R.style.Text_Luma_Label13);
             chip.setTextColor(ContextCompat.getColor(this, R.color.luma_accent_text));
             chip.setChipBackgroundColor(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.luma_tint)));
@@ -96,33 +122,44 @@ public class GroupCreateActivity extends BaseActivity {
             chip.setCloseIconResource(R.drawable.lucide_x);
             chip.setCloseIconVisible(true);
             chip.setCloseIconTint(ColorStateList.valueOf(ContextCompat.getColor(this, R.color.luma_accent_text)));
-            chip.setCloseIconContentDescription(getString(R.string.group_ui_remove_person, person.name));
-            chip.setOnCloseIconClickListener(view -> {
-                selected.remove(id);
-                renderSelection();
-                adapter.notifyDataSetChanged();
-            });
+            chip.setCloseIconContentDescription(getString(R.string.group_ui_remove_person, name));
+            chip.setOnCloseIconClickListener(view -> adapter.remove(id));
             chips.addView(chip);
         }
     }
 
     private void create() {
-        String name = nameInput.getText().toString().trim();
-        if (name.length() < 2 || name.length() > 40) {
+        if (!ready || creating) return;
+        String name = nameInput.getText().toString().strip();
+        if (name.isEmpty() || name.length() > 100) {
             nameLayout.setError(getString(R.string.group_ui_invalid_name));
             nameInput.requestFocus();
             return;
         }
+        List<Long> selected = adapter.selection();
         if (selected.size() < 2) {
             Toast.makeText(this, R.string.group_ui_pick_two, Toast.LENGTH_SHORT).show();
             return;
         }
-        String chatId = store.createGroup(name, new ArrayList<>(selected));
-        if (chatId == null || chatId.isEmpty()) {
+        creating = true;
+        adapter.lock(true);
+        nameInput.setEnabled(false);
+        submit.setEnabled(false);
+        submit.setText(R.string.group_ui_creating);
+        run(() -> {
+            JSONObject body = new JSONObject().put("name", name).put("memberIds", new JSONArray(selected));
+            long id = post("/groups", body).getLong("conversationId");
+            if (id <= 0) throw new IllegalStateException("Missing group ID");
+            return id;
+        }, id -> {
+            startActivity(GroupConversationActivity.intent(this, id));
+            finish();
+        }, () -> {
+            creating = false;
+            adapter.lock(false);
+            nameInput.setEnabled(true);
+            renderSelection();
             Toast.makeText(this, R.string.group_ui_create_failed, Toast.LENGTH_SHORT).show();
-            return;
-        }
-        startActivity(new Intent(this, GroupConversationActivity.class).putExtra("chat_id", chatId));
-        finish();
+        });
     }
 }

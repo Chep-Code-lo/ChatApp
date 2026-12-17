@@ -12,11 +12,11 @@
         <EditText android:id="@+id/groupListSearchInput" style="@style/Widget.Luma.EditText" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:hint="@string/group_ui_group_search" android:inputType="text" android:singleLine="true" android:imeOptions="actionSearch" android:drawableStart="@drawable/lucide_search" android:drawableTint="@color/luma_secondary" android:drawablePadding="12dp" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/group_ui_my_groups" android:textAppearance="@style/Text.Luma.Caption11" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_secondary" />
-            <TextView android:id="@+id/groupListCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Caption11" android:textColor="@color/luma_accent_text" tools:text="1 nhóm" />
+            <TextView android:id="@+id/groupListCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Caption11" android:textColor="@color/luma_accent_text" />
         </LinearLayout>
     </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <androidx.recyclerview.widget.RecyclerView android:id="@+id/groupListRecycler" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="16dp" android:clipToPadding="false" tools:listitem="@layout/group_item_card" tools:itemCount="2" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/groupListRecycler" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="16dp" android:clipToPadding="false" tools:listitem="@layout/group_item_card" />
         <TextView android:id="@+id/groupListEmpty" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="32dp" android:gravity="center" android:text="@string/group_ui_empty_groups" android:textAppearance="@style/Text.Luma.Body15" android:textColor="@color/luma_secondary" android:visibility="gone" />
     </FrameLayout>
     <include layout="@layout/common_bottom_navigation" />

@@ -1,0 +1,58 @@
+package com.example.chatapp.group;
+
+import android.content.Intent;
+import android.net.Uri;
+import android.widget.TextView;
+import com.example.chatapp.R;
+import com.example.chatapp.chat.ChatActivity;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+abstract class GroupActivity extends ChatActivity {
+    static final String CHAT_ID = "chat_id";
+
+    @Override protected final boolean usesDirectEvents() { return false; }
+    @Override protected final void onConversationChanged(long id) { refresh(); }
+
+    final void screen(int layout, int title) {
+        setContentView(layout);
+        setTitle(title);
+        ((TextView) findViewById(R.id.toolbarTitle)).setText(title);
+        findViewById(R.id.backButton).setOnClickListener(view -> finish());
+    }
+
+    final long groupId() { return groupId(getIntent()); }
+
+    static long groupId(Intent intent) {
+        String id = intent.getStringExtra(CHAT_ID);
+        try {
+            return id == null ? intent.getLongExtra(CHAT_ID, 0) : Long.parseLong(id);
+        } catch (NumberFormatException invalid) {
+            return 0;
+        }
+    }
+
+    // All pages must use the same query. A page of direct chats can precede the first group.
+    final List<JSONObject> pages(String path) throws Exception {
+        String query = path + (path.contains("?") ? "&" : "?") + "limit=50";
+        List<JSONObject> rows = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        String cursor = null;
+        do {
+            if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+            JSONObject page = get(query + (cursor == null ? "" : "&cursor=" + Uri.encode(cursor)));
+            JSONArray items = page.getJSONArray("items");
+            for (int i = 0; i < items.length(); i++) rows.add(items.getJSONObject(i));
+            cursor = page.isNull("nextCursor") ? null : page.getString("nextCursor");
+            if (cursor != null && (cursor.isBlank() || !seen.add(cursor))) {
+                throw new IOException("Invalid page cursor");
+            }
+        } while (cursor != null);
+        return rows;
+    }
+}

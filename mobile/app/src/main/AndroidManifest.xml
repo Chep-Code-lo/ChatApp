@@ -15,6 +15,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.ChatApp">
+        <activity android:name=".auth.ProfileActivity" android:exported="false" />
         <activity android:name=".chat.ChatListActivity" android:exported="false" />
         <activity android:name=".chat.ChatSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".chat.ChatConversationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

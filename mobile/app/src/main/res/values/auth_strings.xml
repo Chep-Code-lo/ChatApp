@@ -17,6 +17,8 @@
     <string name="auth_password_hint">Mật khẩu tối thiểu 8 ký tự.</string>
     <string name="auth_register_submit">Tạo tài khoản</string>
     <string name="auth_profile_title">Hồ sơ của tôi</string>
+    <string name="auth_profile_loading">Đang tải hồ sơ…</string>
+    <string name="auth_profile_load_failed">Không thể tải hồ sơ.</string>
     <string name="auth_profile_photo">Ảnh hồ sơ của bạn</string>
     <string name="auth_edit_profile">Chỉnh sửa hồ sơ</string>
     <string name="auth_dark_mode">Giao diện tối</string>
@@ -30,7 +32,7 @@
     <string name="auth_email_error">Nhập một địa chỉ email hợp lệ.</string>
     <string name="auth_password_error">Mật khẩu cần ít nhất 8 ký tự.</string>
     <string name="auth_confirm_error">Hai mật khẩu chưa trùng nhau.</string>
-    <string name="auth_saved">Đã lưu hồ sơ trên thiết bị.</string>
+    <string name="auth_saved">Đã lưu hồ sơ.</string>
     <string name="auth_photo_error">Không đọc được ảnh. Bạn hãy chọn ảnh khác.</string>
     <string name="auth_local_email">Chưa cập nhật email</string>
     <string name="auth_logout_title">Bạn muốn đăng xuất?</string>
@@ -40,4 +42,6 @@
     <string name="auth_discard_body">Các thay đổi hồ sơ chưa được lưu.</string>
     <string name="auth_discard_confirm">Bỏ thay đổi</string>
     <string name="auth_photo_pending">Ảnh mới sẽ được áp dụng khi bạn bấm Lưu thay đổi.</string>
-    <string name="auth_invalid_credentials">Email hoặc mật khẩu không đúng. Hãy đăng ký nếu chưa có tài khoản.</string><string name="auth_account_exists">Thiết bị đã có tài khoản. Hãy đăng nhập bằng tài khoản hiện có.</string></resources>
+    <string name="auth_invalid_credentials">Thông tin đăng nhập không đúng.</string>
+    <string name="auth_account_exists">Tài khoản đã tồn tại. Hãy đăng nhập để tiếp tục.</string>
+</resources>

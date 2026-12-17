@@ -37,7 +37,7 @@
                 <TextView style="@style/Text.Luma.Label" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/media_recent"/>
                 <com.google.android.material.button.MaterialButton android:id="@+id/mediaFilesButton" style="@style/Widget.MaterialComponents.Button.TextButton" android:layout_width="wrap_content" android:layout_height="48dp" android:minWidth="0dp" android:text="@string/media_all_files" android:textColor="@color/luma_accent_text" android:textAllCaps="false" android:fontFamily="@font/manrope_semibold"/>
             </LinearLayout>
-            <TextView android:id="@+id/mediaEmptyText" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="24dp" android:text="@string/media_empty" android:textColor="@color/luma_secondary"/>
+            <TextView android:id="@+id/mediaEmptyText" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingVertical="24dp" android:text="@string/media_empty" android:textColor="@color/luma_secondary" android:visibility="gone"/>
             <LinearLayout android:id="@+id/mediaRecentContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

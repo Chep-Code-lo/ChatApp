@@ -1,15 +1,15 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background" tools:context=".group.GroupDetailActivity">
     <include layout="@layout/common_toolbar"/>
-    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+    <androidx.core.widget.NestedScrollView android:id="@+id/groupDetailContent" android:visibility="gone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="24dp">
             <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" app:cardCornerRadius="28dp" app:cardElevation="0dp" app:strokeWidth="0dp" app:cardBackgroundColor="@color/luma_tint">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
                     <com.google.android.material.card.MaterialCardView android:layout_width="76dp" android:layout_height="76dp" app:cardCornerRadius="24dp" app:cardElevation="0dp" app:strokeWidth="0dp" app:cardBackgroundColor="@color/luma_accent">
                         <androidx.appcompat.widget.AppCompatImageView android:layout_width="38dp" android:layout_height="38dp" android:layout_gravity="center" app:srcCompat="@drawable/lucide_users" app:tint="@color/luma_on_accent" android:importantForAccessibility="no"/>
                     </com.google.android.material.card.MaterialCardView>
-                    <TextView android:id="@+id/groupDetailName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Headline22" android:maxLines="3" tools:text="Studio nhỏ"/>
-                    <TextView android:id="@+id/groupDetailCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_accent_text" tools:text="4 thành viên"/>
+                    <TextView android:id="@+id/groupDetailName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Headline22" android:maxLines="3"/>
+                    <TextView android:id="@+id/groupDetailCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_accent_text"/>
                     </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
@@ -22,13 +22,11 @@
                     <androidx.appcompat.widget.AppCompatImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_gravity="center" app:srcCompat="@drawable/lucide_user" app:tint="@color/luma_on_accent" android:importantForAccessibility="no"/>
                 </com.google.android.material.card.MaterialCardView>
                 <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
-                    <TextView android:id="@+id/groupDetailSelfName" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Body15" android:fontFamily="@font/manrope_bold" tools:text="Hồng Anh (bạn)"/>
-                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/group_ui_you_role" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_secondary"/>
+                    <TextView android:id="@+id/groupDetailSelfName" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Body15" android:fontFamily="@font/manrope_bold"/>
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:id="@+id/groupDetailSelfRole" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_secondary"/>
                 </LinearLayout>
             </LinearLayout>
-            <androidx.recyclerview.widget.RecyclerView android:id="@+id/groupDetailMembersRecycler" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" tools:listitem="@layout/group_item_person" tools:itemCount="3"/>
-            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="@color/luma_outline" app:cardBackgroundColor="@color/luma_background">
-                </com.google.android.material.card.MaterialCardView>
+            <androidx.recyclerview.widget.RecyclerView android:id="@+id/groupDetailMembersRecycler" android:layout_width="match_parent" android:layout_height="wrap_content" android:nestedScrollingEnabled="false" tools:listitem="@layout/group_item_person"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/groupDetailLeaveButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="match_parent" android:layout_height="54dp" android:layout_marginTop="24dp" android:text="@string/group_ui_leave" android:textColor="@color/luma_danger" app:strokeColor="@color/luma_danger"/>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

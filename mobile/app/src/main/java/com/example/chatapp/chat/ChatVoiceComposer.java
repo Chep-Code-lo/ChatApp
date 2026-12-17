@@ -208,12 +208,12 @@ final class ChatVoiceComposer {
         }
     }
 
-    void play(long message, String fileId) {
+    void play(long message, String fileId, boolean group) {
         if (message <= 0 || !activity.foreground || activity.calls.isActive() || voiceDraft != null) {
             return;
         }
         try {
-            playback.open(sharedMedia && fileId != null
+            playback.open(group || (sharedMedia && fileId != null)
                     ? activity.session.data.voiceContent(fileId)
                     : activity.session.data.audio(path + "/messages/" + message + "/audio"));
         } catch (Exception failure) {

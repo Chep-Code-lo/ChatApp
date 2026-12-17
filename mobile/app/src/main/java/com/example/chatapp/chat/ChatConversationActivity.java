@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
 
-public final class ChatConversationActivity extends ChatActivity {
+public class ChatConversationActivity extends ChatActivity {
     private final ChatHistoryState history = new ChatHistoryState();
     private long conversation, readThrough;
     private boolean fetching, sending, refreshPending, olderPending;
@@ -21,6 +21,7 @@ public final class ChatConversationActivity extends ChatActivity {
     private EditText composer;
     private MessageAdapter messageAdapter;
     private ChatVoiceComposer voice;
+    private boolean group;
 
     private static final String CONVERSATION_ID = "conversationId";
     private static final String MESSAGE_ID = "messageId";
@@ -38,38 +39,47 @@ public final class ChatConversationActivity extends ChatActivity {
             finish();
             return;
         }
-        showConversation(conversationId, getIntent().getLongExtra(MESSAGE_ID, 0));
+        showConversation(conversationId, getIntent().getLongExtra(MESSAGE_ID, 0), false);
     }
 
-    private void showConversation(long id, long anchor) {
+    @Override protected boolean usesDirectEvents() { return !group; }
+
+    protected final void showConversation(long id, long anchor, boolean group) {
+        this.group = group;
         generation++;
         fetching = false;
         sending = false;
         conversation = id;
         readThrough = 0;
         voice = new ChatVoiceComposer(this, path());
-        setContentView(R.layout.chat_activity_conversation);
+        setContentView(group ? R.layout.group_activity_conversation : R.layout.chat_activity_conversation);
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
-        for (int hidden : new int[]{R.id.chatAttachButton, R.id.chatTranslationLanguage, R.id.toolbarSubtitle}) {
-            findViewById(hidden).setVisibility(View.GONE);
+        if (group) {
+            findViewById(R.id.groupAttachmentButton).setEnabled(false);
+            findViewById(R.id.groupSendButton).setEnabled(false);
+            TextView status = findViewById(R.id.groupConversationStatus);
+            status.setText(R.string.group_ui_loading);
+            status.setOnClickListener(view -> refresh());
+        } else {
+            for (int hidden : new int[]{R.id.chatAttachButton, R.id.chatTranslationLanguage, R.id.toolbarSubtitle}) {
+                findViewById(hidden).setVisibility(View.GONE);
+            }
+            findViewById(R.id.chatRecordButton).setOnClickListener(view -> voice.record());
+            findViewById(R.id.chatCallButton).setOnClickListener(view -> {
+                if (!voice.isUploading()) calls.start(path());
+            });
+            findViewById(R.id.chatMenuButton).setOnClickListener(view -> calls.history(path(), null));
         }
-        list = findViewById(R.id.chatMessagesList);
+        list = findViewById(group ? R.id.groupMessagesRecycler : R.id.chatMessagesList);
         list.setLayoutManager(new LinearLayoutManager(this));
-        messageAdapter = new MessageAdapter(session.user, voice::play);
+        messageAdapter = new MessageAdapter(session.user, (message, file) -> voice.play(message, file, group));
         list.setAdapter(messageAdapter);
-        composer = findViewById(R.id.chatMessageInput);
+        composer = findViewById(group ? R.id.groupMessageInput : R.id.chatMessageInput);
         ChatOutbox.Draft pending = session.outbox.pending(id);
         if (pending != null) {
             composer.setText(pending.text);
         }
-        findViewById(R.id.chatSendButton).setOnClickListener(view -> send());
-        findViewById(R.id.chatRecordButton).setOnClickListener(view -> voice.record());
-        findViewById(R.id.chatCallButton).setOnClickListener(view -> {
-            if (!voice.isUploading()) {
-                calls.start(path());
-            }
-        });
-        findViewById(R.id.chatMenuButton).setOnClickListener(view -> calls.history(path(), null));
+        findViewById(group ? R.id.groupSendButton : R.id.chatSendButton).setOnClickListener(view -> send());
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(RecyclerView view, int dx, int dy) {
                 if (dy < 0 && !view.canScrollVertically(-1) && history.before() != null) {
@@ -78,7 +88,7 @@ public final class ChatConversationActivity extends ChatActivity {
                 markVisible();
             }
         });
-        loadMessages(false, anchor, true);
+        if (!group) loadMessages(false, anchor, true);
     }
 
     private void loadMessages(boolean older, long anchor, boolean initial) {
@@ -91,7 +101,13 @@ public final class ChatConversationActivity extends ChatActivity {
         String before = older ? history.before() : null;
         String after = older ? null : history.after();
         run(() -> {
-            JSONObject info = older ? null : session.data.get(path);
+            JSONObject info = older ? null : group
+                    ? session.data.getConversation(conversation) : session.data.get(path);
+            if (group && !older && (!"GROUP".equals(info.getString("type"))
+                    || info.getLong("conversationId") != conversation || info.isNull("name")
+                    || info.getString("name").isBlank() || !hasCurrentMember(info))) {
+                throw new IllegalStateException("Invalid group conversation");
+            }
             List<JSONObject> fetched = new ArrayList<>();
             String boundary = before;
             if (anchor > 0) {
@@ -99,7 +115,8 @@ public final class ChatConversationActivity extends ChatActivity {
                 fetched.add(session.data.get(path + "/messages/" + anchor));
                 boundary = Long.toString(anchor);
             }
-            JSONObject page = session.data.get(path + "/messages" + ChatData.messagePage(boundary, after, 30));
+            JSONObject page = group ? session.data.getMessages(conversation, boundary, after)
+                    : session.data.get(path + "/messages" + ChatData.messagePage(boundary, after, 30));
             fetched.addAll(items(page));
             long newest = 0;
             for (JSONObject message : fetched) {
@@ -110,7 +127,7 @@ public final class ChatConversationActivity extends ChatActivity {
             }
             // Only the legacy DIRECT CursorPage uses numeric IDs as after cursors.
             String sync = ChatData.syncCursor(page);
-            if (!older && !page.has("syncCursor") && newest > 0) {
+            if (!group && !older && !page.has("syncCursor") && newest > 0) {
                 sync = Long.toString(newest);
             }
             return new History(info, fetched, ChatData.cursor(page), sync, newest);
@@ -136,10 +153,25 @@ public final class ChatConversationActivity extends ChatActivity {
             fetching = false;
             refreshPending = false;
             olderPending = false;
-            if (initial || older) {
+            if (group && !older) {
+                ((TextView) findViewById(R.id.toolbarTitle)).setText(null);
+                ((TextView) findViewById(R.id.groupConversationStatus)).setText(R.string.group_ui_load_messages_failed);
+                findViewById(R.id.groupSendButton).setEnabled(false);
+                list.setVisibility(View.INVISIBLE);
+            } else if (initial || older) {
                 loadError();
             }
         });
+    }
+
+    private boolean hasCurrentMember(JSONObject info) {
+        var members = info.optJSONArray("members");
+        if (members == null) return false;
+        for (int i = 0; i < members.length(); i++) {
+            JSONObject member = members.optJSONObject(i);
+            if (member != null && member.optLong("userId") == accountId()) return true;
+        }
+        return false;
     }
 
     private static final class History {
@@ -158,6 +190,14 @@ public final class ChatConversationActivity extends ChatActivity {
     }
 
     private void applyConversation(JSONObject info) {
+        if (group) {
+            ((TextView) findViewById(R.id.toolbarTitle)).setText(info.optString("name"));
+            ((TextView) findViewById(R.id.groupConversationStatus)).setText(
+                    getString(R.string.group_ui_members_count, info.optJSONArray("members").length()));
+            findViewById(R.id.groupSendButton).setEnabled(true);
+            list.setVisibility(View.VISIBLE);
+            return;
+        }
         JSONObject peer = info.optJSONObject("peer");
         ((TextView) findViewById(R.id.toolbarTitle)).setText(peer == null ? "" : peer.optString("displayName"));
         readThrough = Math.max(readThrough, info.optLong("peerLastReadMessageId"));
@@ -166,7 +206,7 @@ public final class ChatConversationActivity extends ChatActivity {
     private void render(List<JSONObject> page, boolean scrollEnd, long anchor) {
         messageAdapter.merge(this, page, readThrough);
         int count = messageAdapter.getItemCount();
-        findViewById(R.id.chatMessagesEmpty).setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+        if (!group) findViewById(R.id.chatMessagesEmpty).setVisibility(count == 0 ? View.VISIBLE : View.GONE);
         if (anchor > 0) {
             int position = messageAdapter.positionOf(anchor);
             if (position != RecyclerView.NO_POSITION) {
@@ -178,7 +218,8 @@ public final class ChatConversationActivity extends ChatActivity {
     }
 
     private void markVisible() {
-        if (!foreground || conversation == 0 || messageAdapter.getItemCount() == 0 || list.hasPendingAdapterUpdates()) {
+        if (!foreground || conversation == 0 || !list.isShown()
+                || messageAdapter.getItemCount() == 0 || list.hasPendingAdapterUpdates()) {
             return;
         }
         long latest = history.beginRead(lastVisibleMessage());
@@ -186,7 +227,13 @@ public final class ChatConversationActivity extends ChatActivity {
             return;
         }
         String path = path();
-        run(() -> session.data.post(path + "/read", ChatData.object("messageId", latest)),
+        run(() -> {
+                    if (group) {
+                        session.data.markRead(conversation, latest);
+                        return null;
+                    }
+                    return session.data.post(path + "/read", ChatData.object("messageId", latest));
+                },
                 unused -> {
                     history.finishRead(true);
                     markVisible();

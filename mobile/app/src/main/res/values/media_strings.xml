@@ -54,6 +54,9 @@
     <string name="media_accept_call">Chấp nhận</string>
     <string name="media_decline_call">Từ chối</string>
     <string name="media_switch_camera">Chuyển camera</string>
+    <string name="media_mic">Mic</string>
+    <string name="media_camera">Camera</string>
+    <string name="media_speaker">Loa</string>
     <string name="media_mic_on">Mic bật</string>
     <string name="media_mic_off">Mic tắt</string>
     <string name="media_camera_on">Camera bật</string>
