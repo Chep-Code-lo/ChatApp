@@ -23,6 +23,21 @@ public class VoiceSendStateTest {
     }
 
     @Test
+    public void invalidFileIdIsNotCachedDuringRetry() throws Exception {
+        String[] invalidIds = {null, "", " ", "0", "-1", "01", "+1", "abc", "9223372036854775808"};
+        for (String invalidId : invalidIds) {
+            VoiceSendState state = new VoiceSendState();
+            String originalClientId = state.clientId;
+
+            assertThrows("Invalid file ID: " + invalidId, IOException.class,
+                    () -> state.uploadedFile(() -> invalidId));
+            assertEquals("42", state.uploadedFile(() -> "42"));
+            assertEquals("42", state.uploadedFile(() -> { throw new AssertionError("duplicate upload"); }));
+            assertEquals(originalClientId, state.clientId);
+        }
+    }
+
+    @Test
     public void acceptsOnlyCompleteVoiceDownloads() throws Exception {
         VoiceTransfer.validateResponse(200, -1, null);
         VoiceTransfer.validateResponse(206, 10, "bytes 0-9/10");

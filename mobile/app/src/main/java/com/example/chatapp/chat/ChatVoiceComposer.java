@@ -101,20 +101,43 @@ final class ChatVoiceComposer {
     }
 
     private void reviewVoice() {
+        if (voiceDraft == null || voiceDraft.recording() || voiceUploading
+                || !activity.foreground || activity.calls.isActive()) {
+            return;
+        }
         if (voiceDialog != null) {
             voiceDialog.dismiss();
         }
-        voiceDialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_voice_message)
-                .setNegativeButton(android.R.string.cancel, (dialog, button) -> discardVoice())
-                .setPositiveButton(R.string.chat_send, (dialog, button) -> uploadVoice()).create();
-        voiceDialog.setOnCancelListener(dialog -> discardVoice());
-        voiceDialog.show();
+        VoiceDraft draft = voiceDraft;
+        AlertDialog review = new AlertDialog.Builder(activity).setTitle(R.string.chat_voice_message)
+                .setMessage(R.string.media_record_stopped)
+                .setNeutralButton(R.string.media_play, null)
+                .setNegativeButton(android.R.string.cancel, (dialog, button) -> {
+                    if (dialog == voiceDialog && draft == voiceDraft) discardVoice();
+                })
+                .setPositiveButton(R.string.chat_send, (dialog, button) -> {
+                    if (dialog == voiceDialog && draft == voiceDraft) uploadVoice();
+                }).create();
+        voiceDialog = review;
+        review.setOnCancelListener(dialog -> {
+            if (dialog == voiceDialog && draft == voiceDraft) discardVoice();
+        });
+        review.show();
+        // Keep the review dialog open underneath the player so Back returns to the draft.
+        review.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
+            if (voiceDialog == review && voiceDraft == draft && !draft.recording()
+                    && !voiceUploading && activity.foreground && !activity.calls.isActive()) {
+                playback.openDraft(draft.file);
+            }
+        });
     }
 
     private void uploadVoice() {
-        if (voiceDraft == null || voiceDraft.recording() || voiceUploading || activity.calls.isActive()) {
+        if (voiceDraft == null || voiceDraft.recording() || voiceUploading
+                || !activity.foreground || activity.calls.isActive()) {
             return;
         }
+        playback.close();
         VoiceDraft draft = voiceDraft;
         voiceUploading = true;
         long length = Math.max(1, draft.file.length());
@@ -179,6 +202,7 @@ final class ChatVoiceComposer {
             voiceDialog = null;
         }
         if (voiceDraft != null) {
+            playback.close();
             voiceDraft.close();
             voiceDraft = null;
         }

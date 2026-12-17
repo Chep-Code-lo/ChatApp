@@ -15,7 +15,15 @@ final class VoiceSendState {
     String uploadedFile(Upload upload) throws Exception {
         if (fileId == null) {
             String result = upload.run();
-            if (result == null || result.isBlank()) throw new IOException("Missing file ID");
+            // Match the canonical positive decimal IDs required by attachmentIds.
+            try {
+                long id = Long.parseLong(result);
+                if (id <= 0 || !Long.toString(id).equals(result)) {
+                    throw new IOException("Invalid file ID");
+                }
+            } catch (NumberFormatException invalid) {
+                throw new IOException("Invalid file ID", invalid);
+            }
             fileId = result;
         }
         return fileId;
