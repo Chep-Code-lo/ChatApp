@@ -166,7 +166,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             title = person.optString("displayName");
         }
         ConversationRow row = new ConversationRow(source, id, anchor, title,
-                last == null ? "" : preview(last),
+                last == null ? "" : messagePreview(last),
                 last == null ? "" : time(last.optString("createdAt")), item.optLong("unreadCount"));
         rows.put(row.key, row);
     }
@@ -182,19 +182,5 @@ abstract class ChatDirectoryActivity extends ChatActivity {
 
     private void openConversation(long id, long anchor) {
         startActivity(ChatConversationActivity.intent(this, id, anchor));
-    }
-
-    private String preview(JSONObject message) {
-        String field = message.has("text") ? "text" : "originalText";
-        if (!message.isNull(field) && !message.optString(field).isBlank()) {
-            return message.optString(field);
-        }
-        switch (message.optString("type")) {
-            case "VOICE": return getString(R.string.chat_voice_message);
-            case "IMAGE": return getString(R.string.chat_image);
-            case "VIDEO": return getString(R.string.chat_video);
-            case "FILE": return getString(R.string.chat_file);
-            default: return "";
-        }
     }
 }

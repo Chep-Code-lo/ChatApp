@@ -12,7 +12,6 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.example.chatapp.R;
-import java.util.Locale;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -230,8 +229,7 @@ final class VoicePlayback implements AutoCloseable {
     }
 
     static String duration(long milliseconds) {
-        long seconds = Math.max(0, milliseconds / 1_000);
-        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return MessageDisplay.duration(milliseconds);
     }
 
     private void release() {

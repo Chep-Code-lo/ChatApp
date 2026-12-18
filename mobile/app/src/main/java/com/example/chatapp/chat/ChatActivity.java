@@ -10,12 +10,14 @@ import android.os.Looper;
 import android.view.View;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import com.example.chatapp.R;
 import com.example.chatapp.auth.ProfileActivity;
 import com.example.chatapp.group.GroupListActivity;
 import java.lang.ref.WeakReference;
 import java.net.URI;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -29,6 +31,7 @@ import org.json.JSONObject;
 import org.webrtc.PeerConnection;
 
 public abstract class ChatActivity extends AppCompatActivity {
+    private static final String STATE_ACCOUNT = "chat.accountId";
     private static volatile Session currentSession;
     private static WeakReference<ChatActivity> displayed = new WeakReference<>(null);
     static final String PAGE = "?limit=30";
@@ -103,7 +106,7 @@ public abstract class ChatActivity extends AppCompatActivity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         session = currentSession;
-        if (session == null) {
+        if (session == null || (state != null && state.getLong(STATE_ACCOUNT, -1) != session.user)) {
             finish();
             return;
         }
@@ -116,6 +119,12 @@ public abstract class ChatActivity extends AppCompatActivity {
         bindTab(R.id.navProfile, ProfileActivity.class);
         View media = findViewById(R.id.navMedia);
         if (media != null) media.setEnabled(false);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle state) {
+        if (session != null) state.putLong(STATE_ACCOUNT, session.user);
+        super.onSaveInstanceState(state);
     }
 
     private void bindTab(int id, Class<? extends ChatActivity> target) {
@@ -274,13 +283,18 @@ public abstract class ChatActivity extends AppCompatActivity {
     }
 
     final <T> void runWhile(BooleanSupplier relevant, Work<T> operation, Consumer<T> completed, Runnable error) {
+        runWhile(relevant, operation, completed, failure -> error.run());
+    }
+
+    final <T> void runWhile(BooleanSupplier relevant, Work<T> operation, Consumer<T> completed,
+                            Consumer<Exception> error) {
         enqueue(() -> {
             Runnable callback;
             try {
                 T result = operation.run();
                 callback = () -> completed.accept(result);
             } catch (Exception failure) {
-                callback = error;
+                callback = () -> error.accept(failure);
             }
             Runnable deliver = callback;
             main.post(() -> {
@@ -305,8 +319,11 @@ public abstract class ChatActivity extends AppCompatActivity {
         return results;
     }
 
+    protected final String messagePreview(JSONObject message) {
+        return MessageAdapter.describe(this, message, true);
+    }
 
     static String time(String timestamp) {
-        return timestamp.length() >= 16 ? timestamp.substring(11, 16) : "";
+        return MessageDisplay.time(timestamp, ZoneId.systemDefault());
     }
 }

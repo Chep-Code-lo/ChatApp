@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import androidx.appcompat.app.AlertDialog;
 import com.example.chatapp.R;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -86,9 +87,11 @@ final class ChatCallController {
             for (int index = 0; index < calls.size(); index++) {
                 JSONObject call = calls.get(index);
                 int state = switchCallStatus(call.optString("status"));
-                String date = call.optString("createdAt").replace('T', ' ');
-                entries[index] = activity.getString(state) + " · " + date + " · "
-                        + VoicePlayback.duration(call.optLong("durationSeconds") * 1000);
+                String date = MessageDisplay.dateTime(call.optString("createdAt"), ZoneId.systemDefault());
+                String duration = MessageDisplay.callDuration(call.opt("durationSeconds"),
+                        !call.isNull("connectedAt"), !call.isNull("endedAt"));
+                entries[index] = activity.getString(state) + (date.isBlank() ? "" : " · " + date)
+                        + (duration.isEmpty() ? "" : " · " + duration);
             }
             var history = new AlertDialog.Builder(activity).setTitle(R.string.chat_call_history)
                     .setNegativeButton(android.R.string.cancel, null);

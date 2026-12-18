@@ -12,6 +12,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SortedList;
 import androidx.recyclerview.widget.SortedListAdapterCallback;
 import com.example.chatapp.R;
+import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
 
@@ -74,31 +75,46 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         JSONObject sender = message.optJSONObject("sender");
         boolean own = sender != null && sender.optLong("userId") == userId;
         String name = sender == null || sender.isNull("displayName") ? "" : sender.optString("displayName");
-        String type = message.optString("type");
-        String field = message.has("text") ? "text" : "originalText";
-        String body = message.isNull(field) ? "" : message.optString(field);
-        JSONObject voice = message.optJSONObject("voice");
-        var files = message.optJSONArray("attachments");
-        if ("VOICE".equals(type) && files != null && files.length() == 1) {
-            JSONObject file = files.optJSONObject(0);
-            if (file != null && "VOICE".equals(file.optString("kind"))) voice = file;
-        }
-        String fileId = voice == null || voice.isNull("fileId") ? null : voice.optString("fileId");
-        boolean playable = "VOICE".equals(type) && voice != null && (fileId != null || message.has("voice"));
-        if (playable) {
-            body = context.getString(R.string.chat_voice_message) + " · "
-                    + VoicePlayback.duration(voice.optInt("durationMs"));
-        } else if (body.isBlank()) {
-            switch (type) {
-                case "IMAGE": body = context.getString(R.string.chat_image); break;
-                case "VIDEO": body = context.getString(R.string.chat_video); break;
-                case "FILE": body = context.getString(R.string.chat_file); break;
-                case "VOICE": body = context.getString(R.string.chat_voice_message); break;
-                default: break;
-            }
-        }
-        return new MessageRow(message.optLong("messageId"), own, name, body,
+        JSONObject voice = voiceOf(message);
+        String fileId = voice == null ? null : voice.optString("fileId", null);
+        if (!VoiceSendState.validFileId(fileId)) fileId = null;
+        boolean playable = voice != null && (fileId != null || voice == message.optJSONObject("voice"));
+        return new MessageRow(message.optLong("messageId"), own, name, describe(context, message, false),
                 ChatActivity.time(message.optString("createdAt")), playable, fileId);
+    }
+
+    private static JSONObject voiceOf(JSONObject message) {
+        if (!"VOICE".equals(message.optString("type"))) return null;
+        var files = message.optJSONArray("attachments");
+        if (files == null || files.length() == 0) return message.optJSONObject("voice");
+        JSONObject file = files.length() == 1 ? files.optJSONObject(0) : null;
+        return file != null && "VOICE".equals(file.optString("kind")) ? file : null;
+    }
+
+    static String describe(Context context, JSONObject message, boolean preview) {
+        String field = message.has("text") ? "text" : "originalText";
+        String text = message.isNull(field) ? "" : message.optString(field);
+        String type = message.optString("type");
+        int label;
+        switch (type) {
+            case "VOICE":
+                JSONObject voice = voiceOf(message);
+                return MessageDisplay.voice(context.getString(R.string.chat_voice_message),
+                        voice == null ? null : voice.opt("durationMs"));
+            case "IMAGE": label = R.string.chat_image; break;
+            case "VIDEO": label = R.string.chat_video; break;
+            case "FILE": label = R.string.chat_file; break;
+            default: return text;
+        }
+        List<String> names = new ArrayList<>();
+        var files = message.optJSONArray("attachments");
+        for (int i = 0; files != null && i < files.length(); i++) {
+            JSONObject file = files.optJSONObject(i);
+            if (file == null || !type.equals(file.optString("kind"))) continue;
+            Object name = file.opt("originalName");
+            if (name instanceof String && !((String) name).isBlank()) names.add(((String) name).strip());
+        }
+        return MessageDisplay.media(text, context.getString(label), names, preview);
     }
 
     private int firstAfter(long id) {

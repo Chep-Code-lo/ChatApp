@@ -16,7 +16,6 @@
     <string name="group_ui_detail">Chi tiết</string>
     <string name="group_ui_first_message">Hãy gửi lời chào đầu tiên.</string>
     <string name="group_ui_last_message">%1$s: %2$s</string>
-    <string name="group_ui_attachment_preview">Đã chia sẻ một tệp</string>
     <string name="group_ui_new_group">Nhóm mới</string>
     <string name="group_ui_create_subtitle">Chọn những người bạn muốn ở cùng.</string>
     <string name="group_ui_name_label">Tên nhóm</string>

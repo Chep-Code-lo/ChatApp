@@ -11,19 +11,22 @@ final class VoiceSendState {
         String run() throws Exception;
     }
 
+    static boolean validFileId(String value) {
+        if (value == null) return false;
+        try {
+            long id = Long.parseLong(value);
+            return id > 0 && Long.toString(id).equals(value);
+        } catch (NumberFormatException invalid) {
+            return false;
+        }
+    }
+
     // A retry after an ambiguous message response must reuse both IDs.
     String uploadedFile(Upload upload) throws Exception {
         if (fileId == null) {
             String result = upload.run();
             // Match the canonical positive decimal IDs required by attachmentIds.
-            try {
-                long id = Long.parseLong(result);
-                if (id <= 0 || !Long.toString(id).equals(result)) {
-                    throw new IOException("Invalid file ID");
-                }
-            } catch (NumberFormatException invalid) {
-                throw new IOException("Invalid file ID", invalid);
-            }
+            if (!validFileId(result)) throw new IOException("Invalid file ID");
             fileId = result;
         }
         return fileId;

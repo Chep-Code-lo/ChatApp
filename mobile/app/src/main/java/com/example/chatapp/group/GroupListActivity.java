@@ -94,10 +94,7 @@ public class GroupListActivity extends GroupActivity {
 
     private String preview(JSONObject last) {
         if (last == null) return getString(R.string.group_ui_first_message);
-        String text = last.isNull("text") ? "" : last.optString("text");
-        if (text.isBlank() && !"TEXT".equals(last.optString("type"))) {
-            text = getString(R.string.group_ui_attachment_preview);
-        }
+        String text = messagePreview(last);
         JSONObject sender = last.optJSONObject("sender");
         if (sender == null || sender.isNull("displayName") || text.isBlank()) return text;
         return getString(R.string.group_ui_last_message, sender.optString("displayName"), text);

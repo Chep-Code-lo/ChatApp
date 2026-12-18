@@ -6,11 +6,13 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.json.JSONObject;
 
 public class ChatConversationActivity extends ChatActivity {
@@ -91,6 +93,26 @@ public class ChatConversationActivity extends ChatActivity {
         if (!group) loadMessages(false, anchor, true);
     }
 
+    private <T> void runConversation(Work<T> operation, Consumer<T> completed, Runnable error) {
+        long owner = generation;
+        runWhile(() -> owner == generation, operation, completed, failure -> {
+            if (group && failure instanceof ChatData.ApiError) {
+                ChatData.ApiError response = (ChatData.ApiError) failure;
+                if (response.status == 403 || response.status == 404) {
+                    // The group may have become inaccessible while loading an older page.
+                    generation++;
+                    list.setVisibility(View.INVISIBLE);
+                    findViewById(R.id.groupSendButton).setEnabled(false);
+                    voice.stop();
+                    Toast.makeText(this, R.string.group_ui_unavailable, Toast.LENGTH_SHORT).show();
+                    finish();
+                    return;
+                }
+            }
+            error.run();
+        });
+    }
+
     private void loadMessages(boolean older, long anchor, boolean initial) {
         if (fetching) {
             olderPending |= older;
@@ -100,7 +122,7 @@ public class ChatConversationActivity extends ChatActivity {
         String path = path();
         String before = older ? history.before() : null;
         String after = older ? null : history.after();
-        run(() -> {
+        runConversation(() -> {
             JSONObject info = older ? null : group
                     ? session.data.getConversation(conversation) : session.data.get(path);
             if (group && !older && (!"GROUP".equals(info.getString("type"))
@@ -227,17 +249,26 @@ public class ChatConversationActivity extends ChatActivity {
             return;
         }
         String path = path();
-        run(() -> {
-                    if (group) {
-                        session.data.markRead(conversation, latest);
-                        return null;
-                    }
-                    return session.data.post(path + "/read", ChatData.object("messageId", latest));
-                },
-                unused -> {
-                    history.finishRead(true);
-                    markVisible();
-                }, () -> history.finishRead(false));
+        runConversation(() -> {
+            if (!group) {
+                session.data.post(path + "/read", ChatData.object("messageId", latest));
+                return true;
+            }
+            try {
+                session.data.markRead(conversation, latest);
+                return true;
+            } catch (ChatData.ApiError failure) {
+                if (failure.status != 404) throw failure;
+                // A missing message can also cause /read to return 404. Check membership separately.
+                JSONObject info = session.data.getConversation(conversation);
+                if (info == null || info.optLong("conversationId") != conversation
+                        || !"GROUP".equals(info.optString("type")) || !hasCurrentMember(info)) throw failure;
+                return false;
+            }
+        }, confirmed -> {
+            history.finishRead(confirmed);
+            if (confirmed) markVisible();
+        }, () -> history.finishRead(false));
     }
 
     private long lastVisibleMessage() {
@@ -260,7 +291,7 @@ public class ChatConversationActivity extends ChatActivity {
         sending = true;
         long id = conversation;
         ChatOutbox.Draft draft = session.outbox.queue(id, text);
-        run(() -> {
+        runConversation(() -> {
             JSONObject saved = session.data.sendTextMessage(id, draft.id, draft.text, null);
             if (saved == null || saved.optLong("messageId") <= 0 || saved.optLong("conversationId") != id
                     || !draft.id.equals(saved.optString("clientMessageId"))) {
