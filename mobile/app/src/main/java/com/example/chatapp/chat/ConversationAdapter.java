@@ -47,6 +47,10 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
     @Override
     public void onBindViewHolder(Holder holder, int position) {
         ConversationRow row = getItem(position);
+        boolean group = row.type == ConversationRow.Type.GROUP;
+        holder.avatar.setImageResource(group ? R.drawable.lucide_users : R.drawable.lucide_user);
+        holder.avatar.setContentDescription(holder.itemView.getContext().getString(
+                group ? R.string.group_ui_avatar_description : R.string.chat_contact_photo));
         holder.title.setText(row.title);
         holder.preview.setText(row.preview);
         holder.time.setText(row.time);
@@ -57,6 +61,7 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
+        final ImageView avatar;
         final TextView title, preview, time, unread;
 
         Holder(View view) {
@@ -65,7 +70,7 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
             preview = view.findViewById(R.id.chatRowPreview);
             time = view.findViewById(R.id.chatRowTime);
             unread = view.findViewById(R.id.chatRowUnread);
-            ((ImageView) view.findViewById(R.id.chatRowAvatar)).setImageResource(R.drawable.lucide_user);
+            avatar = view.findViewById(R.id.chatRowAvatar);
         }
     }
 }

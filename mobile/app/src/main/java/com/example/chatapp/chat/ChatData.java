@@ -147,6 +147,33 @@ final class ChatData {
         return execute(apiRequest(CONVERSATIONS + "/direct").post(jsonBody(body)).build());
     }
 
+    static long directConversationId(JSONObject detail, long user, long peer) throws JSONException {
+        if (detail == null || !"DIRECT".equals(detail.optString("type"))
+                || user <= 0 || peer <= 0 || user == peer) {
+            throw new JSONException("Invalid direct conversation");
+        }
+        JSONArray members = detail.getJSONArray("members");
+        if (members.length() != 2) throw new JSONException("Expected two members");
+        String first = members.getJSONObject(0).getString("userId");
+        String second = members.getJSONObject(1).getString("userId");
+        String me = Long.toString(user);
+        String other = Long.toString(peer);
+        boolean matches = (me.equals(first) && other.equals(second))
+                || (me.equals(second) && other.equals(first));
+        if (!matches) {
+            throw new JSONException("Unexpected direct conversation members");
+        }
+        // The API returns decimal strings. Avoid rounding large IDs through a double.
+        long id;
+        try {
+            id = Long.parseLong(detail.getString("conversationId"));
+        } catch (NumberFormatException invalid) {
+            throw new JSONException("Invalid conversation ID");
+        }
+        if (id <= 0) throw new JSONException("Invalid conversation ID");
+        return id;
+    }
+
     JSONObject getConversation(long conversationId) throws IOException, JSONException {
         return execute(apiRequest(conversationPath(conversationId)).get().build());
     }

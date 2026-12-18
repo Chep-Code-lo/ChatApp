@@ -13,7 +13,7 @@ import org.junit.Test;
 
 public class ConversationRowTest {
     private ConversationRow row(Source source, long anchor, long unread) {
-        return new ConversationRow(source, 42, anchor, "An", "Hi", "12:00", unread);
+        return new ConversationRow(source, ConversationRow.Type.DIRECT, 42, anchor, "An", "Hi", "12:00", unread);
     }
 
     @Test
@@ -34,9 +34,21 @@ public class ConversationRowTest {
     @Test
     public void previewChangesRefreshTheSameConversation() {
         ConversationRow before = row(CONVERSATIONS, 0, 1);
-        ConversationRow after = new ConversationRow(CONVERSATIONS, 42, 0, "An", "Bye", "12:00", 1);
+        ConversationRow after = new ConversationRow(CONVERSATIONS, ConversationRow.Type.DIRECT,
+                42, 0, "An", "Bye", "12:00", 1);
         assertEquals(before.key, after.key);
         assertFalse(before.sameContent(after));
+    }
+
+    @Test
+    public void groupRebindsAvatarAndKeepsItsUnreadCount() {
+        ConversationRow direct = row(CONVERSATIONS, 0, 104);
+        ConversationRow group = new ConversationRow(CONVERSATIONS, ConversationRow.Type.GROUP,
+                42, 0, "An", "Hi", "12:00", 104);
+        assertEquals(direct.key, group.key);
+        assertFalse(direct.sameContent(group));
+        assertEquals("99+", group.badge());
+        assertEquals(104, group.unread);
     }
 
     @Test
