@@ -20,6 +20,9 @@
         <activity android:name=".chat.ChatSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".chat.ChatConversationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".group.GroupFriendRequestsActivity"
+            android:exported="false" />
+        <activity
             android:name=".group.GroupAddFriendActivity"
             android:exported="false" />
         <activity

@@ -28,6 +28,27 @@ abstract class GroupActivity extends ChatActivity {
 
     final long groupId() { return groupId(getIntent()); }
 
+    static int memberError(Exception failure) {
+        switch (httpStatus(failure)) {
+            case 403: return R.string.group_members_forbidden;
+            case 404: return R.string.group_members_missing;
+            case 409:
+                if ("GROUP_FULL".equals(apiErrorCode(failure))) return R.string.group_ui_member_limit_reached;
+                if ("GROUP_CLOSED".equals(apiErrorCode(failure))) return R.string.group_members_closed;
+                return R.string.group_members_changed;
+            default: return R.string.group_contact_uncertain;
+        }
+    }
+
+    static int contactError(Exception failure) {
+        switch (httpStatus(failure)) {
+            case 403: return R.string.group_ui_permission_denied;
+            case 404: return R.string.group_contact_missing;
+            case 409: return R.string.group_contact_conflict;
+            default: return R.string.group_contact_uncertain;
+        }
+    }
+
     static long groupId(Intent intent) {
         String id = intent.getStringExtra(CHAT_ID);
         try {

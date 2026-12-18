@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import org.json.JSONObject;
 
 final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.Holder> {
@@ -27,6 +28,11 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     private final Set<Long> selected = new LinkedHashSet<>();
     private final Runnable changed;
     private boolean locked;
+    private BiConsumer<Long, String> onUnfriend;
+
+    void setOnUnfriend(BiConsumer<Long, String> listener) {
+        onUnfriend = listener;
+    }
 
     GroupPersonAdapter(Bundle state, long owner, Runnable changed) {
         this.changed = changed;
@@ -65,7 +71,7 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
                     default: continue;
                 }
             }
-            people.put(id, new Person(id, name, reason));
+            people.put(id, new Person(id, name, reason, !friendsOnly && "FRIEND".equals(relationship)));
         }
         // Restored IDs are usable only after the server confirms they are still eligible.
         selected.removeIf(id -> !people.containsKey(id) || people.get(id).reason != 0);
@@ -114,6 +120,16 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         holder.check.setOnCheckedChangeListener(null);
         holder.check.setChecked(selected.contains(person.id));
         holder.check.setEnabled(!locked && person.reason == 0);
+        boolean removable = person.friend && onUnfriend != null;
+        holder.check.setVisibility(removable ? View.GONE : View.VISIBLE);
+        holder.remove.setVisibility(removable ? View.VISIBLE : View.GONE);
+        holder.remove.setEnabled(!locked);
+        holder.remove.setOnClickListener(removable ? view -> {
+            int index = holder.getBindingAdapterPosition();
+            if (!locked && index != RecyclerView.NO_POSITION && visible.get(index) == person) {
+                onUnfriend.accept(person.id, person.name);
+            }
+        } : null);
         holder.check.setOnCheckedChangeListener((box, checked) -> {
             int index = holder.getBindingAdapterPosition();
             if (locked || person.reason != 0 || index == RecyclerView.NO_POSITION || visible.get(index) != person) return;
@@ -134,23 +150,28 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         final long id;
         final String name;
         final int reason;
+        final boolean friend;
 
-        Person(long id, String name, int reason) {
+        Person(long id, String name, int reason, boolean friend) {
             this.id = id;
             this.name = name;
             this.reason = reason;
+            this.friend = friend;
         }
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
         final TextView name, status;
         final CheckBox check;
+        final View remove;
 
         Holder(View row) {
             super(row);
             name = row.findViewById(R.id.groupPersonName);
             status = row.findViewById(R.id.groupPersonHandle);
             check = row.findViewById(R.id.groupPersonCheck);
+            remove = row.findViewById(R.id.groupPersonRemoveButton);
+            remove.setContentDescription(row.getContext().getString(R.string.group_contact_remove));
             ((ImageView) row.findViewById(R.id.groupPersonAvatar)).setImageResource(R.drawable.lucide_user);
         }
     }

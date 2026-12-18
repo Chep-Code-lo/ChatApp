@@ -6,10 +6,16 @@
             <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" app:cardCornerRadius="28dp" app:cardElevation="0dp" app:strokeWidth="0dp" app:cardBackgroundColor="@color/luma_tint">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:padding="24dp">
                     <com.google.android.material.card.MaterialCardView android:layout_width="76dp" android:layout_height="76dp" app:cardCornerRadius="24dp" app:cardElevation="0dp" app:strokeWidth="0dp" app:cardBackgroundColor="@color/luma_accent">
-                        <androidx.appcompat.widget.AppCompatImageView android:layout_width="38dp" android:layout_height="38dp" android:layout_gravity="center" app:srcCompat="@drawable/lucide_users" app:tint="@color/luma_on_accent" android:importantForAccessibility="no"/>
+                        <androidx.appcompat.widget.AppCompatImageView android:id="@+id/groupDetailAvatar" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="19dp" android:scaleType="centerCrop" app:srcCompat="@drawable/lucide_users" app:tint="@color/luma_on_accent" android:contentDescription="@string/group_ui_avatar_description"/>
                     </com.google.android.material.card.MaterialCardView>
                     <TextView android:id="@+id/groupDetailName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Headline22" android:maxLines="3"/>
                     <TextView android:id="@+id/groupDetailCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_accent_text"/>
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/groupEditButton" style="@style/Widget.Luma.OutlinedButton"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:minHeight="48dp"
+                        android:text="@string/group_edit" android:textColor="@color/luma_text"
+                        android:visibility="gone"/>
                     </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">

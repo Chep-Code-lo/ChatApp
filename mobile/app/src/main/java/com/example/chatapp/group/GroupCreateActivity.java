@@ -131,7 +131,7 @@ public class GroupCreateActivity extends GroupActivity {
     private void create() {
         if (!ready || creating) return;
         String name = nameInput.getText().toString().strip();
-        if (name.isEmpty() || name.length() > 100) {
+        if (!GroupNameEditor.valid(name)) {
             nameLayout.setError(getString(R.string.group_ui_invalid_name));
             nameInput.requestFocus();
             return;

@@ -2,6 +2,7 @@ package com.example.chatapp.group;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
@@ -9,6 +10,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AlertDialog;
+import androidx.lifecycle.Lifecycle;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -27,6 +31,9 @@ public class GroupListActivity extends GroupActivity {
     private TextView count, empty;
     private EditText search;
     private boolean loading, loaded;
+    private boolean joining;
+    private long joinAfter;
+    private AlertDialog joinDialog;
 
     @Override protected void showInitialScreen(Bundle state) {
         screen(R.layout.group_activity_list, R.string.group_ui_toolbar);
@@ -36,6 +43,17 @@ public class GroupListActivity extends GroupActivity {
         RecyclerView list = findViewById(R.id.groupListRecycler);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(cards);
+        findViewById(R.id.groupJoinButton).setOnClickListener(view -> {
+            if (joining || (joinDialog != null && joinDialog.isShowing())) return;
+            long wait = joinAfter - SystemClock.elapsedRealtime();
+            if (wait > 0) {
+                Toast.makeText(this, getString(R.string.group_invite_wait, (wait + 999) / 1000), Toast.LENGTH_LONG).show();
+                return;
+            }
+            joinDialog = InviteDialogs.input(this, false, this::join);
+        });
+        findViewById(R.id.groupRequestsButton).setOnClickListener(view ->
+                startActivity(new Intent(this, GroupFriendRequestsActivity.class)));
         findViewById(R.id.groupCreateButton).setOnClickListener(view ->
                 startActivity(new Intent(this, GroupCreateActivity.class)));
         findViewById(R.id.groupAddFriendButton).setOnClickListener(view ->
@@ -44,6 +62,50 @@ public class GroupListActivity extends GroupActivity {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override public void afterTextChanged(Editable text) { if (loaded) filter(); }
+        });
+    }
+
+    @Override protected void onStop() {
+        if (joinDialog != null) joinDialog.dismiss();
+        joinDialog = null;
+        super.onStop();
+    }
+
+    private void join(String token) {
+        if (joining || !GroupInvite.validToken(token)) return;
+        joining = true;
+        View button = findViewById(R.id.groupJoinButton);
+        button.setEnabled(false);
+        long me = accountId();
+        runWithError(() -> {
+            JSONObject detail = post("/groups/join", new JSONObject().put("inviteToken", token));
+            long id = GroupInvite.joinedId(detail, me);
+            if (id <= 0) throw new IllegalStateException("Invalid group membership");
+            return id;
+        }, id -> {
+            joining = false;
+            button.setEnabled(true);
+            if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
+                startActivity(GroupConversationActivity.intent(this, id));
+            } else refresh();
+        }, failure -> {
+            joining = false;
+            button.setEnabled(true);
+            int message;
+            switch (httpStatus(failure)) {
+                case 400: message = R.string.group_invite_invalid; break;
+                case 403: message = R.string.group_invite_join_denied; break;
+                case 404: message = R.string.group_invite_expired; break;
+                case 409: message = memberError(failure); break;
+                case 429:
+                    joinAfter = SystemClock.elapsedRealtime() + 1000L * retryAfterSeconds(failure);
+                    message = R.string.group_invite_retry;
+                    break;
+                default:
+                    message = R.string.group_invite_uncertain;
+                    refresh();
+            }
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
         });
     }
 

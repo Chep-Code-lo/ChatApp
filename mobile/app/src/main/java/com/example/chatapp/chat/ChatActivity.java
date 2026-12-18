@@ -151,6 +151,35 @@ public abstract class ChatActivity extends AppCompatActivity {
         return session.data.postShared(path, body);
     }
 
+    protected final JSONObject patchShared(String path, JSONObject body) throws Exception {
+        return session.data.patchShared(path, body);
+    }
+
+    protected final byte[] imageThumbnail(long fileId) throws java.io.IOException {
+        return session.data.imageThumbnail(fileId);
+    }
+
+    protected final void deleteNoContent(String path) throws Exception {
+        if (session.data.delete(path) != null) throw new java.io.IOException("Expected HTTP 204");
+    }
+
+    protected static int httpStatus(Exception failure) {
+        return failure instanceof ChatData.ApiError ? ((ChatData.ApiError) failure).status : 0;
+    }
+
+    protected static String apiErrorCode(Exception failure) {
+        return failure instanceof ChatData.ApiError ? ((ChatData.ApiError) failure).code : "";
+    }
+
+    protected static int retryAfterSeconds(Exception failure) {
+        if (!(failure instanceof ChatData.ApiError)) return 0;
+        try {
+            return Math.max(0, Integer.parseInt(((ChatData.ApiError) failure).retryAfter));
+        } catch (NumberFormatException invalid) {
+            return 0;
+        }
+    }
+
     protected boolean usesDirectEvents() {
         return true;
     }
@@ -278,6 +307,11 @@ public abstract class ChatActivity extends AppCompatActivity {
     }
 
     protected final <T> void run(Work<T> operation, Consumer<T> completed, Runnable error) {
+        long request = generation;
+        runWhile(() -> request == generation, operation, completed, error);
+    }
+
+    protected final <T> void runWithError(Work<T> operation, Consumer<T> completed, Consumer<Exception> error) {
         long request = generation;
         runWhile(() -> request == generation, operation, completed, error);
     }

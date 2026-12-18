@@ -2,6 +2,21 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background" tools:context=".group.GroupListActivity">
     <include layout="@layout/common_toolbar" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp" android:layout_marginBottom="12dp"
+        android:orientation="horizontal">
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/groupRequestsButton"
+        style="@style/Widget.Luma.OutlinedButton"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:minHeight="48dp" android:text="@string/group_requests_title"
+        android:textColor="@color/luma_text" />
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/groupJoinButton" style="@style/Widget.Luma.OutlinedButton"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_marginStart="12dp" android:minHeight="48dp"
+        android:text="@string/group_invite_join" android:textColor="@color/luma_text" />
+    </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp" android:orientation="vertical">
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/group_ui_title" android:textAppearance="@style/Text.Luma.Title30" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/group_ui_subtitle" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_secondary" />
