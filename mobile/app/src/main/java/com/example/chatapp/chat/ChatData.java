@@ -77,6 +77,28 @@ final class ChatData {
         return execute(apiRequest(path).post(jsonBody(body)).build());
     }
 
+    JSONObject patchShared(String path, JSONObject body) throws IOException, JSONException {
+        return execute(apiRequest(path).patch(jsonBody(body)).build());
+    }
+
+    byte[] imageThumbnail(long fileId) throws IOException {
+        if (fileId <= 0) throw new IllegalArgumentException("Invalid file ID");
+        Request request = apiRequest("/files/" + fileId + "/thumbnail")
+                .header("Accept", "image/jpeg").build();
+        try (Response response = HTTP.newCall(request).execute()) {
+            var body = response.body();
+            if (response.code() != 200 || body == null || body.contentType() == null
+                    || !"image".equals(body.contentType().type()) || !"jpeg".equals(body.contentType().subtype())) {
+                throw new IOException("Invalid thumbnail");
+            }
+            int max = 1024 * 1024; // Same thumbnail budget as MediaTransfer.
+            if (body.contentLength() > max || body.source().request(max + 1L)) {
+                throw new IOException("Oversized thumbnail");
+            }
+            return body.bytes();
+        }
+    }
+
     JSONObject put(String path, JSONObject data) throws IOException, JSONException {
         Request request = apiRequest(path)
                 .put(jsonBody(data))

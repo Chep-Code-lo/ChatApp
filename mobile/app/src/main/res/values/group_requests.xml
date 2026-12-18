@@ -1,0 +1,25 @@
+<resources>
+    <string name="group_requests_title">Lời mời kết bạn</string>
+    <string name="group_requests_received">Đã nhận</string>
+    <string name="group_requests_sent">Đã gửi</string>
+    <string name="group_requests_no_received">Bạn chưa có lời mời nào cần trả lời.</string>
+    <string name="group_requests_no_sent">Không có lời mời nào đang chờ phản hồi.</string>
+    <string name="group_requests_user">Người dùng #%1$d</string>
+    <string name="group_requests_hint">Chạm vào lời mời để xem tên và chọn cách xử lý.</string>
+    <string name="group_request_accept">Chấp nhận</string>
+    <string name="group_request_reject">Từ chối</string>
+    <string name="group_request_cancel">Thu hồi</string>
+    <string name="group_request_cancelled">Đã thu hồi lời mời.</string>
+    <string name="group_request_incoming">%1$s muốn kết bạn với bạn.</string>
+    <string name="group_request_outgoing">Bạn muốn thu hồi lời mời đã gửi cho %1$s?</string>
+    <string name="group_contact_remove">Hủy kết bạn</string>
+    <string name="group_contact_remove_confirm">Bạn muốn hủy kết bạn với %1$s?</string>
+    <string name="group_contact_removed">Đã hủy kết bạn.</string>
+    <string name="group_contact_missing">Không còn tìm thấy lời mời hoặc quan hệ bạn bè này.</string>
+    <string name="group_contact_conflict">Trạng thái kết bạn đã thay đổi. Hãy kiểm tra lại danh sách.</string>
+    <string name="group_contact_uncertain">Chưa xác nhận được kết quả. Hãy kiểm tra danh sách trước khi thử lại.</string>
+    <string name="group_contact_processing">Đang xử lý…</string>
+    <string name="group_requests_more">Xem thêm</string>
+    <string name="group_requests_retry">Tải lại</string>
+    <string name="group_requests_profile_error">Chưa tải được tên. Chạm vào dòng để thử lại.</string>
+</resources>
