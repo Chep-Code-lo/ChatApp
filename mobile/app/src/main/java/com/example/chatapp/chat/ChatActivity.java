@@ -37,6 +37,7 @@ public abstract class ChatActivity extends AppCompatActivity {
     static final String PAGE = "?limit=30";
 
     static final class Session {
+        final Object identity = new Object();
         final long user;
         final ChatSessionGuard guard;
         final ChatData data;
@@ -141,6 +142,21 @@ public abstract class ChatActivity extends AppCompatActivity {
 
     protected final long accountId() {
         return session.user;
+    }
+
+    // Retained work must never hold the Activity or switch to a later login.
+    protected final Object sessionIdentity() {
+        return session == currentSession ? session.identity : null;
+    }
+
+    protected final java.util.concurrent.Callable<JSONObject> retainedPost(String path, JSONObject body) {
+        Session owner = session;
+        return () -> {
+            if (owner != currentSession) throw new InterruptedException();
+            JSONObject response = owner.data.postShared(path, body);
+            if (owner != currentSession) throw new InterruptedException();
+            return response;
+        };
     }
 
     protected final JSONObject get(String path) throws Exception {

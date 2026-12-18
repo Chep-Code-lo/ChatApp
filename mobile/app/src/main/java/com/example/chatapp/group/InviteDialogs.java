@@ -54,17 +54,19 @@ final class InviteDialogs {
         return dialog;
     }
 
-    static AlertDialog created(Context context, long id, String expiry, String token) {
+    static AlertDialog created(Context context, long id, String expiry, String token, Runnable consumed) {
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(context.getString(R.string.group_invite_created, id))
                 .setMessage(context.getString(R.string.group_invite_once, expiry, token))
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(android.R.string.cancel, (d, which) -> consumed.run())
+                .setOnCancelListener(d -> consumed.run())
                 .setPositiveButton(R.string.group_invite_copy, (d, which) -> {
                     ClipData clip = ClipData.newPlainText(context.getString(R.string.group_invites), token);
                     PersistableBundle extras = new PersistableBundle();
                     extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
                     clip.getDescription().setExtras(extras);
                     context.getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+                    consumed.run();
                 }).create();
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setCanceledOnTouchOutside(false);
