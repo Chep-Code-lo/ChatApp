@@ -17,7 +17,8 @@ final class MediaGalleryState {
     enum Kind { FILE, IMAGE, VIDEO, VOICE }
 
     static final class Item {
-        final String messageId, fileId, name;
+        final String messageId, fileId, name, mimeType;
+        final boolean thumbnailAvailable;
         final Kind kind;
         final long sizeBytes;
         final Long durationMs;
@@ -25,6 +26,11 @@ final class MediaGalleryState {
 
         Item(String messageId, String fileId, Kind kind, String name, long sizeBytes,
              Long durationMs, Instant createdAt) {
+            this(messageId, fileId, kind, name, sizeBytes, durationMs, createdAt, "", false);
+        }
+
+        Item(String messageId, String fileId, Kind kind, String name, long sizeBytes,
+             Long durationMs, Instant createdAt, String mimeType, boolean thumbnailAvailable) {
             this.messageId = requireId(messageId);
             this.fileId = requireId(fileId);
             this.kind = Objects.requireNonNull(kind);
@@ -35,6 +41,8 @@ final class MediaGalleryState {
             this.sizeBytes = sizeBytes;
             this.durationMs = durationMs != null && durationMs > 0 ? durationMs : null;
             this.createdAt = Objects.requireNonNull(createdAt);
+            this.mimeType = Objects.requireNonNull(mimeType).strip().toLowerCase(Locale.ROOT);
+            this.thumbnailAvailable = thumbnailAvailable && (kind == Kind.IMAGE || kind == Kind.VIDEO);
         }
 
         private static String requireId(String value) {

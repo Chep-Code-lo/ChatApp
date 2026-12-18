@@ -38,7 +38,19 @@ public class MediaGalleryPageTest {
         assertEquals("9007199254740993", row.fileId);
         assertEquals(25400L, row.sizeBytes);
         assertEquals(Long.valueOf(3200), row.durationMs);
+        assertEquals("audio/mp4", row.mimeType);
+        assertFalse(row.thumbnailAvailable);
         assertEquals(Instant.parse("2026-12-17T18:15:45.123Z"), row.createdAt);
+    }
+
+    @Test public void onlyAdvertisedImageAndVideoThumbnailsCanBeRequested() throws JSONException {
+        for (Kind kind : Kind.values()) {
+            gallery.reset(kind);
+            JSONObject item = record();
+            item.getJSONObject("attachment").put("kind", kind.name()).put("thumbnailAvailable", true);
+            MediaGalleryPage.apply(gallery, gallery.begin(), page(item));
+            assertEquals(kind == Kind.IMAGE || kind == Kind.VIDEO, gallery.matching("").get(0).thumbnailAvailable);
+        }
     }
 
     @Test public void nullDurationDoesNotBecomeZero() throws JSONException {

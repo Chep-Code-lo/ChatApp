@@ -35,7 +35,8 @@ final class MediaGalleryPage {
                     ? number(file, "durationMs") : null;
             items.add(new Item(text(record, "messageId"), text(file, "fileId"), kind,
                     text(file, "originalName"), number(file, "sizeBytes"), duration,
-                    Instant.parse(text(record, "createdAt"))));
+                    Instant.parse(text(record, "createdAt")), text(file, "mimeType"),
+                    Boolean.TRUE.equals(file.opt("thumbnailAvailable"))));
         }
         String cursor = page.isNull("nextCursor") ? null : text(page, "nextCursor");
         gallery.complete(request, items, cursor, page.getBoolean("hasMore"));
