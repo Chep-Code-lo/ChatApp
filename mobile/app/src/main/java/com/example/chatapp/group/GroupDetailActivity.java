@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
@@ -28,6 +29,9 @@ public class GroupDetailActivity extends GroupActivity {
     private View content, add, leave;
     private boolean loading, leaving, updatingMember;
     private AlertDialog confirmation;
+    private PendingInvite pending;
+    private JSONArray activeInvites;
+    private boolean canManage;
     private long avatarId;
     private String nameDraft;
 
@@ -38,17 +42,32 @@ public class GroupDetailActivity extends GroupActivity {
             return;
         }
         screen(R.layout.group_activity_detail, R.string.group_ui_details_title);
+        pending = new ViewModelProvider(this).get(PendingInvite.class);
+        pending.bind(sessionIdentity(), id);
         status = findViewById(R.id.toolbarSubtitle);
         content = findViewById(R.id.groupDetailContent);
         add = findViewById(R.id.groupDetailAddMemberButton);
         leave = findViewById(R.id.groupDetailLeaveButton);
         RecyclerView members = findViewById(R.id.groupDetailMembersRecycler);
         members.setLayoutManager(new LinearLayoutManager(this));
+        pending.completed.observe(this, ignored -> {
+            if (!isFinishing() && sessionIdentity() != null) refresh();
+        });
     }
 
     @Override protected void refresh() {
         if (loading || leaving || updatingMember) return;
-        if (confirmation != null) confirmation.dismiss();
+        if (pending.running()) {
+            showProcessing();
+            return;
+        }
+        Exception creationError = pending.takeFailure();
+        if (creationError != null) {
+            inviteFailure(creationError);
+            return;
+        }
+        hideConfirmation();
+        activeInvites = null;
         loading = true;
         content.setVisibility(View.GONE);
         status.setVisibility(View.VISIBLE);
@@ -79,15 +98,43 @@ public class GroupDetailActivity extends GroupActivity {
     }
 
     private void closeUnavailable() {
+        pending.clear();
         content.setVisibility(View.GONE);
         Toast.makeText(this, R.string.group_members_unavailable, Toast.LENGTH_LONG).show();
         finish();
     }
 
     @Override protected void onStop() {
-        if (confirmation != null) confirmation.dismiss();
-        confirmation = null;
+        hideConfirmation();
         super.onStop();
+    }
+
+    private void hideConfirmation() {
+        if (confirmation != null) {
+            confirmation.setOnDismissListener(null);
+            confirmation.dismiss();
+            confirmation = null;
+        }
+    }
+
+    @Override protected void onPostResume() {
+        super.onPostResume();
+        showPendingInvite();
+    }
+
+    private void showPendingInvite() {
+        if (pending == null || loading || pending.running() || isFinishing() || sessionIdentity() == null
+                || content.getVisibility() != View.VISIBLE
+                || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)
+                || (confirmation != null && confirmation.isShowing())) return;
+        JSONObject result = pending.verified(canManage, activeInvites, accountId());
+        if (result == null) return;
+        confirmation = InviteDialogs.created(this, result.optLong("inviteId"),
+                GroupInvite.localExpiry(result.optString("expiresAt")), result.optString("inviteToken"),
+                pending::clear);
+        confirmation.setOnDismissListener(d -> {
+            if (confirmation == d) confirmation = null;
+        });
     }
 
     private void render(JSONObject detail) {
@@ -111,6 +158,8 @@ public class GroupDetailActivity extends GroupActivity {
         ((TextView) findViewById(R.id.groupDetailCount)).setText(getString(R.string.group_ui_members_count, members.length()));
         boolean active = "ACTIVE".equals(detail.optString("status"));
         boolean manager = GroupMemberPolicy.canAdd(active, role);
+        canManage = manager;
+        activeInvites = detail.optJSONArray("inviteLinks");
         showAvatar(detail.optLong("avatarFileId", 0));
         View edit = findViewById(R.id.groupEditButton);
         edit.setVisibility(manager ? View.VISIBLE : View.GONE);
@@ -138,6 +187,7 @@ public class GroupDetailActivity extends GroupActivity {
         });
         status.setVisibility(View.GONE);
         content.setVisibility(View.VISIBLE);
+        showPendingInvite();
     }
 
     private void manageInvites(JSONArray links) {
@@ -173,29 +223,20 @@ public class GroupDetailActivity extends GroupActivity {
     private void createInvite(String input) {
         int hours = GroupInvite.hours(input);
         if (hours == 0 || loading || leaving || updatingMember) return;
-        updatingMember = true;
+        if (pending.running() || sessionIdentity() == null) return;
+        try {
+            pending.create(retainedPost("/groups/" + id + "/invite-links",
+                    new JSONObject().put("expiresInHours", hours)));
+            showProcessing();
+        } catch (org.json.JSONException malformed) {
+            inviteFailure(malformed);
+        }
+    }
+
+    private void showProcessing() {
         content.setVisibility(View.GONE);
         status.setVisibility(View.VISIBLE);
         status.setText(R.string.group_contact_processing);
-        runWithError(() -> {
-            JSONObject result = post("/groups/" + id + "/invite-links",
-                    new JSONObject().put("expiresInHours", hours));
-            if (result == null || result.getLong("inviteId") <= 0 || result.isNull("inviteToken")
-                    || !GroupInvite.validToken(result.getString("inviteToken"))) {
-                throw new IOException("Invalid invite");
-            }
-            GroupInvite.localExpiry(result.getString("expiresAt"));
-            return result;
-        }, result -> {
-            updatingMember = false;
-            refresh();
-            if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
-            confirmation = InviteDialogs.created(this, result.optLong("inviteId"),
-                    GroupInvite.localExpiry(result.optString("expiresAt")), result.optString("inviteToken"));
-            confirmation.setOnDismissListener(d -> {
-                if (confirmation == d) confirmation = null;
-            });
-        }, this::inviteFailure);
     }
 
     private void confirmRevoke(long inviteId) {

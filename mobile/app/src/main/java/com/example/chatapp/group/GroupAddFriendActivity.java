@@ -1,6 +1,5 @@
 package com.example.chatapp.group;
 
-import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -12,6 +11,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
@@ -24,11 +24,14 @@ import org.json.JSONObject;
 
 public class GroupAddFriendActivity extends GroupActivity {
     private static final String RESTORE_SEARCH = "search.submitted";
+    private static final String RESTORE_RESULTS = "search.results";
     private long chatId;
     private GroupPersonAdapter adapter;
     private EditText search;
     private TextView count, empty;
-    private MaterialButton submit;
+    private MaterialButton submit, more;
+    private FriendSearch query;
+    private int request;
     private boolean loading, ready, sending;
 
     private boolean restoringState;
@@ -47,6 +50,12 @@ public class GroupAddFriendActivity extends GroupActivity {
         count = findViewById(R.id.groupFriendResultCount);
         empty = findViewById(R.id.groupFriendEmpty);
         submit = findViewById(R.id.groupSendFriendRequestButton);
+        query = new ViewModelProvider(this).get(FriendSearch.class);
+        query.bind(sessionIdentity());
+        more = findViewById(R.id.groupSearchMore);
+        more.setOnClickListener(v -> {
+            if (ready && query.hasMore() && !loading && !sending) loadPage(true);
+        });
         RecyclerView list = findViewById(R.id.groupFriendRecycler);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new GroupPersonAdapter(state, accountId(), this::renderAction);
@@ -60,10 +69,14 @@ public class GroupAddFriendActivity extends GroupActivity {
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                if (!ready) return;
-                if (chatId > 0) showResults();
-                else {
+                if (restoringState || sending) return;
+                if (chatId > 0) {
+                    if (ready) showResults();
+                } else {
                     // Never send to recipients from an earlier search after the query changes.
+                    request++;
+                    query.reset(null);
+                    loading = false;
                     ready = false;
                     adapter.submit(List.of(), accountId(), false, Set.of());
                     showStatus(0);
@@ -85,7 +98,10 @@ public class GroupAddFriendActivity extends GroupActivity {
     @Override protected void onSaveInstanceState(@NonNull Bundle outState) {
         if (adapter != null && !sending) {
             adapter.save(outState, accountId());
-            if (chatId == 0 && ready) outState.putBoolean(RESTORE_SEARCH, true);
+            if (chatId == 0 && query.submitted(search.getText().toString().strip())) {
+                outState.putBoolean(RESTORE_SEARCH, true);
+                outState.putBoolean(RESTORE_RESULTS, ready);
+            }
         }
         super.onSaveInstanceState(outState);
     }
@@ -105,7 +121,12 @@ public class GroupAddFriendActivity extends GroupActivity {
         }
 
         if (chatId == 0 && state.getBoolean(RESTORE_SEARCH)) {
-            searchNow();
+            String term = search.getText().toString().strip();
+            if (state.getBoolean(RESTORE_RESULTS) && query.submitted(term)) {
+                displayPage();
+            } else {
+                searchNow();
+            }
             return;
         }
 
@@ -116,12 +137,12 @@ public class GroupAddFriendActivity extends GroupActivity {
     protected void refresh() {
         if (sending || loading || restoringState) return;
         if (chatId > 0) {
-            load("");
+            loadFriends();
             return;
         }
         String term = search.getText().toString().strip();
         if (term.isEmpty()) {
-            load("");
+            loadFriends();
         } else if (ready) {
             searchNow();
         }
@@ -139,11 +160,68 @@ public class GroupAddFriendActivity extends GroupActivity {
                 search.setError(getString(R.string.chat_search_length));
                 return;
             }
+            if (waiting()) return;
+            query.reset(term);
+            loadPage(false);
+        } else {
+            loadFriends();
         }
-        load(term);
     }
 
-    private void load(String term) {
+    private boolean waiting() {
+        int seconds = query.waitSeconds();
+        if (seconds <= 0) return false;
+        Toast.makeText(this, getString(R.string.group_invite_wait, seconds), Toast.LENGTH_LONG).show();
+        return true;
+    }
+
+    private void loadPage(boolean append) {
+        if (waiting()) return;
+        int version = ++request;
+        String path = query.path();
+        loading = true;
+        if (!append) {
+            ready = false;
+            showStatus(R.string.group_ui_searching);
+        }
+        renderAction();
+        runWithError(() -> get(path), page -> {
+            if (version != request) return;
+            try {
+                query.accept(page);
+                displayPage();
+            } catch (org.json.JSONException | java.io.IOException invalid) {
+                pageFailed(append, invalid);
+            }
+        }, failure -> {
+            if (version == request) pageFailed(append, failure);
+        });
+    }
+
+    private void displayPage() {
+        loading = false;
+        adapter.submit(query.people(), accountId(), false, Set.of());
+        ready = true;
+        showResults();
+        renderAction();
+    }
+
+    private void pageFailed(boolean append, Exception failure) {
+        loading = false;
+        query.failed = true;
+        if (!append) showStatus(R.string.group_ui_contacts_failed);
+        if (httpStatus(failure) == 429) {
+            query.waitFor(retryAfterSeconds(failure));
+            if (!waiting()) Toast.makeText(this, R.string.group_invite_retry, Toast.LENGTH_LONG).show();
+        } else if (append) {
+            Toast.makeText(this, R.string.group_ui_load_failed, Toast.LENGTH_LONG).show();
+        }
+        renderAction();
+    }
+
+    private void loadFriends() {
+        int version = ++request;
+        query.reset(null);
         loading = true;
         ready = false;
         if (chatId > 0) ((TextView) findViewById(R.id.groupFriendSubtitle)).setText(null);
@@ -161,12 +239,10 @@ public class GroupAddFriendActivity extends GroupActivity {
                 JSONArray rows = detail.getJSONArray("members");
                 for (int i = 0; i < rows.length(); i++) members.add(rows.getJSONObject(i).getLong("userId"));
             }
-            String path = chatId > 0 || term.isEmpty()
-                    ? "/friends"
-                    : "/users/search?keyword=" + Uri.encode(term);
-            List<JSONObject> people = pages(path);
+            List<JSONObject> people = pages("/friends");
             return new Results(title, people);
         }, results -> {
+            if (version != request) return;
             loading = false;
             if (results == null) {
                 Toast.makeText(this, R.string.group_ui_permission_denied, Toast.LENGTH_LONG).show();
@@ -182,6 +258,7 @@ public class GroupAddFriendActivity extends GroupActivity {
             showResults();
             renderAction();
         }, failure -> {
+            if (version != request) return;
             loading = false;
             if (chatId > 0 && (httpStatus(failure) == 403 || httpStatus(failure) == 404)) {
                 Toast.makeText(this, R.string.group_members_unavailable, Toast.LENGTH_LONG).show();
@@ -210,15 +287,19 @@ public class GroupAddFriendActivity extends GroupActivity {
 
     private void renderAction() {
         int size = ready ? adapter.selection().size() : 0;
-        search.setEnabled(!loading && !sending);
+        more.setVisibility(ready && query.hasMore() ? View.VISIBLE : View.GONE);
+        more.setEnabled(!loading && !sending);
+        more.setText(loading ? R.string.group_ui_searching
+                : query.failed ? R.string.group_requests_retry : R.string.group_requests_more);
+        search.setEnabled(!sending && (chatId == 0 || !loading));
         findViewById(R.id.groupSearchFriendButton).setEnabled(!loading && !sending);
-        submit.setEnabled(!sending && size > 0);
+        submit.setEnabled(!loading && !sending && size > 0);
         if (sending) submit.setText(chatId > 0 ? R.string.group_ui_adding_members : R.string.group_contact_processing);
         else submit.setText(getString(chatId > 0 ? R.string.group_ui_add_member_count : R.string.group_ui_request_count, size));
     }
 
     private void confirmUnfriend(long userId, String name) {
-        if (!ready || sending || chatId != 0 || userId <= 0 || userId == accountId()
+        if (!ready || loading || sending || chatId != 0 || userId <= 0 || userId == accountId()
                 || (unfriendDialog != null && unfriendDialog.isShowing())) return;
         unfriendDialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.group_contact_remove)
@@ -244,6 +325,16 @@ public class GroupAddFriendActivity extends GroupActivity {
         sending = false;
         adapter.lock(false);
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        reconcileContacts();
+    }
+
+    private void reconcileContacts() {
+        // Never leave stale recipients actionable if Retry-After blocks the refresh.
+        ready = false;
+        adapter.submit(List.of(), accountId(), false, Set.of());
+        query.reset(null);
+        showStatus(R.string.group_ui_contacts_failed);
+        renderAction();
         searchNow();
     }
 
@@ -254,7 +345,7 @@ public class GroupAddFriendActivity extends GroupActivity {
 
     private void apply() {
         List<Long> selected = adapter.selection();
-        if (!ready || sending || selected.isEmpty()) return;
+        if (!ready || loading || sending || selected.isEmpty()) return;
         sending = true;
         adapter.lock(true);
         renderAction();
@@ -290,12 +381,12 @@ public class GroupAddFriendActivity extends GroupActivity {
             Toast.makeText(this, result, Toast.LENGTH_LONG).show();
             sending = false;
             adapter.lock(false);
-            searchNow();
+            reconcileContacts();
         }, () -> {
             sending = false;
             adapter.lock(false);
             Toast.makeText(this, R.string.group_ui_request_failed, Toast.LENGTH_SHORT).show();
-            refresh();
+            reconcileContacts();
         });
     }
 
