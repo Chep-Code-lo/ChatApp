@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingVertical="12dp" android:minHeight="72dp">
+    <ImageView android:id="@+id/mediaItemIcon"
+        android:layout_width="44dp" android:layout_height="44dp"
+        android:background="@drawable/bg_luma_avatar" android:padding="11dp"
+        app:tint="@color/luma_on_accent" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+        <TextView android:id="@+id/mediaItemName" style="@style/Text.Luma.Body15"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:fontFamily="@font/manrope_semibold" android:maxLines="2" android:ellipsize="end" />
+        <TextView android:id="@+id/mediaItemMetadata" style="@style/Text.Luma.Label13"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textColor="@color/luma_secondary" />
+    </LinearLayout>
+</LinearLayout>
