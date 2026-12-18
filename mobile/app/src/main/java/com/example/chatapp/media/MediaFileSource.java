@@ -8,16 +8,18 @@ import java.io.InterruptedIOException;
 import java.net.URI;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import okhttp3.Call;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 /** Uses the host's existing client and authenticated request builder, never a saved token. */
 public final class MediaFileSource {
-    private static final Set<String> DOCUMENTS = Set.of("application/pdf", "text/plain", "application/zip",
+    static final Set<String> DOCUMENTS = Set.of("application/pdf", "text/plain", "application/zip",
             "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -30,6 +32,7 @@ public final class MediaFileSource {
     private final long accountId;
     private final URI origin;
     private final OkHttpClient client;
+    private final OkHttpClient uploadClient;
     private final AuthenticatedRequest requests;
     private final BooleanSupplier sessionActive;
 
@@ -43,23 +46,50 @@ public final class MediaFileSource {
         this.accountId = accountId;
         this.origin = origin;
         this.client = client;
+        // Share the session's connection pool. Never automatically replay a non-idempotent POST.
+        this.uploadClient = client.newBuilder()
+                .retryOnConnectionFailure(false)
+                .callTimeout(3, TimeUnit.MINUTES)
+                .writeTimeout(30, TimeUnit.SECONDS)
+                .build();
         this.requests = Objects.requireNonNull(requests);
         this.sessionActive = Objects.requireNonNull(sessionActive);
     }
 
     boolean active(long account) {
-        return account == accountId && sessionActive.getAsBoolean();
+        return account == accountId && active();
     }
 
-    private static boolean supported(Item item) {
-        switch (item.kind) {
-            case IMAGE: return item.mimeType.equals("image/jpeg") || item.mimeType.equals("image/png")
-                    || item.mimeType.equals("image/webp");
-            case VIDEO: return item.mimeType.equals("video/mp4");
-            case VOICE: return item.mimeType.equals("audio/mp4") || item.mimeType.equals("audio/ogg");
-            case FILE: return DOCUMENTS.contains(item.mimeType);
+    boolean active() {
+        return sessionActive.getAsBoolean();
+    }
+
+    static boolean supported(MediaGalleryState.Kind kind, String mime) {
+        if (kind == null || mime == null) return false;
+        switch (kind) {
+            case IMAGE: return mime.equals("image/jpeg") || mime.equals("image/png") || mime.equals("image/webp");
+            case VIDEO: return mime.equals("video/mp4");
+            case VOICE: return mime.equals("audio/mp4") || mime.equals("audio/ogg");
+            case FILE: return DOCUMENTS.contains(mime);
             default: return false;
         }
+    }
+
+    private Request checked(String path, Request.Builder request) throws IOException {
+        Request built = request.header("Cache-Control", "no-cache, no-store").build();
+        String authorization = built.header("Authorization");
+        if (!active() || !origin.resolve("/api/v1" + path).equals(built.url().uri())
+                || authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)
+                || authorization.substring(7).isBlank()) {
+            throw new IOException("Invalid authenticated media request");
+        }
+        return built;
+    }
+
+    Call uploadCall(RequestBody body) throws IOException {
+        if (!active()) throw new InterruptedIOException();
+        return uploadClient.newCall(checked("/files", requests.forPath("/files")
+                .header("Accept", "application/json").post(body)));
     }
 
     static final class HttpFailure extends IOException {
@@ -88,23 +118,16 @@ public final class MediaFileSource {
         File fetch(File directory, Item item, boolean thumbnail) throws IOException {
             if (cancelled()) throw new InterruptedIOException();
             long max = MediaTransfer.limit(item.kind, thumbnail);
-            if (!supported(item) || (thumbnail ? !item.thumbnailAvailable : item.sizeBytes <= 0 || item.sizeBytes > max)) {
+            if (!supported(item.kind, item.mimeType)
+                    || (thumbnail ? !item.thumbnailAvailable : item.sizeBytes <= 0 || item.sizeBytes > max)) {
                 throw new IOException("Unavailable media");
             }
             String path = "/files/" + item.fileId + (thumbnail ? "/thumbnail" : "/content");
             Request.Builder request = requests.forPath(path).get()
                     .header("Accept", thumbnail ? "image/jpeg" : "*/*")
-                    .header("Cache-Control", "no-cache, no-store")
                     .header("Accept-Encoding", "identity");
             if (!thumbnail) request.header("Range", "bytes=0-");
-            Request built = request.build();
-            String authorization = built.header("Authorization");
-            if (!origin.resolve("/api/v1" + path).equals(built.url().uri())
-                    || authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)
-                    || authorization.substring(7).isBlank()) {
-                throw new IOException("Invalid authenticated media request");
-            }
-            call = client.newCall(built);
+            call = client.newCall(checked(path, request));
             if (cancelled()) {
                 call.cancel();
                 throw new InterruptedIOException();
