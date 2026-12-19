@@ -1,0 +1,15 @@
+<resources>
+    <string name="auth_forgot_title">Quên mật khẩu?</string>
+    <string name="auth_forgot_heading">Khôi phục tài khoản QALL</string>
+    <string name="auth_forgot_hint">Nhập số điện thoại của bạn. Nếu tài khoản đã đăng ký, QALL sẽ gửi mã xác minh đến email liên kết.</string>
+    <string name="auth_forgot_submit">Gửi mã xác minh</string>
+    <string name="auth_reset_title">Đặt lại mật khẩu</string>
+    <string name="auth_reset_heading">Tạo mật khẩu mới cho QALL</string>
+    <string name="auth_new_password">Mật khẩu mới</string>
+    <string name="auth_reset_submit">Lưu mật khẩu mới</string>
+    <string name="auth_recovery_missing">Màn hình khôi phục chưa được kích hoạt trong bản này.</string>
+    <string name="auth_forgot_offline">Bản này chưa kết nối dịch vụ khôi phục. Chưa gửi yêu cầu cấp mã.</string>
+    <string name="auth_reset_offline">Bản này chưa kết nối dịch vụ đặt lại mật khẩu. Mật khẩu chưa thay đổi.</string>
+    <string name="auth_reset_expired">Phiên xác minh không còn hiệu lực. Hãy yêu cầu mã mới.</string>
+    <string name="auth_reset_restart">Quay lại bước quên mật khẩu</string>
+</resources>

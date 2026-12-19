@@ -1,0 +1,15 @@
+<resources>
+    <string name="auth_otp_toolbar">Xác minh email</string>
+    <string name="auth_otp_register">Hoàn tất đăng ký QALL</string>
+    <string name="auth_otp_reset">Khôi phục mật khẩu QALL</string>
+    <string name="auth_otp_register_hint">Nhập 6 chữ số trong email đăng ký. Nếu có nhiều email, hãy dùng mã mới nhất.</string>
+    <string name="auth_otp_reset_hint">Nếu số điện thoại đã đăng ký, bạn sẽ nhận được mã gồm 6 chữ số qua email đã xác minh.</string>
+    <string name="auth_otp_label">Mã OTP</string>
+    <string name="auth_otp_verify">Xác nhận</string>
+    <string name="auth_otp_resend">Gửi lại mã</string>
+    <string name="auth_otp_wait">Gửi lại sau %1$d giây</string>
+    <string name="auth_otp_invalid">Nhập đúng 6 chữ số từ 0 đến 9.</string>
+    <string name="auth_otp_expired">Mã đã hết hạn. Hãy quay lại và bắt đầu lại.</string>
+    <string name="auth_otp_missing">Thiếu thông tin xác minh. Hãy quay lại và thử lại.</string>
+    <string name="auth_otp_offline">Bản này chưa kết nối dịch vụ OTP. Chưa gửi yêu cầu.</string>
+</resources>
