@@ -1,6 +1,7 @@
 package com.example.chatapp.chat;
 
 import android.net.Uri;
+import com.example.chatapp.media.MediaFileSource;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -8,6 +9,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.function.Supplier;
@@ -68,6 +70,12 @@ final class ChatData {
         this.sockets = sockets;
     }
 
+    MediaFileSource mediaFiles(long accountId, BooleanSupplier active) {
+        OkHttpClient client = jsonCalls instanceof OkHttpClient ? (OkHttpClient) jsonCalls : HTTP;
+        if (client.followRedirects()) client = client.newBuilder().followRedirects(false).build();
+        return new MediaFileSource(accountId, endpoint, client, this::apiRequest, active);
+    }
+
     JSONObject get(String path) throws IOException, JSONException {
         Request request = request(path)
                 .get()
@@ -97,10 +105,14 @@ final class ChatData {
     }
 
     byte[] imageThumbnail(long fileId) throws IOException {
-        if (fileId <= 0) throw new IllegalArgumentException("Invalid file ID");
+        return imageThumbnail(Long.toString(fileId));
+    }
+
+    byte[] imageThumbnail(String fileId) throws IOException {
+        if (!VoiceSendState.validFileId(fileId)) throw new IllegalArgumentException("Invalid file ID");
         Request request = apiRequest("/files/" + fileId + "/thumbnail")
                 .header("Accept", "image/jpeg").build();
-        try (Response response = HTTP.newCall(request).execute()) {
+        try (Response response = jsonCalls.newCall(request).execute()) {
             var body = response.body();
             if (response.code() != 200 || body == null || body.contentType() == null
                     || !"image".equals(body.contentType().type()) || !"jpeg".equals(body.contentType().subtype())) {
@@ -228,13 +240,16 @@ final class ChatData {
         return execute(apiRequest(path).get().build());
     }
 
-    JSONObject sendTextMessage(long conversationId, String clientMessageId, String text,
-                               Long replyToMessageId) throws IOException, JSONException {
-        String path = conversationPath(conversationId) + MESSAGES;
+    private static JSONObject messageBody(String clientMessageId, String type) throws JSONException {
         if (clientMessageId == null
                 || !UUID.fromString(clientMessageId).toString().equalsIgnoreCase(clientMessageId)) {
             throw new IllegalArgumentException("Invalid client message ID");
         }
+        return new JSONObject().put("clientMessageId", clientMessageId).put("type", type);
+    }
+
+    JSONObject sendTextMessage(long conversationId, String clientMessageId, String text,
+                               Long replyToMessageId) throws IOException, JSONException {
         if (!ChatOutbox.validText(text)) {
             throw new IllegalArgumentException("Invalid message text");
         }
@@ -242,14 +257,24 @@ final class ChatData {
             throw new IllegalArgumentException("Invalid reply message ID");
         }
 
-        JSONObject body = new JSONObject()
-                .put("clientMessageId", clientMessageId)
-                .put("type", "TEXT")
+        JSONObject body = messageBody(clientMessageId, "TEXT")
                 .put("text", text)
                 .put("attachmentIds", new JSONArray());
         if (replyToMessageId != null) {
             body.put("replyToMessageId", replyToMessageId.longValue());
         }
+        return postMessage(conversationId, body);
+    }
+
+    JSONObject sendAttachmentMessage(long conversationId, String clientMessageId, ChatAttachment file)
+            throws IOException, JSONException {
+        JSONObject body = messageBody(clientMessageId, file.type)
+                .put("attachmentIds", new JSONArray().put(file.fileId));
+        return postMessage(conversationId, body);
+    }
+
+    private JSONObject postMessage(long conversationId, JSONObject body) throws IOException, JSONException {
+        String path = conversationPath(conversationId) + MESSAGES;
         Request request = apiRequest(path).post(jsonBody(body)).build();
         try (Response response = jsonCalls.newCall(request).execute()) {
             if (!response.isSuccessful()) throw parseApiError(response);

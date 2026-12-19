@@ -22,8 +22,10 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.media.MediaPickerDialog;
 import java.util.List;
 import java.util.function.Consumer;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ChatConversationActivity extends ChatActivity {
@@ -33,6 +35,8 @@ public class ChatConversationActivity extends ChatActivity {
     private boolean fetching, refreshPending, olderPending;
     private RecyclerView list;
     private EditText composer;
+    private View attachButton;
+    private boolean checkingGroup;
     private ReplySelection selection;
     private MessageAdapter messageAdapter;
     private ChatVoiceComposer voice;
@@ -111,13 +115,12 @@ public class ChatConversationActivity extends ChatActivity {
             }
         });
         if (group) {
-            findViewById(R.id.groupAttachmentButton).setEnabled(false);
             findViewById(R.id.groupSendButton).setEnabled(false);
             TextView status = findViewById(R.id.groupConversationStatus);
             status.setText(R.string.group_ui_loading);
             status.setOnClickListener(view -> refresh());
         } else {
-            for (int hidden : new int[]{R.id.chatAttachButton, R.id.chatTranslationLanguage, R.id.toolbarSubtitle}) {
+            for (int hidden : new int[]{R.id.chatTranslationLanguage, R.id.toolbarSubtitle}) {
                 findViewById(hidden).setVisibility(View.GONE);
             }
             findViewById(R.id.chatRecordButton).setOnClickListener(view -> voice.record());
@@ -131,6 +134,7 @@ public class ChatConversationActivity extends ChatActivity {
         messageAdapter = new MessageAdapter(session.user,
                 (message, file) -> voice.play(message, file, group), this::failedAction,
                 this::beginReply, this::openOriginal);
+        messageAdapter.bindThumbnails(session.data, session::isActive);
         list.setAdapter(messageAdapter);
         composer = findViewById(group ? R.id.groupMessageInput : R.id.chatMessageInput);
         selection = new ViewModelProvider(this).get(ReplySelection.class);
@@ -146,6 +150,10 @@ public class ChatConversationActivity extends ChatActivity {
         });
         ViewCompat.replaceAccessibilityAction(replyTarget, AccessibilityActionCompat.ACTION_CLICK,
                 getString(R.string.chat_reply_original), (view, args) -> view.performClick());
+        attachButton = findViewById(group ? R.id.groupAttachmentButton : R.id.chatAttachButton);
+        Runnable picker = MediaPickerDialog.bind(this, session.identity, session.user, id,
+                session.files, this::onUploaded);
+        attachButton.setOnClickListener(view -> openPicker(picker));
         setReply(selection.target);
         findViewById(group ? R.id.groupSendButton : R.id.chatSendButton).setOnClickListener(view -> send());
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -183,6 +191,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     private void unavailable() {
         generation++;
+        attachButton.setEnabled(false);
         list.setVisibility(View.INVISIBLE);
         findViewById(group ? R.id.groupSendButton : R.id.chatSendButton).setEnabled(false);
         voice.stop();
@@ -334,6 +343,7 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     private void showHistoryStatus(int label, boolean retry) {
+        updateAttachButton();
         TextView status = findViewById(group ? R.id.groupConversationStatus : R.id.chatMessagesEmpty);
         boolean seeking = history.target() != 0;
         if (seeking) {
@@ -356,6 +366,7 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     private void showGroupStatus() {
+        updateAttachButton();
         TextView status = findViewById(R.id.groupConversationStatus);
         status.setText(groupClosed ? getString(R.string.group_members_closed)
                 : getString(R.string.group_ui_members_count, memberCount));
@@ -411,17 +422,83 @@ public class ChatConversationActivity extends ChatActivity {
         messageAdapter.showDrafts(drafts);
         if (group && drafts.stream().anyMatch(d -> d.failure == ChatOutbox.Failure.GROUP_CLOSED)) {
             groupClosed = true;
-            findViewById(R.id.groupSendButton).setEnabled(false);
-            ((TextView) findViewById(R.id.groupConversationStatus)).setText(R.string.group_members_closed);
+            showGroupStatus();
         }
     }
 
-    private boolean canSendText() {
+    private boolean canSend() {
         return foreground && sessionIdentity() != null && loaded && history.target() == 0 && !groupClosed;
     }
 
+    private void updateAttachButton() {
+        attachButton.setEnabled(loaded && history.target() == 0 && !groupClosed
+                && !checkingGroup && selection.target == null);
+    }
+
+    private void openPicker(Runnable picker) {
+        if (!canSend() || checkingGroup || selection.target != null) return;
+        if (!group) {
+            picker.run();
+            return;
+        }
+        // Shared conversation detail contains members, but only Group detail exposes CLOSED.
+        checkingGroup = true;
+        updateAttachButton();
+        runConversation(() -> session.data.getShared("/groups/" + conversation), detail -> {
+            checkingGroup = false;
+            updateAttachButton();
+            if (!canSend() || selection.target != null) return;
+            JSONArray members = detail == null ? null : detail.optJSONArray("members");
+            if (members == null || ChatData.id(detail, "conversationId") != conversation) {
+                loadError();
+                return;
+            }
+            boolean member = false;
+            for (int i = 0; i < members.length(); i++) {
+                if (ChatData.id(members.optJSONObject(i), "userId") == session.user) {
+                    member = true;
+                    break;
+                }
+            }
+            if (!member) {
+                unavailable();
+            } else if ("CLOSED".equals(detail.optString("status"))) {
+                groupClosed = true;
+                showGroupStatus();
+            } else if ("ACTIVE".equals(detail.optString("status"))) {
+                picker.run();
+            } else {
+                loadError();
+            }
+        }, () -> {
+            checkingGroup = false;
+            updateAttachButton();
+            if (foreground) loadError();
+        });
+    }
+
+    private void onUploaded(MediaPickerDialog.UploadedAttachment upload) {
+        if (sessionIdentity() == null || isFinishing() || isDestroyed()
+                || upload.accountId != session.user || upload.conversationId != conversation) return;
+        if (!ChatAttachment.valid(upload.fileId, upload.type)) {
+            Toast.makeText(this, R.string.chat_upload_missing, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // On rotation the picker may finish before the replacement screen loads its first page.
+        ChatAttachment file = new ChatAttachment(upload.fileId, upload.type, upload.originalName,
+                upload.mimeType, upload.sizeBytes, false);
+        ChatOutbox.Draft draft = session.outbox.queueAttachment(conversation, file);
+        if (draft == null) return;
+        if (groupClosed) {
+            session.outbox.fail(draft, ChatOutbox.Failure.GROUP_CLOSED);
+            showDrafts();
+            return;
+        }
+        submitMessage(draft);
+    }
+
     private void beginReply(ChatReply reply) {
-        if (!canSendText() || messageAdapter.positionOf(reply.messageId) == RecyclerView.NO_POSITION) return;
+        if (!canSend() || messageAdapter.positionOf(reply.messageId) == RecyclerView.NO_POSITION) return;
         setReply(reply);
         composer.requestFocus();
         if (composer.getShowSoftInputOnFocus()) {
@@ -431,6 +508,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     private void setReply(ChatReply reply) {
         selection.target = reply;
+        updateAttachButton();
         findViewById(R.id.chatReplyPanel).setVisibility(reply == null ? View.GONE : View.VISIBLE);
         // The current voice uploader cannot attach a reply target.
         if (!group) findViewById(R.id.chatRecordButton).setEnabled(reply == null);
@@ -447,7 +525,7 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     private void send() {
-        if (!canSendText()) return;
+        if (!canSend()) return;
         String text = composer.getText().toString();
         if (!ChatOutbox.validText(text)) {
             composer.setError(getString(text.isBlank() ? R.string.chat_message_empty : R.string.chat_message_too_long));
@@ -466,26 +544,30 @@ public class ChatConversationActivity extends ChatActivity {
         composer.setError(null);
         composer.setText("");
         setReply(null);
-        submitText(draft);
+        submitMessage(draft);
     }
 
-    private void submitText(ChatOutbox.Draft draft) {
-        showDrafts();
-        if (!group) findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
-        list.scrollToPosition(messageAdapter.getItemCount() - 1);
-        session.sendText(draft);
+    private void submitMessage(ChatOutbox.Draft draft) {
+        if (loaded && history.target() == 0) {
+            showDrafts();
+            if (!group) findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
+            list.scrollToPosition(messageAdapter.getItemCount() - 1);
+        }
+        session.sendMessage(draft);
     }
 
     private void failedAction(ChatOutbox.Draft draft) {
         if (!foreground || sessionIdentity() == null || session.outbox.find(draft.id) != draft) return;
-        if (draft.failure == ChatOutbox.Failure.RETRYABLE && canSendText()) {
+        if (draft.failure == ChatOutbox.Failure.RETRYABLE && canSend()) {
             ChatOutbox.Draft attempt = session.outbox.retry(draft);
-            if (attempt != null) submitText(attempt);
+            if (attempt != null) submitMessage(attempt);
             return;
         }
         int reason = groupClosed ? R.string.group_members_closed
-                : draft.failure == ChatOutbox.Failure.CONFLICT ? R.string.chat_text_conflict
+                : draft.failure == ChatOutbox.Failure.CONFLICT
+                    ? (draft.attachment == null ? R.string.chat_text_conflict : R.string.chat_attachment_conflict)
                 : draft.failure == ChatOutbox.Failure.REPLY_MISSING ? R.string.chat_reply_missing
+                : draft.failure == ChatOutbox.Failure.ATTACHMENT_MISSING ? R.string.chat_upload_missing
                 : R.string.chat_text_rejected;
         new AlertDialog.Builder(this)
                 .setTitle(R.string.chat_message_failed)
@@ -500,7 +582,7 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     @Override
-    void onTextResult(long id, JSONObject saved, ChatOutbox.Failure failure) {
+    void onMessageResult(long id, JSONObject saved, ChatOutbox.Failure failure) {
         if (conversation != id) return;
         if (failure == ChatOutbox.Failure.UNAVAILABLE) {
             unavailable();
@@ -594,6 +676,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     @Override
     protected void onDestroy() {
+        if (messageAdapter != null) messageAdapter.close();
         if (voice != null) {
             voice.close();
         }
