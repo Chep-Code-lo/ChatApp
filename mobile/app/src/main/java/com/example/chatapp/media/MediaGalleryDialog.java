@@ -19,11 +19,11 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
 import com.example.chatapp.media.MediaGalleryState.Kind;
-import com.example.chatapp.media.MediaGalleryState.Request;
 import java.util.function.Consumer;
 import org.json.JSONObject;
 
@@ -42,11 +42,28 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
     private Loader loader;
     private MediaFileSource files;
     private MediaPreviewDialog preview;
+    private MediaGalleryModel model;
     private MediaGalleryState gallery;
     private MediaGalleryAdapter adapter;
     private TextView title, count, empty;
     private EditText search;
     private Button more;
+
+    static void open(MediaPickerDialog picker, long accountId, long conversationId) {
+        FragmentManager manager = picker.getChildFragmentManager();
+        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null
+                || picker.gallerySourceOrDismiss(accountId, conversationId) == null) return;
+        create(accountId, conversationId).showNow(manager, TAG);
+    }
+
+    private static MediaGalleryDialog create(long accountId, long conversationId) {
+        Bundle args = new Bundle();
+        args.putLong(ACCOUNT, accountId);
+        args.putLong(CONVERSATION, conversationId);
+        MediaGalleryDialog dialog = new MediaGalleryDialog();
+        dialog.setArguments(args);
+        return dialog;
+    }
 
     public static void bind(FragmentActivity host, View trigger, long accountId, long conversationId, Loader loader) {
         bind(host, trigger, accountId, conversationId, loader, null);
@@ -61,9 +78,9 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         if (restored != null) {
             Bundle args = restored.requireArguments();
             if (valid && args.getLong(ACCOUNT) == accountId && args.getLong(CONVERSATION) == conversationId) {
-                restored.loader = loader;
-                restored.files = files;
+                restored.rebind(loader, files);
             } else {
+                restored.clear();
                 restored.dismissAllowingStateLoss();
             }
         }
@@ -71,22 +88,30 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         trigger.setOnClickListener(valid ? view -> {
             if (host.isFinishing() || host.isDestroyed() || manager.isStateSaved()
                     || manager.findFragmentByTag(TAG) != null || (files != null && !files.active(accountId))) return;
-            Bundle args = new Bundle();
-            args.putLong(ACCOUNT, accountId);
-            args.putLong(CONVERSATION, conversationId);
-            MediaGalleryDialog dialog = new MediaGalleryDialog();
-            dialog.setArguments(args);
+            MediaGalleryDialog dialog = create(accountId, conversationId);
             dialog.loader = loader;
             dialog.files = files;
             dialog.showNow(manager, TAG);
         } : null);
     }
 
+    private void rebind(Loader loader, MediaFileSource files) {
+        if (this.loader == loader && this.files == files) return;
+        clear();
+        this.loader = loader;
+        this.files = files;
+        if (isResumed()) {
+            adapter.setSource(files);
+            load();
+        }
+    }
+
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setStyle(STYLE_NO_TITLE, R.style.Theme_ChatApp);
         Kind kind = state == null ? Kind.FILE : Kind.valueOf(state.getString(FILTER, Kind.FILE.name()));
-        gallery = new MediaGalleryState(requireArguments().getLong(CONVERSATION), kind);
+        model = new ViewModelProvider(this).get(MediaGalleryModel.class);
+        gallery = model.start(requireArguments().getLong(CONVERSATION), kind);
     }
 
     @NonNull @Override public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle state) {
@@ -117,6 +142,7 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         RecyclerView list = root.findViewById(R.id.mediaFileContainer);
         list.setLayoutManager(new LinearLayoutManager(requireContext()));
         adapter = new MediaGalleryAdapter(this::openPreview);
+        adapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         list.setAdapter(adapter);
         search = root.findViewById(R.id.mediaFileSearch);
         search.addTextChangedListener(new TextWatcher() {
@@ -126,22 +152,41 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
                 if (isResumed()) render();
             }
         });
+        model.pages.observe(getViewLifecycleOwner(), ignored -> render());
     }
 
     @Override public void onStart() {
         super.onStart();
-        if (loader == null || (files != null && !files.active(requireArguments().getLong(ACCOUNT)))) {
-            dismissAllowingStateLoss();
-            return;
+        if (getParentFragment() instanceof MediaPickerDialog) {
+            files = pickerSource();
         }
+        if (!checkAccess()) return;
         Window window = requireDialog().getWindow();
         if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         adapter.setSource(files);
-        load();
+        if (gallery.needsFirstPage()) load();
+        else render();
+    }
+
+    private MediaFileSource pickerSource() {
+        Bundle args = requireArguments();
+        return ((MediaPickerDialog) getParentFragment()).gallerySourceOrDismiss(
+                args.getLong(ACCOUNT), args.getLong(CONVERSATION));
+    }
+
+    private boolean checkAccess() {
+        if (!isAdded() || adapter == null) return false;
+        boolean valid = getParentFragment() instanceof MediaPickerDialog
+                ? files != null && files == pickerSource()
+                : loader != null && (files == null || files.active(requireArguments().getLong(ACCOUNT)));
+        if (valid) return true;
+        clear();
+        dismissAllowingStateLoss();
+        return false;
     }
 
     private void openPreview(MediaGalleryState.Item item) {
-        if (!isResumed() || files == null || !files.active(requireArguments().getLong(ACCOUNT))) return;
+        if (!isResumed() || !checkAccess() || files == null) return;
         closePreview();
         preview = new MediaPreviewDialog(requireContext(), files, item);
         preview.show();
@@ -159,7 +204,7 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         for (Kind kind : Kind.values()) {
             menu.getMenu().add(label(kind)).setOnMenuItemClickListener(item -> {
                 if (gallery.kind() != kind) {
-                    gallery.reset(kind);
+                    model.reset(kind);
                     load();
                 }
                 return true;
@@ -178,21 +223,11 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
     }
 
     private void load() {
-        Request request = gallery.begin();
-        if (request == null) return;
-        render();
-        loader.get(request.path, page -> {
-            if (!gallery.current(request)) return;
-            MediaGalleryPage.apply(gallery, request, page);
-            render();
-        }, () -> {
-            if (!gallery.current(request)) return;
-            gallery.fail(request);
-            render();
-        });
+        if (checkAccess()) model.load(files, loader);
     }
 
     private void render() {
+        if (!checkAccess()) return;
         title.setText(label(gallery.kind()));
         String query = search.getText().toString();
         var matches = gallery.matching(query);
@@ -204,7 +239,10 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
                 : query.isBlank() ? getString(R.string.media_file_loaded, gallery.count())
                 : getString(R.string.media_file_matches, matches.size(), gallery.count()));
         empty.setVisibility(!loading && matches.isEmpty() ? View.VISIBLE : View.GONE);
-        if (failed) empty.setText(R.string.media_file_load_failed);
+        if (failed && model.failureStatus() == 401) empty.setText(R.string.media_preview_session);
+        else if (failed && (model.failureStatus() == 403 || model.failureStatus() == 404)) {
+            empty.setText(R.string.media_gallery_denied);
+        } else if (failed) empty.setText(R.string.media_file_load_failed);
         else if (gallery.count() == 0) empty.setText(R.string.media_file_empty_kind);
         else empty.setText(gallery.hasMore() ? R.string.media_file_no_loaded_match : R.string.media_no_file_match);
         more.setVisibility(failed || gallery.hasMore() ? View.VISIBLE : View.GONE);
@@ -217,12 +255,22 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         super.onSaveInstanceState(out);
     }
 
-    @Override public void onStop() {
+    private void clear() {
         closePreview();
-        gallery.reset(gallery.kind());
+        model.reset(gallery.kind());
         if (adapter != null) {
             adapter.submit(java.util.List.of());
             adapter.setSource(null);
+        }
+    }
+
+    @Override public void onStop() {
+        // Only the picker can establish the same login after a configuration change.
+        if (getParentFragment() instanceof MediaPickerDialog && requireActivity().isChangingConfigurations()) {
+            closePreview();
+            adapter.setSource(null);
+        } else {
+            clear();
         }
         super.onStop();
     }

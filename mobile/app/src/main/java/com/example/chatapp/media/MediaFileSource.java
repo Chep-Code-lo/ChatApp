@@ -16,9 +16,13 @@ import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.json.JSONTokener;
 
 /** Uses the host's existing client and authenticated request builder, never a saved token. */
 public final class MediaFileSource {
+    private static final int MAX_GALLERY_BYTES = 256 * 1024;
     static final Set<String> DOCUMENTS = Set.of("application/pdf", "text/plain", "application/zip",
             "application/msword", "application/vnd.ms-excel", "application/vnd.ms-powerpoint",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -90,6 +94,29 @@ public final class MediaFileSource {
         if (!active()) throw new InterruptedIOException();
         return uploadClient.newCall(checked("/files", requests.forPath("/files")
                 .header("Accept", "application/json").post(body)));
+    }
+
+    Call galleryCall(MediaGalleryState.Request page) throws IOException {
+        if (!active()) throw new InterruptedIOException();
+        return client.newCall(checked(page.path, requests.forPath(page.path)
+                .header("Accept", "application/json").get()));
+    }
+
+    static JSONObject readGalleryPage(Response response) throws IOException {
+        try (ResponseBody body = response.body()) {
+            if (response.code() != 200) throw new HttpFailure(response.code());
+            if (body == null || body.contentType() == null || !"application".equals(body.contentType().type())
+                    || !"json".equals(body.contentType().subtype()) || body.contentLength() > MAX_GALLERY_BYTES
+                    || body.source().request(MAX_GALLERY_BYTES + 1L)) {
+                throw new IOException("Invalid attachment page body");
+            }
+            JSONTokener json = new JSONTokener(body.string());
+            Object value = json.nextValue();
+            if (value instanceof JSONObject && json.nextClean() == 0) return (JSONObject) value;
+        } catch (JSONException malformed) {
+            // Parser messages can contain private attachment metadata.
+        }
+        throw new IOException("Invalid attachment page JSON");
     }
 
     static final class HttpFailure extends IOException {

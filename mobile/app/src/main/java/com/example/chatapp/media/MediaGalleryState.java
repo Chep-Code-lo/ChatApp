@@ -90,6 +90,7 @@ final class MediaGalleryState {
     Kind kind() { return kind; }
     int count() { return rows.size(); }
     boolean loading() { return pending != null; }
+    boolean needsFirstPage() { return !loaded && !loading() && !failed; }
     boolean failed() { return failed; }
     boolean hasMore() { return next != null; }
     boolean current(Request request) { return request != null && pending == request; }

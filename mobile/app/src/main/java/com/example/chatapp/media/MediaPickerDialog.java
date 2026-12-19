@@ -131,14 +131,20 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
-        // Keep the standalone Media layout intact. Chat supplies the destination and its own navigation.
+        // Chat supplies the destination and its own navigation.
         for (int id : new int[]{R.id.mediaTargetCard, R.id.mediaRecordButton, R.id.mediaCallButton,
-                R.id.mediaPickerRecents, R.id.mediaPickerTabs}) {
+                R.id.mediaPickerTabs}) {
             root.findViewById(id).setVisibility(View.GONE);
         }
         root.findViewById(R.id.backButton).setOnClickListener(view -> cancelPicker());
         root.findViewById(R.id.mediaGalleryButton).setOnClickListener(view -> pick(true));
         root.findViewById(R.id.mediaDocumentButton).setOnClickListener(view -> pick(false));
+        root.findViewById(R.id.mediaFilesButton).setOnClickListener(view -> {
+            if (!active()) cancelPicker();
+            else if (isResumed() && model.phase.getValue() == Phase.CHOOSE) {
+                MediaGalleryDialog.open(this, binding.account, binding.conversation);
+            }
+        });
         root.findViewById(R.id.mediaUploadDiscard).setOnClickListener(view -> model.discard());
         root.findViewById(R.id.mediaUploadConfirm).setOnClickListener(view -> {
             if (active()) model.upload(binding.files);
@@ -151,6 +157,17 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
     private boolean active() {
         return binding != null && binding.active()
                 && model.matches(binding.identity, binding.account, binding.conversation);
+    }
+
+    // A restored child must use the same login and conversation as the re-bound picker.
+    MediaFileSource gallerySourceOrDismiss(long account, long conversation) {
+        // A child dialog does not pause this fragment, so logout may not trigger another onResume.
+        if (!active()) {
+            cancelPicker();
+            return null;
+        }
+        return model.phase.getValue() == Phase.CHOOSE
+                && model.matches(binding.identity, account, conversation) ? binding.files : null;
     }
 
     @Override public void onStart() {

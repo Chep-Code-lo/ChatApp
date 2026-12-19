@@ -9,7 +9,6 @@
     <string name="media_document_hint">PDF, tài liệu, tệp khác</string>
     <string name="media_record_voice">Ghi lời nhắn thoại</string>
     <string name="media_call_action">Cuộc gọi</string>
-    <string name="media_recent">Đã chia sẻ gần đây</string>
     <string name="media_all_files">Xem tệp</string>
     <string name="media_empty">Chưa có tệp nào trong cuộc trò chuyện này.</string>
     <string name="media_empty_hint">Chọn một ảnh hoặc ghi lời nhắn đầu tiên.</string>
@@ -23,6 +22,7 @@
     <string name="media_file_empty_kind">Chưa có tệp nào thuộc loại này.</string>
     <string name="media_file_no_loaded_match">Không có kết quả trong các tệp đã tải.</string>
     <string name="media_file_load_failed">Không thể tải danh sách. Hãy kiểm tra kết nối và quyền xem cuộc trò chuyện.</string>
+    <string name="media_gallery_denied">Cuộc trò chuyện không còn khả dụng hoặc bạn không có quyền xem kho tệp.</string>
     <string name="media_file_retry">Thử lại</string>
     <string name="media_file_load_more">Tải thêm</string>
     <string name="media_search_files">Tìm tên tệp</string>
