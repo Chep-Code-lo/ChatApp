@@ -33,7 +33,8 @@ public class LoginApiTest {
     @Test public void rejectsIncompleteOrInvalidResponse() {
         for (String body : new String[]{null, "", "<html>", "{}", SUCCESS.replace("mock-r", ""),
                 SUCCESS.replace("42", "0"), SUCCESS.replace("42", "9223372036854775808"),
-                SUCCESS.replace("\"42\"", "42"), SUCCESS.replace("\"mock-a\"", "null")}) {
+                SUCCESS.replace("\"42\"", "42"), SUCCESS.replace("\"mock-a\"", "null"),
+                SUCCESS.replace("mock-a", "a b"), SUCCESS.replace("mock-r", "r\\n")}) {
             assertEquals(LoginApi.Error.MALFORMED, LoginApi.parse(200, body, null).error);
         }
     }
@@ -63,5 +64,19 @@ public class LoginApiTest {
         assertEquals(LoginApi.Error.TLS, LoginApi.failure(new SSLException("test")).error);
         assertEquals(LoginApi.Error.UNAVAILABLE, LoginApi.parse(503, "", null).error);
         assertEquals(LoginApi.Error.HTTP, LoginApi.parse(302, "", null).error);
+    }
+
+    @Test public void logoutUsesOnlyRefreshTokenAndRequiresNoContent() {
+        for (int http : new int[]{204, 401, 503, 0}) {
+            java.util.concurrent.atomic.AtomicInteger warnings = new java.util.concurrent.atomic.AtomicInteger();
+            LoginApi.revoke((url, json, callback) -> {
+                assertEquals("https://api.hackerlo.online/api/v1/auth/logout", url);
+                assertEquals("{\"refreshToken\":\"fixture\"}", json);
+                if (http == 0) callback.failure(new IOException("offline"));
+                else callback.response(http, "", null);
+                return () -> {};
+            }, "fixture", warnings::incrementAndGet);
+            assertEquals(http == 204 ? 0 : 1, warnings.get());
+        }
     }
 }

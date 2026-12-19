@@ -165,7 +165,6 @@
        android:layout_height="wrap_content"
        android:layout_marginTop="12dp"
        android:accessibilityLiveRegion="polite"
-       android:text="@string/auth_register_unavailable"
        android:textAppearance="@style/Text.Luma.Body"
        android:visibility="gone"/>
   </LinearLayout>

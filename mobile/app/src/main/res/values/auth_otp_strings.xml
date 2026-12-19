@@ -9,7 +9,20 @@
     <string name="auth_otp_resend">Gửi lại mã</string>
     <string name="auth_otp_wait">Gửi lại sau %1$d giây</string>
     <string name="auth_otp_invalid">Nhập đúng 6 chữ số từ 0 đến 9.</string>
-    <string name="auth_otp_expired">Mã đã hết hạn. Hãy quay lại và bắt đầu lại.</string>
+    <string name="auth_otp_expired">Mã đã hết hạn. Hãy yêu cầu mã mới hoặc quay lại để bắt đầu lại.</string>
     <string name="auth_otp_missing">Thiếu thông tin xác minh. Hãy quay lại và thử lại.</string>
-    <string name="auth_otp_offline">Bản này chưa kết nối dịch vụ OTP. Chưa gửi yêu cầu.</string>
+    <string name="auth_otp_wrong">Mã không hợp lệ. Hãy kiểm tra mã mới nhất trong email.</string>
+    <string name="auth_otp_locked">Đã vượt quá số lần nhập mã. Hãy quay lại và bắt đầu lại.</string>
+    <string name="auth_otp_checking">Đang xác minh…</string>
+    <string name="auth_otp_sending">Đang gửi lại mã…</string>
+    <string name="auth_otp_sent">Đã yêu cầu gửi lại mã. Hãy kiểm tra email và dùng mã mới nhất.</string>
+    <string name="auth_register_sending">Đang gửi yêu cầu đăng ký…</string>
+    <string name="auth_register_conflict">Số điện thoại hoặc email đã được sử dụng.</string>
+    <string name="auth_register_validation">Hãy kiểm tra lại thông tin đã nhập.</string>
+    <string name="auth_register_service">Dịch vụ xác minh tạm thời không khả dụng. Hãy thử lại sau.</string>
+    <string name="auth_request_limit">Bạn đã gửi quá nhiều yêu cầu. Hãy thử lại sau.</string>
+    <string name="auth_request_wait">Thử lại sau %1$d giây.</string>
+    <string name="auth_request_invalid">Không xác nhận được kết quả từ máy chủ. Hãy thử lại sau.</string>
+    <string name="auth_request_network">Mất kết nối khi chờ phản hồi. Hãy kiểm tra mạng và email trước khi thử lại.</string>
+    <string name="auth_register_done">Đăng ký thành công. Bạn có thể đăng nhập QALL.</string>
 </resources>

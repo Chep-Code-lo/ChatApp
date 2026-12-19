@@ -7,6 +7,9 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.widget.EditText;
+import android.widget.Toast;
+import androidx.lifecycle.ViewModelProvider;
+import com.example.chatapp.MainActivity;
 
 import com.example.chatapp.R;
 import com.google.android.material.textfield.TextInputLayout;
@@ -15,6 +18,8 @@ public class ResetPasswordActivity extends RecoveryActivity {
     private static final String ID = "auth.reset.challenge";
     private static final ResetGrant GRANT = new ResetGrant();
     private String id;
+    private RegistrationFlow flow;
+    private int failure = R.string.auth_reset_expired;
     private TextInputLayout first, second;
     private EditText password, confirmation;
     private final Runnable expiry = this::checkExpiry;
@@ -42,6 +47,21 @@ public class ResetPasswordActivity extends RecoveryActivity {
         second = findViewById(R.id.authRepeatPasswordLayout);
         password = bind(first, false);
         confirmation = bind(second, true);
+        flow = new ViewModelProvider(this).get(RegistrationFlow.class);
+        flow.result().observe(this, result -> {
+            if (result == null || isFinishing()) return;
+            flow.consume();
+            if (result.message == 0) {
+                Toast.makeText(this, R.string.auth_reset_done, Toast.LENGTH_LONG).show();
+                startActivity(new Intent(this, MainActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                finish();
+            } else {
+                failure = result.message == R.string.auth_otp_wrong || result.message == R.string.auth_otp_expired
+                        ? R.string.auth_reset_expired : result.message;
+                checkExpiry();
+            }
+        });
     }
 
     @Override void onEdit(TextInputLayout field) {
@@ -55,6 +75,13 @@ public class ResetPasswordActivity extends RecoveryActivity {
 
     private void checkExpiry() {
         submitButton.removeCallbacks(expiry);
+        if (flow.busy()) {
+            first.setEnabled(false);
+            second.setEnabled(false);
+            submitButton.setEnabled(false);
+            submitButton.setText(R.string.auth_account_wait);
+            return;
+        }
         long left = GRANT.remaining(id, SystemClock.elapsedRealtime());
         if (left > 0) {
             submitButton.postDelayed(expiry, left);
@@ -64,7 +91,8 @@ public class ResetPasswordActivity extends RecoveryActivity {
         confirmation.getText().clear();
         first.setEnabled(false);
         second.setEnabled(false);
-        show(R.string.auth_reset_expired);
+        show(failure);
+        submitButton.setEnabled(true);
         submitButton.setText(R.string.auth_reset_restart);
         submitButton.setOnClickListener(v -> finish());
     }
@@ -80,6 +108,7 @@ public class ResetPasswordActivity extends RecoveryActivity {
     }
 
     @Override void submit() {
+        if (flow.busy()) return;
         if (GRANT.remaining(id, SystemClock.elapsedRealtime()) == 0) {
             checkExpiry();
             return;
@@ -92,6 +121,10 @@ public class ResetPasswordActivity extends RecoveryActivity {
             (valid ? confirmation : password).requestFocus();
             return;
         }
-        show(R.string.auth_reset_offline);
+        String token = GRANT.take(id, SystemClock.elapsedRealtime());
+        if (token != null) flow.reset(token, password.getText().toString());
+        password.getText().clear();
+        confirmation.getText().clear();
+        checkExpiry();
     }
 }

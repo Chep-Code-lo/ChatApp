@@ -35,7 +35,8 @@ public abstract class AccountScreen extends AppCompatActivity {
         TextView initials = findViewById(R.id.authAvatarInitials);
         ImageView photo = findViewById(R.id.authAvatarImage);
         String value = name.strip();
-        initials.setText(value.isEmpty() ? "Q" : value.substring(0, value.offsetByCodePoints(0, 1)).toUpperCase());
+        initials.setText(value.isEmpty() ? "Q" : value.substring(0, value.offsetByCodePoints(0, 1))
+                .toUpperCase(java.util.Locale.getDefault()));
         photo.setVisibility(View.GONE);
         photo.setImageDrawable(null);
         int version = ++imageVersion;

@@ -10,4 +10,7 @@
     <string name="auth_login_tls">Không thể thiết lập kết nối an toàn.</string>
     <string name="auth_login_malformed">Phản hồi đăng nhập không hợp lệ.</string>
     <string name="auth_login_http">Không thể đăng nhập lúc này. Vui lòng thử lại sau.</string>
+    <string name="auth_logout_failed">Không thể đăng xuất phiên này. Hãy mở lại Hồ sơ và thử lại.</string>
+    <string name="auth_logout_offline">Đã đăng xuất trên máy. Chưa xác nhận được việc thu hồi phiên trên máy chủ.</string>
+    <string name="auth_logout_storage">Đã thoát phiên hiện tại nhưng không thể xác nhận đã xóa dữ liệu đăng nhập trên máy.</string>
 </resources>
