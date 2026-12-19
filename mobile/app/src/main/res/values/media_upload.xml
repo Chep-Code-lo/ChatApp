@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">Chọn tệp đính kèm</string>
+    <string name="media_upload_limits">Ảnh JPEG, PNG, WebP tối đa 10 MB. Video MP4 tối đa 50 MB. Tài liệu PDF, TXT, ZIP hoặc Office tối đa 25 MB.</string>
+    <string name="media_upload_confirm">Tải lên</string>
+    <string name="media_upload_discard">Bỏ chọn</string>
+    <string name="media_upload_cancel">Hủy tải lên</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">Đang tải lên… %1$d%%</string>
+    <string name="media_upload_invalid">Tệp trống, không hợp lệ hoặc chưa được hỗ trợ. Hãy chọn tệp khác.</string>
+    <string name="media_upload_too_large">Tệp vượt giới hạn dung lượng. Hãy chọn tệp nhỏ hơn.</string>
+    <string name="media_upload_failed">Chưa xác nhận được kết quả tải lên. Hãy kiểm tra kết nối trước khi thử lại.</string>
+    <string name="media_upload_denied">Bạn không có quyền tải tệp này lên.</string>
+    <string name="media_upload_busy">Có quá nhiều yêu cầu tải lên. Vui lòng đợi một lát rồi thử lại.</string>
+    <string name="media_upload_no_picker">Thiết bị không có ứng dụng phù hợp để chọn tệp.</string>
+</resources>

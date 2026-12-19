@@ -1,0 +1,4 @@
+<resources>
+    <!-- Enable after Media upload, file binding and authenticated download are deployed together. -->
+    <bool name="chat_shared_voice_enabled">false</bool>
+</resources>

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mediaUploadPreview"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingBottom="24dp">
+
+        <ImageView
+            android:id="@+id/mediaUploadImage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:adjustViewBounds="true"
+            android:contentDescription="@string/media_preview_title"
+            android:maxHeight="320dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/mediaUploadName"
+            style="@style/Text.Luma.Headline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:ellipsize="middle"
+            android:maxLines="1"
+            android:saveEnabled="false" />
+
+        <TextView
+            android:id="@+id/mediaUploadInfo"
+            style="@style/Text.Luma.Label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/luma_secondary" />
+
+        <TextView
+            android:id="@+id/mediaUploadExcerpt"
+            style="@style/Text.Luma.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:background="@color/luma_tint"
+            android:ellipsize="end"
+            android:maxLines="8"
+            android:padding="16dp"
+            android:saveEnabled="false"
+            android:visibility="gone" />
+
+        <ProgressBar
+            android:id="@+id/mediaUploadProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:max="100"
+            android:progressTint="@color/luma_accent_text"
+            android:saveEnabled="false" />
+
+        <TextView
+            android:id="@+id/mediaUploadStatus"
+            style="@style/Text.Luma.Body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/luma_secondary" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/mediaUploadConfirm"
+            style="@style/Widget.Luma.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:text="@string/media_upload_confirm" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/mediaUploadDiscard"
+            style="@style/Widget.Luma.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/media_upload_discard" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

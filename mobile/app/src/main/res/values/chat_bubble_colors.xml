@@ -1,0 +1,7 @@
+<resources>
+    <color name="chat_outgoing_background">#3D61E8</color>
+    <color name="chat_outgoing_text">#FFFFFF</color>
+    <color name="chat_outgoing_metadata">#F0F3FF</color>
+    <color name="chat_translation_action">#3159D8</color>
+    <color name="chat_conversation_background">#F1F3F8</color>
+</resources>

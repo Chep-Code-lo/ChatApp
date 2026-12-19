@@ -1,0 +1,336 @@
+package com.example.chatapp.chat;
+
+import android.content.Context;
+import android.view.Gravity;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.recyclerview.widget.SortedList;
+import androidx.recyclerview.widget.SortedListAdapterCallback;
+import com.example.chatapp.R;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.LongConsumer;
+import org.json.JSONObject;
+
+final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
+    private static final Object READ_STATUS = new Object();
+    private final long userId;
+    interface VoicePlayer {
+        void play(long messageId, String fileId);
+    }
+
+    private final VoicePlayer playVoice;
+    private final Consumer<ChatOutbox.Draft> failedAction;
+    private final Consumer<ChatReply> startReply;
+    private final LongConsumer openOriginal;
+    // Local rows follow all confirmed messages and never participate in server ID searches.
+    private final List<MessageRow> local = new ArrayList<>();
+    private long readThrough;
+    private long highlighted;
+    private final SortedList<MessageRow> rows = new SortedList<>(MessageRow.class,
+            new SortedListAdapterCallback<MessageRow>(this) {
+                @Override
+                public int compare(MessageRow left, MessageRow right) {
+                    return Long.compare(left.id, right.id);
+                }
+
+                @Override
+                public boolean areItemsTheSame(MessageRow left, MessageRow right) {
+                    return left.id == right.id;
+                }
+
+                @Override
+                public boolean areContentsTheSame(MessageRow left, MessageRow right) {
+                    return left.sameContent(right);
+                }
+            });
+
+    MessageAdapter(long userId, VoicePlayer playVoice, Consumer<ChatOutbox.Draft> failedAction) {
+        this(userId, playVoice, failedAction, null, null);
+    }
+
+    MessageAdapter(long userId, VoicePlayer playVoice, Consumer<ChatOutbox.Draft> failedAction,
+                   Consumer<ChatReply> startReply, LongConsumer openOriginal) {
+        this.userId = userId;
+        this.playVoice = playVoice;
+        this.failedAction = failedAction;
+        this.startReply = startReply;
+        this.openOriginal = openOriginal;
+        setHasStableIds(true);
+    }
+
+    void showDrafts(List<ChatOutbox.Draft> drafts) {
+        if (local.isEmpty() && drafts.isEmpty()) return;
+        Set<Long> active = new HashSet<>();
+        for (ChatOutbox.Draft draft : drafts) active.add(draft.localId);
+        for (int i = local.size() - 1; i >= 0; i--) {
+            if (!active.contains(local.get(i).id)) {
+                local.remove(i);
+                notifyItemRemoved(rows.size() + i);
+            }
+        }
+        // The outbox retains insertion order across retries.
+        for (int i = 0; i < drafts.size(); i++) {
+            ChatOutbox.Draft draft = drafts.get(i);
+            if (i < local.size() && local.get(i).draft == draft) continue;
+            MessageRow row = new MessageRow(draft, ChatActivity.time(draft.createdAt));
+            if (i == local.size()) {
+                local.add(row);
+                notifyItemInserted(rows.size() + i);
+            } else {
+                local.set(i, row);
+                notifyItemChanged(rows.size() + i);
+            }
+        }
+    }
+
+    void merge(Context context, List<JSONObject> page, long peerRead) {
+        if (!page.isEmpty()) {
+            MessageRow[] batch = new MessageRow[page.size()];
+            for (int i = 0; i < batch.length; i++) {
+                batch[i] = toRow(context, page.get(i));
+            }
+            if (batch.length == 1) {
+                rows.add(batch[0]);
+            } else {
+                rows.addAll(batch, true);
+            }
+        }
+        if (peerRead > readThrough) {
+            int start = firstAfter(readThrough);
+            int end = firstAfter(peerRead);
+            readThrough = peerRead;
+            if (end > start) {
+                notifyItemRangeChanged(start, end - start, READ_STATUS);
+            }
+        }
+    }
+
+    private MessageRow toRow(Context context, JSONObject message) {
+        JSONObject sender = message.optJSONObject("sender");
+        boolean own = ChatData.id(sender, "userId") == userId;
+        String name = sender == null || sender.isNull("displayName") ? "" : sender.optString("displayName");
+        JSONObject voice = voiceOf(message);
+        String fileId = voice == null ? null : voice.optString("fileId", null);
+        if (!VoiceSendState.validFileId(fileId)) fileId = null;
+        boolean playable = voice != null && (fileId != null || voice == message.optJSONObject("voice"));
+        return new MessageRow(ChatData.id(message, "messageId"), own, name, describe(context, message, false),
+                ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message));
+    }
+
+    private static JSONObject voiceOf(JSONObject message) {
+        if (!"VOICE".equals(message.optString("type"))) return null;
+        var files = message.optJSONArray("attachments");
+        if (files == null || files.length() == 0) return message.optJSONObject("voice");
+        JSONObject file = files.length() == 1 ? files.optJSONObject(0) : null;
+        return file != null && "VOICE".equals(file.optString("kind")) ? file : null;
+    }
+
+    static String describe(Context context, JSONObject message, boolean preview) {
+        String field = message.has("text") ? "text" : "originalText";
+        String text = message.isNull(field) ? "" : message.optString(field);
+        String type = message.optString("type");
+        int label;
+        switch (type) {
+            case "VOICE":
+                JSONObject voice = voiceOf(message);
+                return MessageDisplay.voice(context.getString(R.string.chat_voice_message),
+                        voice == null ? null : voice.opt("durationMs"));
+            case "IMAGE": label = R.string.chat_image; break;
+            case "VIDEO": label = R.string.chat_video; break;
+            case "FILE": label = R.string.chat_file; break;
+            default: return text;
+        }
+        List<String> names = new ArrayList<>();
+        var files = message.optJSONArray("attachments");
+        for (int i = 0; files != null && i < files.length(); i++) {
+            JSONObject file = files.optJSONObject(i);
+            if (file == null || !type.equals(file.optString("kind"))) continue;
+            Object name = file.opt("originalName");
+            if (name instanceof String && !((String) name).isBlank()) names.add(((String) name).strip());
+        }
+        return MessageDisplay.media(text, context.getString(label), names, preview);
+    }
+
+    private int firstAfter(long id) {
+        int low = 0;
+        int high = rows.size();
+        while (low < high) {
+            int mid = (low + high) >>> 1;
+            if (rows.get(mid).id <= id) {
+                low = mid + 1;
+            } else {
+                high = mid;
+            }
+        }
+        return low;
+    }
+
+    int positionOf(long id) {
+        int position = firstAfter(id) - 1;
+        return position >= 0 && rows.get(position).id == id ? position : RecyclerView.NO_POSITION;
+    }
+
+    void highlight(long messageId) {
+        int previous = positionOf(highlighted);
+        highlighted = messageId;
+        int selected = positionOf(messageId);
+        if (previous != RecyclerView.NO_POSITION) notifyItemChanged(previous);
+        if (selected != RecyclerView.NO_POSITION) notifyItemChanged(selected);
+    }
+
+    long messageIdAt(int position) {
+        return position < 0 || position >= rows.size() ? 0 : rows.get(position).id;
+    }
+
+    private MessageRow item(int position) {
+        return position < rows.size() ? rows.get(position) : local.get(position - rows.size());
+    }
+
+    @Override
+    public long getItemId(int position) {
+        return item(position).id;
+    }
+
+    @Override
+    public int getItemCount() {
+        return rows.size() + local.size();
+    }
+
+    @Override
+    public Holder onCreateViewHolder(ViewGroup parent, int type) {
+        Holder holder = new Holder(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.chat_item_message, parent, false));
+        View.OnLongClickListener reply = view -> {
+            int position = holder.getBindingAdapterPosition();
+            if (startReply == null || messageIdAt(position) <= 0) return false;
+            MessageRow original = rows.get(position);
+            startReply.accept(new ChatReply(original.id, original.sender, original.body));
+            return true;
+        };
+        holder.bubble.setOnLongClickListener(reply);
+        holder.text.setOnLongClickListener(reply);
+        ViewCompat.replaceAccessibilityAction(holder.bubble, AccessibilityActionCompat.ACTION_LONG_CLICK,
+                parent.getContext().getString(R.string.chat_message_reply), (view, args) -> reply.onLongClick(view));
+        holder.quote.setOnClickListener(view -> {
+            int position = holder.getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION || openOriginal == null) return;
+            ChatReply selected = item(position).reply;
+            if (selected != null) openOriginal.accept(selected.messageId);
+        });
+        ViewCompat.replaceAccessibilityAction(holder.quote, AccessibilityActionCompat.ACTION_CLICK,
+                parent.getContext().getString(R.string.chat_reply_original), (view, args) -> view.performClick());
+        return holder;
+    }
+
+    @Override
+    public void onBindViewHolder(Holder holder, int position, List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.get(0) == READ_STATUS) {
+            bindStatus(holder, item(position));
+        } else {
+            onBindViewHolder(holder, position);
+        }
+    }
+
+    @Override
+    public void onBindViewHolder(Holder holder, int position) {
+        MessageRow row = item(position);
+        int gravity = row.own ? Gravity.END : Gravity.START;
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) holder.cluster.getLayoutParams();
+        if (params.gravity != gravity) {
+            params.gravity = gravity;
+            holder.cluster.setLayoutParams(params);
+        }
+        holder.cluster.setGravity(gravity);
+        holder.bubble.setBackgroundResource(row.own ? R.drawable.chat_bubble_outgoing : R.drawable.chat_bubble_incoming);
+        Context context = holder.itemView.getContext();
+        holder.itemView.setBackgroundColor(row.id == highlighted
+                ? context.getColor(R.color.luma_tint) : android.graphics.Color.TRANSPARENT);
+        holder.sender.setVisibility(row.own ? View.GONE : View.VISIBLE);
+        holder.sender.setText(row.sender);
+        holder.text.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
+        holder.text.setText(row.body);
+        holder.time.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_metadata : R.color.luma_secondary));
+        holder.time.setText(row.time);
+        bindStatus(holder, row);
+        bindQuote(holder, row.reply);
+        boolean canReply = row.id > 0 && startReply != null;
+        holder.bubble.setLongClickable(canReply);
+        holder.text.setOnClickListener(row.canPlay() ? view -> playVoice.play(row.id, row.fileId) : null);
+        holder.text.setClickable(row.canPlay());
+        holder.text.setLongClickable(canReply && row.canPlay());
+    }
+
+    private void bindQuote(Holder holder, ChatReply reply) {
+        holder.quote.setVisibility(reply == null ? View.GONE : View.VISIBLE);
+        if (reply == null) {
+            holder.quoteSender.setText(null);
+            holder.quotePreview.setText(null);
+            return;
+        }
+        Context context = holder.itemView.getContext();
+        String sender = reply.senderName;
+        String preview = reply.preview;
+        if (sender.isBlank() || preview.isBlank()) {
+            // Media without text has a null preview. Resolve its label from this room's
+            // timeline when available, without one GET per quoted message.
+            int index = positionOf(reply.messageId);
+            if (index != RecyclerView.NO_POSITION) {
+                MessageRow original = rows.get(index);
+                if (sender.isBlank()) sender = original.sender;
+                if (preview.isBlank()) preview = original.body;
+            }
+        }
+        holder.quoteSender.setText(sender.isBlank() ? context.getString(R.string.chat_reply_unknown) : sender);
+        holder.quotePreview.setText(preview.isBlank() ? context.getString(R.string.chat_file) : preview);
+    }
+
+    private void bindStatus(Holder holder, MessageRow row) {
+        holder.status.setVisibility(row.own ? View.VISIBLE : View.GONE);
+        boolean failed = row.delivery == MessageRow.Delivery.FAILED;
+        holder.bubble.setOnClickListener(failed ? view -> {
+            int position = holder.getBindingAdapterPosition();
+            if (position != RecyclerView.NO_POSITION && item(position).draft == row.draft) {
+                failedAction.accept(row.draft);
+            }
+        } : null);
+        holder.bubble.setClickable(failed);
+        if (failed) {
+            holder.status.setText(row.draft.failure == ChatOutbox.Failure.RETRYABLE
+                    ? R.string.chat_failed_retry : R.string.chat_failed_details);
+        } else if (row.delivery == MessageRow.Delivery.PENDING) {
+            holder.status.setText(R.string.chat_message_sending);
+        } else {
+            holder.status.setText(row.isRead(readThrough) ? R.string.chat_message_read : R.string.chat_message_sent);
+        }
+    }
+
+    static final class Holder extends RecyclerView.ViewHolder {
+        final LinearLayout cluster;
+        final View bubble, quote;
+        final TextView text, time, sender, status, quoteSender, quotePreview;
+
+        Holder(View view) {
+            super(view);
+            cluster = view.findViewById(R.id.chatMessageCluster);
+            bubble = view.findViewById(R.id.chatMessageBubble);
+            quote = view.findViewById(R.id.chatMessageQuote);
+            quoteSender = view.findViewById(R.id.chatQuoteSender);
+            quotePreview = view.findViewById(R.id.chatQuotePreview);
+            text = view.findViewById(R.id.chatMessageText);
+            time = view.findViewById(R.id.chatMessageTime);
+            sender = view.findViewById(R.id.chatMessageSender);
+            status = view.findViewById(R.id.chatMessageStatus);
+        }
+    }
+}

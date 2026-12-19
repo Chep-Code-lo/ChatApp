@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1009110052935",
+    "project_id": "chatapp-hackerlo",
+    "storage_bucket": "chatapp-hackerlo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1009110052935:android:a6338d38c7f21b42588162",
+        "android_client_info": {
+          "package_name": "com.example.chatapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBWloOs-_ARb6I6n9sKgEH5kCUHUKws73w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

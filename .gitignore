@@ -17,3 +17,5 @@ local.properties
 **/target/
 .history/
 **/.history/
+/backend/uploads/
+/backend/.secrets/

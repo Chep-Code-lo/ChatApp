@@ -1,25 +1,22 @@
 package com.example.chatapp.group;
 
+import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
-import android.widget.EditText;
-import android.widget.Toast;
+import com.example.chatapp.chat.ChatConversationActivity;
 
-import androidx.appcompat.app.AppCompatActivity;
+public final class GroupConversationActivity extends ChatConversationActivity {
+    static Intent intent(Context context, long id) {
+        return new Intent(context, GroupConversationActivity.class)
+                .putExtra(GroupActivity.CHAT_ID, Long.toString(id));
+    }
 
-import com.example.chatapp.R;
-
-public class GroupConversationActivity extends AppCompatActivity {
-
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setTitle(R.string.group_conversation_title);
-        setContentView(R.layout.group_activity_conversation);
-
-        EditText messageInput = findViewById(R.id.groupMessageInput);
-        findViewById(R.id.groupSendButton).setOnClickListener(view -> {
-            messageInput.setText("");
-            Toast.makeText(this, R.string.group_mock_send_message, Toast.LENGTH_SHORT).show();
-        });
+    @Override protected void showInitialScreen(Bundle state) {
+        long id = GroupActivity.groupId(getIntent());
+        if (id <= 0) {
+            finish();
+            return;
+        }
+        showConversation(id, 0, true);
     }
 }
