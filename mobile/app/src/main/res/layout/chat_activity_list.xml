@@ -42,4 +42,5 @@
             android:textColor="@color/luma_text"
             android:visibility="gone" />
     </FrameLayout>
+    <include layout="@layout/common_bottom_navigation" />
 </LinearLayout>

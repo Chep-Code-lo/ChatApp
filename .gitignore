@@ -18,3 +18,4 @@ local.properties
 .history/
 **/.history/
 /backend/uploads/
+/backend/.secrets/

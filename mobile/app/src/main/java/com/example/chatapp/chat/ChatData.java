@@ -4,11 +4,15 @@ import android.net.Uri;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.function.LongConsumer;
 import java.util.function.Supplier;
 import okhttp3.Call;
+import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.MultipartBody;
@@ -32,7 +36,6 @@ final class ChatData {
     private static final int DEFAULT_PAGE_SIZE = 20;
     private static final int DEFAULT_MESSAGE_PAGE_SIZE = 30;
     private static final int MAX_PAGE_SIZE = 50;
-    private static final int MAX_TEXT_LENGTH = 4000;
 
     private static final MediaType JSON = MediaType.get("application/json");
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
@@ -43,14 +46,26 @@ final class ChatData {
 
     private final URI endpoint;
     private final Supplier<String> token;
+    private final Call.Factory jsonCalls;
+    private final WebSocket.Factory sockets;
 
     ChatData(URI endpoint, Supplier<String> token) {
+        this(endpoint, token, HTTP);
+    }
+
+    ChatData(URI endpoint, Supplier<String> token, Call.Factory jsonCalls) {
+        this(endpoint, token, jsonCalls, HTTP);
+    }
+
+    ChatData(URI endpoint, Supplier<String> token, Call.Factory jsonCalls, WebSocket.Factory sockets) {
         if (!"https".equalsIgnoreCase(endpoint.getScheme()) || endpoint.getHost() == null
                 || endpoint.getUserInfo() != null || endpoint.getQuery() != null || endpoint.getFragment() != null) {
-            throw new IllegalArgumentException("Direct chat requires an HTTPS backend URL");
+            throw new IllegalArgumentException("Chat requires an HTTPS backend URL");
         }
         this.endpoint = endpoint;
         this.token = token;
+        this.jsonCalls = jsonCalls;
+        this.sockets = sockets;
     }
 
     JSONObject get(String path) throws IOException, JSONException {
@@ -67,6 +82,36 @@ final class ChatData {
                 .build();
 
         return execute(request);
+    }
+
+    JSONObject getShared(String path) throws IOException, JSONException {
+        return execute(apiRequest(path).get().build());
+    }
+
+    JSONObject postShared(String path, JSONObject body) throws IOException, JSONException {
+        return execute(apiRequest(path).post(jsonBody(body)).build());
+    }
+
+    JSONObject patchShared(String path, JSONObject body) throws IOException, JSONException {
+        return execute(apiRequest(path).patch(jsonBody(body)).build());
+    }
+
+    byte[] imageThumbnail(long fileId) throws IOException {
+        if (fileId <= 0) throw new IllegalArgumentException("Invalid file ID");
+        Request request = apiRequest("/files/" + fileId + "/thumbnail")
+                .header("Accept", "image/jpeg").build();
+        try (Response response = HTTP.newCall(request).execute()) {
+            var body = response.body();
+            if (response.code() != 200 || body == null || body.contentType() == null
+                    || !"image".equals(body.contentType().type()) || !"jpeg".equals(body.contentType().subtype())) {
+                throw new IOException("Invalid thumbnail");
+            }
+            int max = 1024 * 1024; // Same thumbnail budget as MediaTransfer.
+            if (body.contentLength() > max || body.source().request(max + 1L)) {
+                throw new IOException("Oversized thumbnail");
+            }
+            return body.bytes();
+        }
     }
 
     JSONObject put(String path, JSONObject data) throws IOException, JSONException {
@@ -99,13 +144,12 @@ final class ChatData {
     }
 
     JSONObject getConversations(String keyword, String cursor) throws IOException, JSONException {
-        String normalizedKeyword = normalizeKeyword(keyword, false);
-        String path = CONVERSATIONS + "?limit=" + DEFAULT_PAGE_SIZE
-                + parameter("cursor", cursor);
-        if (!normalizedKeyword.isEmpty()) {
-            path += parameter("keyword", normalizedKeyword);
-        }
-        return execute(apiRequest(path).get().build());
+        return getConversations(keyword, cursor, null);
+    }
+
+    JSONObject getConversations(String keyword, String cursor, Consumer<Call> register)
+            throws IOException, JSONException {
+        return searchPage(CONVERSATIONS, normalizeKeyword(keyword, false), cursor, register);
     }
 
     JSONObject openDirectConversation(long userId) throws IOException, JSONException {
@@ -117,8 +161,46 @@ final class ChatData {
         return execute(apiRequest(CONVERSATIONS + "/direct").post(jsonBody(body)).build());
     }
 
+    static long directConversationId(JSONObject detail, long user, long peer) throws JSONException {
+        if (detail == null || !"DIRECT".equals(detail.optString("type"))
+                || user <= 0 || peer <= 0 || user == peer) {
+            throw new JSONException("Invalid direct conversation");
+        }
+        JSONArray members = detail.getJSONArray("members");
+        if (members.length() != 2) throw new JSONException("Expected two members");
+        String first = members.getJSONObject(0).getString("userId");
+        String second = members.getJSONObject(1).getString("userId");
+        String me = Long.toString(user);
+        String other = Long.toString(peer);
+        boolean matches = (me.equals(first) && other.equals(second))
+                || (me.equals(second) && other.equals(first));
+        if (!matches) {
+            throw new JSONException("Unexpected direct conversation members");
+        }
+        // The API returns decimal strings. Avoid rounding large IDs through a double.
+        long id;
+        try {
+            id = Long.parseLong(detail.getString("conversationId"));
+        } catch (NumberFormatException invalid) {
+            throw new JSONException("Invalid conversation ID");
+        }
+        if (id <= 0) throw new JSONException("Invalid conversation ID");
+        return id;
+    }
+
     JSONObject getConversation(long conversationId) throws IOException, JSONException {
         return execute(apiRequest(conversationPath(conversationId)).get().build());
+    }
+
+    // Android JSONObject.optLong can round decimal strings above 2^53.
+    static long id(JSONObject object, String field) {
+        if (object == null || object.isNull(field)) return 0;
+        try {
+            long value = Long.parseLong(object.optString(field));
+            return Math.max(0, value);
+        } catch (NumberFormatException invalid) {
+            return 0;
+        }
     }
 
     void markRead(long conversationId, long lastReadMessageId) throws IOException, JSONException {
@@ -127,7 +209,9 @@ final class ChatData {
         }
 
         JSONObject body = new JSONObject().put("lastReadMessageId", lastReadMessageId);
-        put(conversationPath(conversationId) + "/read", body);
+        if (put(conversationPath(conversationId) + "/read", body) != null) {
+            throw new IOException("Expected HTTP 204 for read receipt");
+        }
     }
 
     private static String conversationPath(long conversationId) {
@@ -151,7 +235,7 @@ final class ChatData {
                 || !UUID.fromString(clientMessageId).toString().equalsIgnoreCase(clientMessageId)) {
             throw new IllegalArgumentException("Invalid client message ID");
         }
-        if (text == null || text.isBlank() || text.length() > MAX_TEXT_LENGTH) {
+        if (!ChatOutbox.validText(text)) {
             throw new IllegalArgumentException("Invalid message text");
         }
         if (replyToMessageId != null && replyToMessageId <= 0) {
@@ -166,15 +250,39 @@ final class ChatData {
         if (replyToMessageId != null) {
             body.put("replyToMessageId", replyToMessageId.longValue());
         }
-        return execute(apiRequest(path).post(jsonBody(body)).build());
+        Request request = apiRequest(path).post(jsonBody(body)).build();
+        try (Response response = jsonCalls.newCall(request).execute()) {
+            if (!response.isSuccessful()) throw parseApiError(response);
+            if (response.code() != 201 && response.code() != 200) {
+                throw new IOException("Unexpected message status " + response.code());
+            }
+            var receipt = response.body();
+            if (receipt == null) throw new IOException("Missing message receipt");
+            return new JSONObject(receipt.string());
+        }
     }
 
     JSONObject searchMessages(long conversationId, String keyword, String cursor)
             throws IOException, JSONException {
-        String path = conversationPath(conversationId) + MESSAGES + "/search?limit=" + DEFAULT_PAGE_SIZE
-                + parameter("keyword", normalizeKeyword(keyword, true))
-                + parameter("cursor", cursor);
-        return execute(apiRequest(path).get().build());
+        return searchMessages(conversationId, keyword, cursor, null);
+    }
+
+    JSONObject searchMessages(long conversationId, String keyword, String cursor, Consumer<Call> register)
+            throws IOException, JSONException {
+        return searchPage(conversationPath(conversationId) + MESSAGES + "/search",
+                normalizeKeyword(keyword, true), cursor, register);
+    }
+
+    private JSONObject searchPage(String path, String keyword, String cursor, Consumer<Call> register)
+            throws IOException, JSONException {
+        if (cursor != null && cursor.isBlank()) throw new IllegalArgumentException("Empty search cursor");
+        Request request = apiRequest(path).get().build();
+        // Pass raw values to OkHttp. A literal plus or percent belongs to the opaque cursor.
+        HttpUrl.Builder url = request.url().newBuilder()
+                .addQueryParameter("limit", Integer.toString(DEFAULT_PAGE_SIZE));
+        if (!keyword.isEmpty()) url.addQueryParameter("keyword", keyword);
+        if (cursor != null) url.addQueryParameter("cursor", cursor);
+        return execute(request.newBuilder().url(url.build()).build(), register);
     }
 
     JSONObject getMessage(long messageId) throws IOException, JSONException {
@@ -188,8 +296,14 @@ final class ChatData {
         return MESSAGES + "/" + messageId;
     }
 
-    WebSocket events(WebSocketListener listener) throws IOException {
-        return HTTP.newWebSocket(request("/events").build(), listener);
+    String accessToken() {
+        return token.get();
+    }
+
+    WebSocket events(String accessToken, WebSocketListener listener) throws IOException {
+        // OkHttp upgrades the HTTPS request to WSS at the origin, outside both REST roots.
+        Request request = authenticatedRequest("", "/ws", accessToken).build();
+        return sockets.newWebSocket(request, listener);
     }
 
     private RequestBody voiceBody(File file, LongConsumer bytes) {
@@ -274,11 +388,14 @@ final class ChatData {
 
     private Request.Builder authenticatedRequest(String root, String path)
             throws IOException {
+        return authenticatedRequest(root, path, token.get());
+    }
+
+    private Request.Builder authenticatedRequest(String root, String path, String bearer)
+            throws IOException {
         if (path == null || !path.startsWith("/") || path.startsWith("//")) {
             throw new IllegalArgumentException("Invalid API path");
         }
-
-        String bearer = token.get();
 
         if (bearer == null || bearer.isBlank()) {
             throw new IOException("Missing session");
@@ -293,7 +410,13 @@ final class ChatData {
     }
 
     private JSONObject execute(Request request) throws IOException, JSONException {
-        try (Response response = HTTP.newCall(request).execute()) {
+        return execute(request, null);
+    }
+
+    private JSONObject execute(Request request, Consumer<Call> register) throws IOException, JSONException {
+        Call call = jsonCalls.newCall(request);
+        if (register != null) register.accept(call);
+        try (Response response = call.execute()) {
             if (!response.isSuccessful()) {
                 throw parseApiError(response);
             }
@@ -373,9 +496,12 @@ final class ChatData {
 
         int pageSize = Math.min(limit, MAX_PAGE_SIZE);
 
-        return "?limit=" + pageSize
-                + parameter("before", before)
-                + parameter("after", after);
+        String query = "?limit=" + pageSize;
+        String cursor = before != null ? before : after;
+        if (cursor == null) return query;
+        if (cursor.isBlank()) throw new IllegalArgumentException("Empty history cursor");
+        return query + (before != null ? "&before=" : "&after=")
+                + URLEncoder.encode(cursor, StandardCharsets.UTF_8);
     }
 
     static JSONObject object(Object... fields) throws Exception {

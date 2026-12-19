@@ -1,5 +1,7 @@
 package com.example.chatapp.chat;
 
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
+
 import com.example.chatapp.chat.dto.ChatMessageDto.Result;
 import com.example.chatapp.chat.dto.ChatMessageDto.Send;
 import com.example.chatapp.chat.dto.ChatMessageDto.Type;
@@ -48,8 +50,13 @@ import static org.junit.jupiter.api.Assertions.*;
 class MessageSendMySqlTest {
     @TestConfiguration(proxyBeanMethods = false)
     @EnableTransactionManagement
+<<<<<<< HEAD
     @EnableJpaRepositories(basePackageClasses = {MediaFileRepository.class, DirectConversationRepository.class})
     @Import({MessageSendService.class, MessageSendRepository.class, MediaAttachmentService.class})
+=======
+    @EnableJpaRepositories(basePackageClasses = MediaFileRepository.class)
+    @Import({MessageSendService.class, MessageSendRepository.class, MediaAttachmentService.class, MessageRateLimit.class})
+>>>>>>> main
     static class Config {
         @Bean
         DataSource dataSource() {
@@ -61,7 +68,11 @@ class MessageSendMySqlTest {
         LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource dataSource) {
             var factory = new LocalContainerEntityManagerFactoryBean();
             factory.setDataSource(dataSource);
+<<<<<<< HEAD
             factory.setPackagesToScan(MediaFile.class.getPackageName(), DirectConversation.class.getPackageName());
+=======
+            factory.setPackagesToScan(MediaFile.class.getPackageName());
+>>>>>>> main
             factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
             return factory;
         }

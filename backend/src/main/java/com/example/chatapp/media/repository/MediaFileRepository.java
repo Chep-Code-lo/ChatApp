@@ -7,9 +7,59 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.chatapp.media.entity.MediaFile;
 public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
+    @Query(value = """
+            SELECT f.* FROM files f WHERE f.id = :id AND (
+                (f.status = 'PENDING' AND f.owner_id = :user)
+                OR (f.status = 'ATTACHED' AND (
+                    EXISTS (SELECT 1 FROM users u WHERE u.avatar_file_id = f.id)
+                    OR EXISTS (SELECT 1 FROM conversations c JOIN conversation_members cm
+                        ON cm.conversation_id = c.id WHERE c.avatar_file_id = f.id
+                        AND cm.user_id = :user AND cm.left_at IS NULL)
+                    OR EXISTS (SELECT 1 FROM message_attachments a JOIN conversation_members cm
+                        ON cm.conversation_id = a.conversation_id WHERE a.file_id = f.id
+                        AND cm.user_id = :user AND cm.left_at IS NULL))))
+            """, nativeQuery = true)
+    Optional<MediaFile> readable(long id, long user);
+
+    @Query(value = "SELECT * FROM files WHERE id = :id AND owner_id = :user FOR UPDATE", nativeQuery = true)
+    Optional<MediaFile> lockForDeletion(long id, long user);
+
+    @Query(value = """
+            SELECT * FROM files WHERE status = 'PENDING'
+                AND created_at < UTC_TIMESTAMP(3) - INTERVAL 24 HOUR
+            ORDER BY created_at, id LIMIT 100 FOR UPDATE SKIP LOCKED
+            """, nativeQuery = true)
+    List<MediaFile> expired();
+
+    @Modifying
+    @Transactional
+    @Query(value = """
+            UPDATE files SET thumbnail_key = :key WHERE id = :id AND storage_key = :original
+                AND thumbnail_key IS NULL
+            """, nativeQuery = true)
+    int setThumbnail(long id, String original, String key);
+
+    interface ThumbnailCandidate {
+        Long getId();
+        String getStorageKey();
+        String getMimeType();
+    }
+
+    // Keep the scan bounded even if virtually every file already has a thumbnail.
+    @Query(value = """
+            SELECT id, mime_type AS mimeType,
+                CASE WHEN kind IN ('IMAGE','VIDEO') AND thumbnail_key IS NULL
+                    AND created_at < UTC_TIMESTAMP(3) - INTERVAL 2 MINUTE
+                    AND (status='ATTACHED' OR created_at >= UTC_TIMESTAMP(3) - INTERVAL 24 HOUR)
+                    THEN storage_key END AS storageKey
+            FROM files WHERE id > :afterId ORDER BY id LIMIT 512
+            """, nativeQuery = true)
+    List<ThumbnailCandidate> thumbnailBatch(long afterId);
+
     Optional<MediaFile> findByIdAndOwnerId(Long id, Long ownerId);
     interface AttachmentRow {
         Long getId();

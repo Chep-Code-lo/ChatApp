@@ -1,32 +1,49 @@
 package com.example.chatapp.chat;
 
+import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
 import com.example.chatapp.chat.ChatDirectoryQuery.Source;
-import java.util.EnumMap;
-import java.util.LinkedHashMap;
+import com.example.chatapp.group.GroupConversationActivity;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.CancellationException;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 abstract class ChatDirectoryActivity extends ChatActivity {
-    private final LinkedHashMap<String, ConversationRow> rows = new LinkedHashMap<>();
+    private static final int MAX_REFRESH_PAGES = 3;
+    private final LinkedHashSet<String> refreshPages = new LinkedHashSet<>();
+    private final Runnable reconcileDirectory = this::refreshDirectory;
+    private boolean returning;
+    private boolean refreshTop;
+    private static final long DEBOUNCE_MS = 300;
+    private boolean failed, retryFirst;
+    private boolean searchScreen;
+    private Source source;
     private ChatDirectoryQuery query = new ChatDirectoryQuery("");
     private boolean pending;
     private final Runnable submitSearch = () -> {
         pending = false;
         loadRows(true);
     };
-    private boolean fetching;
+    private int loading;
+    private boolean morePending;
+    private long openedId;
     private RecyclerView list;
     private TextView count;
     private View empty;
     private int countLabel;
     private ConversationAdapter conversationAdapter;
+    private volatile Object opening;
 
-    final void showDirectory(int layout, int title, int countLabel) {
+    final void showDirectory(int layout, int title, int countLabel, Source source) {
+        this.source = source;
         this.countLabel = countLabel;
         setContentView(layout);
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
@@ -39,41 +56,71 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         list.setAdapter(conversationAdapter);
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(RecyclerView view, int dx, int dy) {
+                if (dy < 0 && !view.canScrollVertically(-1) && refreshTop) {
+                    scheduleRefresh(0);
+                }
                 if (dy > 0 && !view.canScrollVertically(1)) {
-                    loadRows(false);
+                    if (loading != 0) morePending = true;
+                    else loadRows(false);
                 }
             }
         });
-        loadRows(true);
+        searchScreen = findViewById(R.id.chatSearchInput) != null;
+        if (searchScreen) {
+            count.setText(R.string.chat_search_length);
+            empty.setVisibility(View.GONE);
+        } else {
+            loadRows(true);
+        }
     }
 
-
     final void searchFor(String value, boolean immediate) {
-        if (query.keyword.equals(value.strip()) && (!immediate || fetching)) {
+        if (query.keyword.equals(value.strip())) {
+            if (immediate && pending) {
+                main.removeCallbacks(submitSearch);
+                submitSearch.run();
+            } else if (immediate && failed) {
+                loadRows(retryFirst);
+            }
             return;
         }
         generation++;
+        cancelRefresh();
+        refreshTop = false;
+        opening = null;
         query.cancel();
         query = new ChatDirectoryQuery(value);
-        fetching = false;
+        loading = 0;
+        morePending = false;
+        failed = false;
+        count.setOnClickListener(null);
         main.removeCallbacks(submitSearch);
         pending = false;
-        rows.clear();
         conversationAdapter.submitList(null);
         empty.setVisibility(View.GONE);
         try {
-            ChatData.normalizeKeyword(query.keyword, false);
+            ChatData.normalizeKeyword(query.keyword, true);
         } catch (IllegalArgumentException invalid) {
+            query.cancel();
             count.setText(R.string.chat_search_length);
             return;
         }
-        count.setText(R.string.chat_loading);
-        if (immediate || query.keyword.isEmpty()) {
+        count.setText(R.string.chat_searching);
+        if (immediate) {
             loadRows(true);
         } else {
             pending = true;
-            main.postDelayed(submitSearch, 300);
+            main.postDelayed(submitSearch, DEBOUNCE_MS);
         }
+    }
+
+    @Override
+    protected void onStop() {
+        opening = null;
+        returning = true;
+        main.removeCallbacks(submitSearch);
+        cancelRefresh();
+        super.onStop();
     }
 
     @Override
@@ -83,118 +130,246 @@ abstract class ChatDirectoryActivity extends ChatActivity {
     }
 
     @Override
-    protected final void refresh() {
-        if (!fetching && query.keyword.isEmpty() && !list.canScrollVertically(-1)) {
-            loadRows(true);
+    protected void onStart() {
+        super.onStart();
+        if (foreground && returning) {
+            returning = false;
+            if (pending) {
+                main.postDelayed(submitSearch, DEBOUNCE_MS);
+                return;
+            }
+            if (openedId != 0 && query.containsConversation(openedId)
+                    && (!query.keyword.isEmpty() || list.canScrollVertically(-1))) {
+                verifyOpenedConversation(openedId);
+            }
+            scheduleRefresh(openedId);
+            openedId = 0;
         }
+    }
+
+    // A moved or removed row may be missing from both the first and the visible page.
+    // Only a membership check can distinguish the two when keeping the current window.
+    private void verifyOpenedConversation(long id) {
+        ChatDirectoryQuery owner = query;
+        runWhile(() -> foreground && query == owner, () -> {
+            try {
+                ConversationRow row = ChatDirectoryPage.conversation(
+                        session.data.getConversation(id), this::messagePreview);
+                if (row.id != id) throw new JSONException("Mismatched conversation");
+                return row;
+            } catch (ChatData.ApiError failure) {
+                if (failure.status == 403 || failure.status == 404) return null;
+                throw failure;
+            }
+        }, row -> {
+            if (row == null) owner.updateConversation(id, null);
+            else owner.applySummary(row);
+            renderRows();
+        }, this::loadError);
     }
 
     @Override
-    protected final void onConversationChanged(long conversationId) {
-        refresh();
+    protected final void refresh() {
+        scheduleRefresh(0);
+    }
+
+    @Override
+    protected final void onConversationChanged(long id) {
+        scheduleRefresh(id);
+    }
+
+    @Override
+    void onChatEvent(String type, JSONObject data) {
+        if (!foreground || source != Source.CONVERSATIONS || data == null || type == null) return;
+        long id = ChatData.id(data, "conversationId");
+        if (id == 0) return;
+        switch (type) {
+            case "conversation.read":
+                if (ChatData.id(data, "userId") != accountId()) return;
+                break;
+            case "message.reaction.updated":
+                if (!query.containsConversation(id)) return;
+                break;
+            case "conversation.updated":
+                if (query.containsConversation(id)) {
+                    try {
+                        if (query.applySummary(ChatDirectoryPage.conversation(data, this::messagePreview))) {
+                            renderRows();
+                        }
+                    } catch (JSONException invalid) {
+                        // Resolve an incomplete summary through the same bounded REST refresh.
+                    }
+                }
+                break;
+            case "message.created":
+                break;
+            default:
+                return;
+        }
+        // A send can produce both message.created and conversation.updated. Always
+        // replace counts with this account's snapshot instead of incrementing twice.
+        scheduleRefresh(id);
+    }
+
+    private void cancelRefresh() {
+        main.removeCallbacks(reconcileDirectory);
+        refreshPages.clear();
+    }
+
+    private void scheduleRefresh(long id) {
+        if (!foreground || source != Source.CONVERSATIONS || pending || query.cancelled()
+                || (searchScreen && query.keyword.isEmpty())) return;
+        if (refreshPages.isEmpty() && loading == 0) main.postDelayed(reconcileDirectory, 150);
+        refreshPages.add(null); // first page, including new conversations
+        if (id > 0 && refreshPages.size() < MAX_REFRESH_PAGES) refreshPages.add(query.pageStart(id));
+    }
+
+    private void refreshDirectory() {
+        if (!foreground || loading != 0 || refreshPages.isEmpty()) return;
+        count.setOnClickListener(null);
+        // Recheck visible pages without scanning every previously loaded conversation.
+        List<ConversationRow> rows = conversationAdapter.getCurrentList();
+        for (int i = 0; i < list.getChildCount() && refreshPages.size() < MAX_REFRESH_PAGES; i++) {
+            int position = list.getChildAdapterPosition(list.getChildAt(i));
+            if (position < 0 || position >= rows.size()) continue;
+            ConversationRow row = rows.get(position);
+            if (row.source == Source.CONVERSATIONS) refreshPages.add(query.pageStart(row.id));
+        }
+        ChatDirectoryQuery owner = query;
+        for (String start : refreshPages) {
+            loading++;
+            run(() -> readPage(owner, start), page -> {
+                if (foreground) {
+                    if (start == null && !list.canScrollVertically(-1)) {
+                        owner.apply(Source.CONVERSATIONS, true, page.rows, page.next);
+                        refreshTop = false;
+                        failed = false;
+                    } else if (start == null && page.next == null) {
+                        owner.refreshComplete(page.rows);
+                        refreshTop = true;
+                        failed = false;
+                    } else {
+                        owner.refreshWindow(page.rows);
+                        if (start == null) refreshTop = true;
+                    }
+                }
+                finishPage();
+            }, () -> {
+                if (foreground) loadError();
+                finishPage();
+            });
+        }
+        refreshPages.clear();
     }
 
     private void loadRows(boolean reset) {
-        if (pending || fetching || (!reset && !query.hasMore())) {
-            return;
-        }
-        fetching = true;
-        if (reset && rows.isEmpty()) {
-            count.setText(R.string.chat_loading);
-        }
+        if (pending || loading != 0 || !query.shouldFetch(source, reset)) return;
         ChatDirectoryQuery request = query;
-        run(() -> {
-            String q = ChatData.parameter("q", request.keyword);
-            EnumMap<Source, JSONObject> pages = new EnumMap<>(Source.class);
-            if (request.shouldFetch(Source.CONVERSATIONS, reset)) {
-                pages.put(Source.CONVERSATIONS, session.data.get("/conversations" + PAGE + q
-                        + ChatData.parameter("before", request.cursor(Source.CONVERSATIONS, reset))));
-            }
-            if (request.shouldFetch(Source.USERS, reset)) {
-                pages.put(Source.USERS, session.data.get("/users" + PAGE + q
-                        + ChatData.parameter("after", request.cursor(Source.USERS, reset))));
-            }
-            if (request.shouldFetch(Source.MESSAGES, reset)) {
-                pages.put(Source.MESSAGES, session.data.get("/messages/search" + PAGE + q
-                        + ChatData.parameter("before", request.cursor(Source.MESSAGES, reset))));
-            }
-            return pages;
-        }, pages -> {
-            fetching = false;
-            if (reset && !rows.isEmpty() && list.canScrollVertically(-1)) {
-                if (!list.canScrollVertically(1)) {
-                    loadRows(false);
-                }
+        String cursor = request.cursor(source, reset);
+        loading++;
+        failed = false;
+        count.setOnClickListener(null);
+        if (conversationAdapter.getItemCount() == 0) {
+            count.setText(searchScreen ? R.string.chat_searching : R.string.chat_loading);
+        } else if (searchScreen) {
+            count.setText(R.string.chat_loading_more);
+        }
+        runWithError(() -> readPage(request, cursor), page -> {
+            request.apply(source, reset, page.rows, page.next);
+            finishPage();
+        }, error -> {
+            if (source == Source.MESSAGES && (httpStatus(error) == 403 || httpStatus(error) == 404)) {
+                Toast.makeText(this, R.string.chat_missing, Toast.LENGTH_SHORT).show();
+                finish();
                 return;
             }
-            if (reset) {
-                rows.clear();
-            }
-            pages.forEach((source, page) -> {
-                request.advance(source, ChatData.cursor(page), reset);
-                for (JSONObject item : items(page)) {
-                    addRow(source, item);
-                }
-            });
-            conversationAdapter.submitList(List.copyOf(rows.values()));
-            count.setText(getString(countLabel, rows.size()));
-            empty.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-        }, () -> {
-            fetching = false;
-            count.setText(R.string.chat_search_failed);
+            failed = true;
+            retryFirst = reset;
+            morePending = false;
+            finishPage();
         });
     }
 
-    private void addRow(Source source, JSONObject item) {
-        long id = item.optLong(source == Source.USERS ? "userId" : "conversationId");
-        long anchor = source == Source.MESSAGES ? item.optLong("messageId") : 0;
-        if (id <= 0 || (source == Source.MESSAGES && anchor <= 0)) {
+    private ChatDirectoryPage readPage(ChatDirectoryQuery request, String cursor) throws Exception {
+        if (request.cancelled()) throw new CancellationException();
+        try {
+            return fetchPage(request, cursor);
+        } finally {
+            request.register(null);
+        }
+    }
+
+    ChatDirectoryPage fetchPage(ChatDirectoryQuery request, String cursor) throws Exception {
+        JSONObject page = session.data.getConversations(request.keyword, cursor, request::register);
+        return new ChatDirectoryPage(Source.CONVERSATIONS, page, this::messagePreview);
+    }
+
+    private void finishPage() {
+        loading--;
+        renderRows();
+        if (loading != 0) return;
+        if (!refreshPages.isEmpty()) main.postDelayed(reconcileDirectory, 150);
+    }
+
+    private void renderRows() {
+        ChatDirectoryQuery owner = query;
+        List<ConversationRow> rows = query.snapshot();
+        conversationAdapter.submitList(rows, () -> {
+            if (loading != 0 || !morePending || query != owner) return;
+            morePending = false;
+            OneShotPreDrawListener.add(list, () -> {
+                if (foreground && query == owner && !failed && owner.hasMore()
+                        && !list.canScrollVertically(1)) loadRows(false);
+            });
+        });
+        count.setOnClickListener(null);
+        if (failed) {
+            count.setText(query.keyword.isEmpty() ? R.string.chat_load_failed : R.string.chat_search_failed);
+            if (loading == 0) count.setOnClickListener(view -> loadRows(retryFirst));
+        } else if (searchScreen && loading == 0 && query.hasMore()) {
+            count.setText(getString(R.string.chat_search_more, rows.size()));
+            count.setOnClickListener(view -> loadRows(false));
+        } else {
+            count.setText(getString(countLabel, rows.size()));
+        }
+        count.setClickable(count.hasOnClickListeners());
+        empty.setVisibility(rows.isEmpty() && loading == 0 && !failed ? View.VISIBLE : View.GONE);
+    }
+
+    void openRow(ConversationRow row) {
+        if (!foreground || opening != null || row.source != source) return;
+        long user = accountId();
+        if (row.id <= 0 || (row.source == Source.USERS && row.id == user)) {
+            loadError();
             return;
         }
-        JSONObject person = item;
-        JSONObject last = null;
-        String title = "";
-        if (source == Source.CONVERSATIONS) {
-            title = item.isNull("name") ? "" : item.optString("name");
-            person = item.optJSONObject("peer");
-            last = item.optJSONObject("lastMessage");
-        } else if (source == Source.MESSAGES) {
-            person = item.optJSONObject("sender");
-            last = item;
+
+        Object request = new Object();
+        opening = request;
+        if (row.source != Source.USERS) {
+            openConversation(row.id, row.anchor, row.type);
+            return;
         }
-        if (title.isBlank() && person != null && !person.isNull("displayName")) {
-            title = person.optString("displayName");
-        }
-        ConversationRow row = new ConversationRow(source, id, anchor, title,
-                last == null ? "" : preview(last),
-                last == null ? "" : time(last.optString("createdAt")), item.optLong("unreadCount"));
-        rows.put(row.key, row);
+
+        runWhile(() -> foreground && opening == request, () -> {
+            // A search change or onStop may have invalidated this queued POST.
+            if (opening != request) throw new CancellationException();
+            JSONObject detail = session.data.openDirectConversation(row.id);
+            return ChatData.directConversationId(detail, user, row.id);
+        }, id -> openConversation(id, 0, ConversationRow.Type.DIRECT), () -> {
+            opening = null;
+            loadError();
+        });
     }
 
-    private void openRow(ConversationRow row) {
-        if (row.source == Source.USERS) {
-            run(() -> session.data.post("/conversations", ChatData.object("peerId", row.id)),
-                    opened -> openConversation(opened.optLong("conversationId"), 0), this::loadError);
+    private void openConversation(long id, long anchor, ConversationRow.Type type) {
+        openedId = id;
+        if (type == ConversationRow.Type.GROUP) {
+            // GroupActivity.groupId reads the decimal chat_id extra.
+            startActivity(new Intent(this, GroupConversationActivity.class)
+                    .putExtra("chat_id", Long.toString(id)));
         } else {
-            openConversation(row.id, row.anchor);
-        }
-    }
-
-    private void openConversation(long id, long anchor) {
-        startActivity(ChatConversationActivity.intent(this, id, anchor));
-    }
-
-    private String preview(JSONObject message) {
-        String field = message.has("text") ? "text" : "originalText";
-        if (!message.isNull(field) && !message.optString(field).isBlank()) {
-            return message.optString(field);
-        }
-        switch (message.optString("type")) {
-            case "VOICE": return getString(R.string.chat_voice_message);
-            case "IMAGE": return getString(R.string.chat_image);
-            case "VIDEO": return getString(R.string.chat_video);
-            case "FILE": return getString(R.string.chat_file);
-            default: return "";
+            startActivity(ChatConversationActivity.intent(this, id, anchor));
         }
     }
 }

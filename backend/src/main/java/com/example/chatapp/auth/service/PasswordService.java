@@ -1,5 +1,6 @@
 package com.example.chatapp.auth.service;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 
@@ -28,6 +29,9 @@ public class PasswordService {
     private final OtpService otp;
     private final SessionService sessions;
     private final TransactionTemplate transaction;
+    private final AuthService.Window changeFailures = new AuthService.Window(5, 15 * 60);
+    private final Object[] changeLocks = java.util.stream.IntStream.range(0, 1024)
+            .mapToObj(i -> new Object()).toArray();
 
     public PasswordService(UserRepository users, OtpChallengeRepository challenges,
             AuthSessionRepository authSessions, OtpService otp, SessionService sessions,
@@ -77,11 +81,18 @@ public class PasswordService {
     }
 
     public void change(CurrentUser owner, String currentPassword, String newPassword) {
-        String previous = users.findById(owner.userId())
-                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
-                .orElseThrow(PasswordService::unauthorized).getPasswordHash();
-        if (!matches(currentPassword, previous)) {
-            throw wrongPassword();
+        String key = owner.userId().toString();
+        String previous;
+        // Serialize checks for the same user across sessions, outside the database transaction.
+        synchronized (changeLocks[Math.floorMod(owner.userId().hashCode(), changeLocks.length)]) {
+            changeFailures.check(key, Instant.now().getEpochSecond());
+            previous = users.findById(owner.userId())
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                    .orElseThrow(PasswordService::unauthorized).getPasswordHash();
+            if (!matches(currentPassword, previous)) {
+                changeFailures.take(key, Instant.now().getEpochSecond());
+                throw wrongPassword();
+            }
         }
         String encoded = encode(newPassword);
         transaction.executeWithoutResult(status -> {

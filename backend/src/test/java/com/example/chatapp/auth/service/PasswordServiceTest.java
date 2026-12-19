@@ -43,6 +43,37 @@ class PasswordServiceTest {
         when(otp.resetTokenHash("token")).thenReturn(digest);
     }
 
+    @Test
+    void limitsConcurrentFailuresAcrossSessionsOfOneUser() throws Exception {
+        active(service.encode("CurrentPass9"));
+        var start = new java.util.concurrent.CountDownLatch(1);
+        var results = new java.util.ArrayList<java.util.concurrent.Future<String>>();
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(6)) {
+            for (int i = 0; i < 6; i++) {
+                results.add(pool.submit(() -> {
+                    start.await();
+                    var session = new CurrentUser(1L, UUID.randomUUID());
+                    return assertThrows(ApiException.class,
+                            () -> service.change(session, "wrong", "NewPass123")).getCode();
+                }));
+            }
+            start.countDown();
+            var codes = new java.util.ArrayList<String>();
+            for (var result : results) {
+                codes.add(result.get(30, java.util.concurrent.TimeUnit.SECONDS));
+            }
+            assertEquals(5, java.util.Collections.frequency(codes, "INVALID_CURRENT_PASSWORD"));
+            assertEquals(1, java.util.Collections.frequency(codes, "RATE_LIMITED"));
+        }
+        var limit = assertThrows(AuthService.RateLimited.class,
+                () -> service.change(owner, "CurrentPass9", "NewPass123"));
+        assertTrue(limit.getRetryAfterSeconds() > 0 && limit.getRetryAfterSeconds() <= 900);
+        verify(users, times(5)).findById(1L);
+        var other = new CurrentUser(2L, UUID.randomUUID());
+        assertEquals("UNAUTHORIZED", assertThrows(ApiException.class,
+                () -> service.change(other, "wrong", "NewPass123")).getCode());
+    }
+
     private User active(String hash) {
         var user = new User("+84901234567", "test@example.com", hash, "An");
         ReflectionTestUtils.setField(user, "status", UserStatus.ACTIVE);

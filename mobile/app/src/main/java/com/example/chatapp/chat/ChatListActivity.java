@@ -9,7 +9,8 @@ import com.example.chatapp.R;
 public final class ChatListActivity extends ChatDirectoryActivity {
     @Override
     protected void showInitialScreen(Bundle state) {
-        showDirectory(R.layout.chat_activity_list, R.string.chat_title, R.string.chat_count);
+        showDirectory(R.layout.chat_activity_list, R.string.chat_title, R.string.chat_count,
+                ChatDirectoryQuery.Source.CONVERSATIONS);
         ImageView search = findViewById(R.id.actionButton);
         search.setVisibility(View.VISIBLE);
         search.setContentDescription(getString(R.string.chat_search));

@@ -117,7 +117,7 @@ public class SessionService implements AccessTokenVerifier {
     @Transactional(readOnly = true)
     public CurrentUser verify(String accessToken) {
         CurrentUser owner = authenticate(accessToken, "access");
-        if (!sessions.existsByIdAndUserIdAndRevokedAtIsNullAndExpiresAtAfter(
+        if (!sessions.isActiveSession(
                 owner.sessionId(), owner.userId(), utcNow())) {
             throw badToken();
         }

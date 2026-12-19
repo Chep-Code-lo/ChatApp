@@ -23,6 +23,13 @@ import lombok.RequiredArgsConstructor;
 @Transactional(propagation = Propagation.MANDATORY)
 public class MediaAttachmentService {
     private final MediaFileRepository repository;
+
+    public long attachOwnedImage(long ownerId, long fileId) {
+        var locked = lockForMessage(ownerId, AttachmentDto.Kind.IMAGE, List.of(fileId));
+        markAttached(locked);
+        return fileId;
+    }
+
     @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
     public static final class LockedFiles {
         private final long ownerId;

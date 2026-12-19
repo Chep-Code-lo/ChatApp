@@ -12,7 +12,6 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import com.example.chatapp.R;
-import java.util.Locale;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -48,12 +47,12 @@ final class VoicePlayback implements AutoCloseable {
                 }, main).build();
     }
 
-    void open(Call request) {
+    private void showPlayer(boolean preview) {
         close();
         var layout = new LinearLayout(context);
         layout.setOrientation(LinearLayout.VERTICAL);
         time = new TextView(context);
-        time.setText(R.string.chat_loading);
+        time.setText(preview ? R.string.media_preview_loading : R.string.chat_loading);
         seek = new SeekBar(context);
         seek.setEnabled(false);
         toggle = new Button(context);
@@ -63,7 +62,7 @@ final class VoicePlayback implements AutoCloseable {
         layout.addView(seek);
         layout.addView(toggle);
         dialog = new AlertDialog.Builder(context).setTitle(R.string.chat_voice_message).setView(layout)
-                .setNegativeButton(android.R.string.cancel, null).create();
+                .setNegativeButton(preview ? R.string.chat_back : android.R.string.cancel, null).create();
         dialog.setOnDismissListener(dismissed -> {
             if (dialog == dismissed) {
                 dialog = null;
@@ -71,6 +70,16 @@ final class VoicePlayback implements AutoCloseable {
             }
         });
         dialog.show();
+    }
+
+    void openDraft(File source) {
+        showPlayer(true);
+        // VoiceDraft owns the recording. Only downloaded files belong in cache.
+        prepare(source, true);
+    }
+
+    void open(Call request) {
+        showPlayer(false);
         download = request;
         request.enqueue(new Callback() {
             @Override public void onFailure(Call call, IOException error) {
@@ -101,7 +110,7 @@ final class VoicePlayback implements AutoCloseable {
                         if (download == call) {
                             download = null;
                             cache = loaded;
-                            prepare();
+                            prepare(loaded, false);
                         } else {
                             loaded.delete();
                         }
@@ -118,19 +127,23 @@ final class VoicePlayback implements AutoCloseable {
         });
     }
 
-    private void prepare() {
+    private void prepare(File source, boolean preview) {
+        int errorMessage = preview ? R.string.media_unavailable : R.string.chat_load_failed;
         try {
             player = new MediaPlayer();
             player.setAudioAttributes(attributes);
-            player.setDataSource(cache.getAbsolutePath());
+            player.setDataSource(source.getAbsolutePath());
             player.setOnPreparedListener(prepared -> {
-                if (prepared != player) {
+                if (prepared != player || dialog == null || !dialog.isShowing()) {
                     return;
                 }
                 seek.setMax(prepared.getDuration());
                 seek.setEnabled(true);
                 toggle.setEnabled(true);
                 update.run();
+                if (preview) {
+                    startPlayback();
+                }
             });
             player.setOnCompletionListener(completed -> {
                 if (completed == player) {
@@ -139,14 +152,14 @@ final class VoicePlayback implements AutoCloseable {
             });
             player.setOnErrorListener((failed, code, extra) -> {
                 if (failed == player) {
-                    time.setText(R.string.chat_load_failed);
+                    time.setText(errorMessage);
                     release();
                 }
                 return true;
             });
             player.prepareAsync();
         } catch (Exception failure) {
-            time.setText(R.string.chat_load_failed);
+            time.setText(errorMessage);
             release();
             return;
         }
@@ -156,11 +169,8 @@ final class VoicePlayback implements AutoCloseable {
             }
             if (player.isPlaying()) {
                 pause();
-            } else if (audio.requestAudioFocus(focus) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                player.start();
-                toggle.setText(R.string.chat_voice_pause);
-                main.removeCallbacks(update);
-                update.run();
+            } else {
+                startPlayback();
             }
         });
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -173,6 +183,24 @@ final class VoicePlayback implements AutoCloseable {
                 }
             }
         });
+    }
+
+    private void startPlayback() {
+        if (player == null || dialog == null || !dialog.isShowing()) {
+            return;
+        }
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            return;
+        }
+        try {
+            player.start();
+            toggle.setText(R.string.chat_voice_pause);
+            main.removeCallbacks(update);
+            update.run();
+        } catch (IllegalStateException failure) {
+            time.setText(R.string.media_unavailable);
+            release();
+        }
     }
 
     private final Runnable update = new Runnable() {
@@ -201,8 +229,7 @@ final class VoicePlayback implements AutoCloseable {
     }
 
     static String duration(long milliseconds) {
-        long seconds = Math.max(0, milliseconds / 1_000);
-        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return MessageDisplay.duration(milliseconds);
     }
 
     private void release() {

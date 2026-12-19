@@ -9,6 +9,10 @@ import com.example.chatapp.chat.repository.MessageSendRepository.Stored;
 import com.example.chatapp.common.dto.AttachmentDto;
 import com.example.chatapp.common.dto.RealtimeEvent;
 import com.example.chatapp.common.exception.ApiException;
+<<<<<<< HEAD
+=======
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
+>>>>>>> main
 import com.example.chatapp.media.service.MediaAttachmentService;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +24,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -32,17 +37,26 @@ public class MessageSendService {
     private final MessageSendRepository repository;
     private final MediaAttachmentService media;
     private final ApplicationEventPublisher events;
+    private final MessageRateLimit limit;
 
     public MessageSendService(MessageSendRepository repository, MediaAttachmentService media,
+<<<<<<< HEAD
                               ApplicationEventPublisher events) {
+=======
+                              ApplicationEventPublisher events, MessageRateLimit limit) {
+>>>>>>> main
         this.repository = repository;
         this.media = media;
         this.events = events;
+        this.limit = limit;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Result send(long user, long conversation, Send request) {
         String type = repository.lockConversation(user, conversation).orElseThrow(MessageSendService::missing);
+        if ("CLOSED".equals(type)) {
+            throw new ApiException(HttpStatus.CONFLICT, "GROUP_CLOSED", "Nhóm đã đóng.");
+        }
         List<Long> recipients = repository.recipients(conversation);
         if (!recipients.contains(user) || ("DIRECT".equals(type) && recipients.size() != 2)) throw missing();
 
@@ -53,6 +67,10 @@ public class MessageSendService {
             throw missing();
         }
 
+<<<<<<< HEAD
+=======
+        limit.acquire(user, 1);
+>>>>>>> main
         long id;
         try {
             id = repository.insert(user, conversation, request);
@@ -78,17 +96,27 @@ public class MessageSendService {
             // Existing DIRECT sockets consume this through @TransactionalEventListener.
             events.publishEvent(new DirectChatService.Changed(user, peer, conversation));
         }
+        deliverAfterCommit(recipients, message);
+        return new Result(message, true);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void notifyDirectSend(long sender, long peer, long messageId) {
+        var message = repository.response(messageId, repository.attachments(messageId), Map.of());
+        deliverAfterCommit(List.of(sender, peer), message);
+    }
+
+    private void deliverAfterCommit(List<Long> recipients, Message message) {
         var delivery = new Delivery(List.copyOf(recipients), RealtimeEvent.of("message.created", message));
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override public void afterCommit() {
                 try {
                     events.publishEvent(delivery);
                 } catch (RuntimeException failure) {
-                    log.warn("Cannot deliver message.created for message {}", id);
+                    log.warn("Cannot deliver message.created for message {}", message.messageId());
                 }
             }
         });
-        return new Result(message, true);
     }
 
     private Result replay(Stored stored, long conversation, Send request) {

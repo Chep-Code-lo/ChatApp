@@ -11,6 +11,9 @@
                 <ImageView android:id="@+id/mediaPreviewKindIcon" android:layout_width="72dp" android:layout_height="72dp" android:contentDescription="@null" app:srcCompat="@drawable/lucide_archive" app:tint="@color/luma_accent_text" />
                 <TextView android:id="@+id/mediaPreviewKindText" style="@style/Text.Luma.Headline" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center" android:text="@string/media_file_generic" />
                 <TextView android:id="@+id/mediaPreviewHint" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:textColor="@color/luma_secondary" />
+                <SeekBar android:id="@+id/mediaPreviewSeek" android:layout_width="match_parent"
+                    android:layout_height="48dp" android:layout_marginTop="12dp"
+                    android:contentDescription="@string/media_preview_seek" android:visibility="gone" />
                 <com.google.android.material.button.MaterialButton android:id="@+id/mediaPreviewPlayButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="wrap_content" android:layout_height="56dp" android:layout_marginTop="24dp" android:text="@string/media_play" app:icon="@drawable/lucide_play" app:iconTint="@color/luma_on_accent" android:visibility="gone" />
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>

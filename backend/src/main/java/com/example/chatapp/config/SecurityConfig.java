@@ -2,6 +2,9 @@ package com.example.chatapp.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -18,6 +21,8 @@ import lombok.RequiredArgsConstructor;
 @Configuration
 @RequiredArgsConstructor
 public class SecurityConfig {
+    private static final IpAddressMatcher IPV4_LOCAL = new IpAddressMatcher("127.0.0.1");
+    private static final IpAddressMatcher IPV6_LOCAL = new IpAddressMatcher("::1");
 
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
@@ -42,6 +47,9 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/internal/health")
+                        .access((auth, context) -> new AuthorizationDecision(
+                                IPV4_LOCAL.matches(context.getRequest()) || IPV6_LOCAL.matches(context.getRequest())))
                         .requestMatchers(AccessTokenFilter.NO_ACCESS_TOKEN_REQUIRED)
                         .permitAll()
                         .anyRequest()

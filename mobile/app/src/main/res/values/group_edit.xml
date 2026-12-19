@@ -1,0 +1,11 @@
+<resources>
+    <string name="group_edit">Chỉnh sửa nhóm</string>
+    <string name="group_rename">Đổi tên nhóm</string>
+    <string name="group_rename_saved">Đã đổi tên nhóm.</string>
+    <string name="group_edit_save">Lưu</string>
+    <string name="group_delete_avatar">Xóa ảnh nhóm</string>
+    <string name="group_delete_avatar_confirm">Xóa ảnh đại diện của nhóm “%1$s”?</string>
+    <string name="group_avatar_deleted">Đã xóa ảnh nhóm.</string>
+    <string name="group_edit_denied">Chỉ trưởng nhóm và quản trị viên được chỉnh sửa nhóm.</string>
+    <string name="group_edit_uncertain">Chưa xác nhận được thay đổi. Hãy kiểm tra lại thông tin nhóm.</string>
+</resources>

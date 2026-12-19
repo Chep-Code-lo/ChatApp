@@ -201,15 +201,17 @@ public class DirectChatRepository {
                 .param("sender", sender).param("clientId", clientId).update();
     }
 
-    public Optional<String> voiceKey(long conversation, long message) {
+    public record VoiceFile(String storageKey, String mimeType) {}
+
+    public Optional<VoiceFile> voiceFile(long conversation, long message) {
         return jdbc.sql("""
-                SELECT f.storage_key FROM message_attachments a JOIN files f ON f.id = a.file_id
+                SELECT f.storage_key,f.mime_type FROM message_attachments a JOIN files f ON f.id = a.file_id
                 JOIN messages m ON m.id = a.message_id AND m.conversation_id = a.conversation_id
                 WHERE a.conversation_id = :conversation AND a.message_id = :message
                     AND a.kind = 'VOICE' AND m.type = 'VOICE' AND f.status = 'ATTACHED'
                 ORDER BY a.id LIMIT 1
                 """).param("conversation", conversation).param("message", message)
-                .query(String.class).optional();
+                .query(VoiceFile.class).optional();
     }
 
     public boolean hasFile(String key) {
@@ -224,31 +226,6 @@ public class DirectChatRepository {
                 UPDATE conversation_members SET unread_count = unread_count + 1
                 WHERE conversation_id = :id AND user_id = :peer
                 """).param("id", id).param("peer", peer).update();
-    }
-
-    public boolean markRead(long conversationId, long userId, long messageId) {
-        return jdbc.sql("""
-                UPDATE conversation_members
-                SET last_read_message_id = :messageId,
-                    unread_count = (
-                        SELECT COUNT(*)
-                        FROM messages
-                        WHERE conversation_id = :conversationId
-                          AND id > :messageId
-                          AND sender_id <> :userId
-                    )
-                WHERE conversation_id = :conversationId
-                  AND user_id = :userId
-                  AND left_at IS NULL
-                  AND (
-                      last_read_message_id IS NULL
-                      OR last_read_message_id < :messageId
-                  )
-                """)
-                .param("conversationId", conversationId)
-                .param("userId", userId)
-                .param("messageId", messageId)
-                .update() == 1;
     }
 
     private static Conversation conversation(ResultSet rs) throws SQLException {

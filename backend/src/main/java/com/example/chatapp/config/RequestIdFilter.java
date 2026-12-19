@@ -9,6 +9,7 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerMapping;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -42,6 +43,7 @@ public class RequestIdFilter extends OncePerRequestFilter {
 
         String previousId = MDC.get(MDC_KEY);
         MDC.put(MDC_KEY, requestId);
+        long started = System.nanoTime();
 
         try {
             filterChain.doFilter(request, response);
@@ -49,7 +51,10 @@ public class RequestIdFilter extends OncePerRequestFilter {
             if (request.isAsyncStarted()) {
                 log.info("HTTP async processing started");
             } else {
-                log.info("HTTP response status={}", response.getStatus());
+                Object pattern = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+                log.info("HTTP method={} route={} status={} elapsedMicros={}", request.getMethod(),
+                        pattern == null ? "unmapped" : pattern, response.getStatus(),
+                        (System.nanoTime() - started) / 1_000);
             }
         } catch (IOException | ServletException | RuntimeException exception) {
             log.warn(

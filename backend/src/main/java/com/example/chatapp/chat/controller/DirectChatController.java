@@ -110,9 +110,10 @@ public class DirectChatController {
     @GetMapping("/conversations/{id}/messages/{messageId}/audio")
     public ResponseEntity<Resource> audio(@AuthenticatedUser CurrentUser user, @PathVariable long id,
                                           @PathVariable long messageId) {
+        var playback = voice.playback(userId(user), id, messageId);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .contentType(MediaType.parseMediaType("audio/mp4"))
-                .body(voice.download(userId(user), id, messageId));
+                .contentType(MediaType.parseMediaType(playback.mimeType()))
+                .body(playback.resource());
     }
 
     private static long userId(CurrentUser user) {

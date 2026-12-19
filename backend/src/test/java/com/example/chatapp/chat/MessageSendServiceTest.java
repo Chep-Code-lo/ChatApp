@@ -1,5 +1,7 @@
 package com.example.chatapp.chat;
 
+import com.example.chatapp.common.ratelimit.MessageRateLimit;
+
 import com.example.chatapp.chat.dto.ChatMessageDto.Send;
 import com.example.chatapp.chat.dto.ChatMessageDto.Type;
 import com.example.chatapp.chat.repository.MessageSendRepository;
@@ -25,7 +27,11 @@ class MessageSendServiceTest {
     private final MessageSendRepository repo = mock(MessageSendRepository.class);
     private final MediaAttachmentService media = mock(MediaAttachmentService.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+<<<<<<< HEAD
     private final MessageSendService service = new MessageSendService(repo, media, events);
+=======
+    private final MessageSendService service = new MessageSendService(repo, media, events, new MessageRateLimit());
+>>>>>>> main
     private final UUID client = UUID.randomUUID();
     private final Send request = new Send(client, Type.VOICE, null, null, List.of("41"));
     private final Stored stored = new Stored(7, 3, Type.VOICE, null, null, false);

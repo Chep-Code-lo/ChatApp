@@ -3,12 +3,58 @@ services:
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
+      MYSQL_DATABASE: ${DB_NAME:-chat_app}
+      MYSQL_USER: ${DB_USER:-chatapp}
       MYSQL_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "127.0.0.1:${DB_PORT}:3306"
+      - "127.0.0.1:${DB_PORT:-3306}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h127.0.0.1 -u"$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1 FROM calls LIMIT 1" >/dev/null']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+  backend:
+    profiles: ["backend"]
+    build: ./backend
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/${DB_NAME:-chat_app}?connectionTimeZone=UTC&allowPublicKeyRetrieval=true&sslMode=PREFERRED
+      DB_USER: ${DB_USER:-chatapp}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      SESSION_JWT_KEY: ${SESSION_JWT_KEY:-}
+      OTP_HMAC_KEY: ${OTP_HMAC_KEY:-}
+      OTP_SMTP_HOST: ${OTP_SMTP_HOST:-false}
+      OTP_SMTP_PORT: ${OTP_SMTP_PORT:-587}
+      OTP_SMTP_USERNAME: ${OTP_SMTP_USERNAME:-}
+      OTP_SMTP_PASSWORD: ${OTP_SMTP_PASSWORD:-}
+      OTP_SMTP_FROM: ${OTP_SMTP_FROM:-${OTP_SMTP_USERNAME:-}}
+      TRANSLATION_URL: ${TRANSLATION_URL:-}
+      TRANSLATION_API_KEY: ${TRANSLATION_API_KEY:-}
+      STUN_URL: ${STUN_URL:-}
+      TURN_URL: ${TURN_URL:-}
+      TURN_SECRET: ${TURN_SECRET:-}
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
+      UPLOAD_DIR: /app/uploads
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60.0 -XX:+ExitOnOutOfMemoryError
+    volumes:
+      - uploads:/app/uploads
+      - ./backend/.secrets:/run/chatapp:ro
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /internal/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && read -r line <&3 && [[ $$line == *' 200 '* ]]"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 60s
 volumes:
   mysql_data:
+  uploads:
