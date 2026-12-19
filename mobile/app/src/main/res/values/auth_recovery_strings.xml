@@ -8,8 +8,7 @@
     <string name="auth_new_password">Mật khẩu mới</string>
     <string name="auth_reset_submit">Lưu mật khẩu mới</string>
     <string name="auth_recovery_missing">Màn hình khôi phục chưa được kích hoạt trong bản này.</string>
-    <string name="auth_forgot_offline">Bản này chưa kết nối dịch vụ khôi phục. Chưa gửi yêu cầu cấp mã.</string>
-    <string name="auth_reset_offline">Bản này chưa kết nối dịch vụ đặt lại mật khẩu. Mật khẩu chưa thay đổi.</string>
+    <string name="auth_reset_done">Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</string>
     <string name="auth_reset_expired">Phiên xác minh không còn hiệu lực. Hãy yêu cầu mã mới.</string>
     <string name="auth_reset_restart">Quay lại bước quên mật khẩu</string>
 </resources>

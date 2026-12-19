@@ -3,8 +3,16 @@ package com.example.chatapp;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
 import android.content.Context;
+import com.example.chatapp.auth.LoginActivity;
 import android.os.Parcelable;
 import android.text.InputType;
 import android.util.SparseArray;
@@ -24,6 +32,30 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class AuthFlowTest {
+    @Test
+    public void signedOutLoginOpensBothPublicFormsAndReturnsToLogin() {
+        try (ActivityScenario<LoginActivity> screen = ActivityScenario.launch(LoginActivity.class)) {
+            screen.onActivity(AuthFlowTest::checkLogin);
+            screen.recreate();
+            screen.onActivity(AuthFlowTest::checkLogin);
+            onView(withId(R.id.authRegisterButton)).perform(click());
+            onView(withId(R.id.authNameLayout)).check(matches(isDisplayed()));
+            pressBack();
+            onView(withId(R.id.authForgotButton)).perform(click());
+            onView(withId(R.id.authRecoveryPhoneLayout)).check(matches(isDisplayed()));
+            pressBack();
+            onView(withId(R.id.authLoginButton)).check(matches(isDisplayed()));
+        }
+    }
+
+    private static void checkLogin(LoginActivity activity) {
+        assertTrue(activity.findViewById(R.id.authPhone).isEnabled());
+        assertTrue(activity.findViewById(R.id.authPassword).isEnabled());
+        assertTrue(activity.findViewById(R.id.authLoginButton).isEnabled());
+        assertTrue(activity.findViewById(R.id.authRegisterButton).isEnabled());
+        assertTrue(activity.findViewById(R.id.authForgotButton).isEnabled());
+    }
+
     @Test
     public void profileCannotBeOpenedWithoutASession() {
         ChatActivity.clearSession();

@@ -34,7 +34,7 @@
                 android:text="@string/auth_language_note" android:textColor="@color/luma_secondary"
                 android:layout_width="match_parent" android:layout_height="wrap_content"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/authApply"
-                style="@style/Widget.Luma.PrimaryButton" android:text="@string/auth_preview_apply"
+                style="@style/Widget.Luma.PrimaryButton" android:text="@string/auth_save_profile"
                 android:layout_marginTop="20dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>

@@ -19,7 +19,12 @@
         <activity android:name=".auth.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".auth.RegisterActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".auth.password.ForgotPasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".auth.password.OtpActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".auth.password.ResetPasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".auth.password.ChangePasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".auth.ProfileActivity" android:exported="false" />
+        <activity android:name=".auth.profile.EditProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".auth.profile.SettingsActivity" android:exported="false" />
         <activity android:name=".chat.ChatListActivity" android:exported="false" />
         <activity android:name=".chat.ChatSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".chat.ChatConversationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />

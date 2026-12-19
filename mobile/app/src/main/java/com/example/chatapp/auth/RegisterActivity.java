@@ -7,6 +7,12 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.lifecycle.ViewModelProvider;
+import com.example.chatapp.auth.password.OtpActivity;
+import com.example.chatapp.auth.password.RegistrationFlow;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -19,7 +25,17 @@ import com.google.android.material.textfield.TextInputLayout;
 
 public class RegisterActivity extends AppCompatActivity {
     private TextInputLayout name, phone, email, password, confirmation;
-    private View status;
+    private TextView status, submitButton;
+    private RegistrationFlow flow;
+    private long retryAt;
+    private final Runnable countdown = this::render;
+    private final ActivityResultLauncher<android.content.Intent> otp = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    Toast.makeText(this, R.string.auth_register_done, Toast.LENGTH_LONG).show();
+                    finish();
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +59,24 @@ public class RegisterActivity extends AppCompatActivity {
         for (TextInputLayout field : new TextInputLayout[]{name, phone, email, password, confirmation}) {
             watch(field);
         }
-        findViewById(R.id.authRegisterSubmit).setOnClickListener(v -> submit());
+        submitButton = findViewById(R.id.authRegisterSubmit);
+        submitButton.setOnClickListener(v -> submit());
+        if (savedInstanceState != null) retryAt = savedInstanceState.getLong("register.retry");
+        flow = new ViewModelProvider(this).get(RegistrationFlow.class);
+        flow.result().observe(this, reply -> {
+            if (reply == null || isFinishing()) return;
+            flow.consume();
+            retryAt = reply.retryAt;
+            render();
+            if (reply.challenge != null) {
+                input(password).getText().clear();
+                input(confirmation).getText().clear();
+                otp.launch(OtpActivity.intent(this, reply.challenge));
+            } else if (retryAt <= System.currentTimeMillis()) {
+                status.setText(reply.message);
+                status.setVisibility(View.VISIBLE);
+            }
+        });
         input(confirmation).setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_DONE) return false;
             submit();
@@ -62,12 +95,13 @@ public class RegisterActivity extends AppCompatActivity {
             @Override public void afterTextChanged(Editable value) {
                 field.setError(null);
                 if (field == password) confirmation.setError(null);
-                status.setVisibility(View.GONE);
+                if (retryAt <= System.currentTimeMillis()) status.setVisibility(View.GONE);
             }
         });
     }
 
     private void submit() {
+        if (flow.busy() || retryAt > System.currentTimeMillis()) return;
         String number = input(phone).getText().toString();
         Editable secret = input(password).getText();
         Editable repeated = input(confirmation).getText();
@@ -87,7 +121,42 @@ public class RegisterActivity extends AppCompatActivity {
                 return;
             }
         }
-        // Only a server-issued challenge can start OTP verification.
-        status.setVisibility(View.VISIBLE);
+        status.setVisibility(View.GONE);
+        flow.register(input(name).getText().toString(), number,
+                input(email).getText().toString(), secret.toString());
+        render();
+    }
+
+    private void render() {
+        submitButton.removeCallbacks(countdown);
+        long remaining = retryAt - System.currentTimeMillis();
+        boolean busy = flow.busy();
+        for (TextInputLayout field : new TextInputLayout[]{name, phone, email, password, confirmation})
+            field.setEnabled(!busy);
+        submitButton.setEnabled(!busy && remaining <= 0);
+        submitButton.setText(busy ? R.string.auth_register_sending : R.string.auth_register_submit);
+        if (remaining > 0) {
+            status.setText(getString(R.string.auth_request_wait, (remaining + 999) / 1000));
+            status.setVisibility(View.VISIBLE);
+            submitButton.postDelayed(countdown, Math.min(remaining, 1000));
+        } else if (retryAt != 0) {
+            retryAt = 0;
+            status.setVisibility(View.GONE);
+        }
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        render();
+    }
+
+    @Override protected void onStop() {
+        submitButton.removeCallbacks(countdown);
+        super.onStop();
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putLong("register.retry", retryAt);
+        super.onSaveInstanceState(state);
     }
 }

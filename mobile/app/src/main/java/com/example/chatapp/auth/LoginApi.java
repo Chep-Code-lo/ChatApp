@@ -5,12 +5,21 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLException;
+import okhttp3.Call;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 final class LoginApi {
     static final String URL = "https://api.hackerlo.online/api/v1/auth/login";
+    static final String LOGOUT_URL = "https://api.hackerlo.online/api/v1/auth/logout";
 
-    // Implement with the shared OkHttp client. No Bearer, redirects or automatic retries.
+    // Public authentication requests must never inherit a signed-in Bearer interceptor.
     interface Transport {
         Cancel postJson(String url, String json, Callback callback);
     }
@@ -18,6 +27,40 @@ final class LoginApi {
     interface Callback {
         void response(int status, String body, String retryAfter);
         void failure(IOException error);
+    }
+
+    static final class HttpTransport implements Transport {
+        private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
+        private final OkHttpClient client;
+
+        HttpTransport(OkHttpClient.Builder builder) {
+            client = builder.followRedirects(false).followSslRedirects(false)
+                    .retryOnConnectionFailure(false).callTimeout(15, TimeUnit.SECONDS).build();
+        }
+
+        @Override public Cancel postJson(String url, String json, Callback callback) {
+            if (!URL.equals(url) && !LOGOUT_URL.equals(url))
+                throw new SecurityException("Unexpected session endpoint");
+            Request request = new Request.Builder().url(url)
+                    .post(RequestBody.create(json, JSON)).build();
+            Call call = client.newCall(request);
+            call.enqueue(new okhttp3.Callback() {
+                @Override public void onFailure(Call call, IOException error) {
+                    callback.failure(error);
+                }
+
+                @Override public void onResponse(Call call, Response response) {
+                    try (Response closed = response) {
+                        ResponseBody body = closed.body();
+                        callback.response(closed.code(), body == null ? "" : body.string(),
+                                closed.header("Retry-After"));
+                    } catch (IOException error) {
+                        callback.failure(error);
+                    }
+                }
+            });
+            return call::cancel;
+        }
     }
 
     enum Error {
@@ -37,8 +80,14 @@ final class LoginApi {
             if (accountId <= 0) throw new JSONException("Invalid user ID");
             displayName = required(user, "displayName");
             avatarFileId = user.isNull("avatarFileId") ? null : required(user, "avatarFileId");
-            accessToken = required(root, "accessToken");
-            refreshToken = required(root, "refreshToken");
+            accessToken = token(root, "accessToken");
+            refreshToken = token(root, "refreshToken");
+        }
+
+        private static String token(JSONObject root, String key) throws JSONException {
+            String value = required(root, key);
+            if (!value.matches("[!-~]+")) throw new JSONException("Invalid session token");
+            return value;
         }
     }
 
@@ -55,6 +104,20 @@ final class LoginApi {
     }
 
     private LoginApi() {}
+
+    static void revoke(Transport transport, String refresh, Runnable unconfirmed) {
+        try {
+            String json = new JSONObject().put("refreshToken", refresh).toString();
+            transport.postJson(LOGOUT_URL, json, new Callback() {
+                @Override public void response(int status, String body, String retryAfter) {
+                    if (status != 204) unconfirmed.run();
+                }
+                @Override public void failure(IOException failure) { unconfirmed.run(); }
+            });
+        } catch (JSONException | SecurityException failure) {
+            unconfirmed.run();
+        }
+    }
 
     private static String required(JSONObject obj, String key) throws JSONException {
         Object value = obj.get(key);

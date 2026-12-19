@@ -33,7 +33,7 @@ public class MainActivity extends AppCompatActivity {
                         openLogin();
                         return;
                     }
-                    NavigationHelper.onAuthenticated(this, handle.accountId, handle);
+                    LoginActivity.acceptVerifiedSession(this, handle);
                     finish();
                     break;
                 case LOGIN:

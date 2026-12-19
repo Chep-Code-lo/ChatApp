@@ -3,6 +3,7 @@ package com.example.chatapp.auth;
 import com.example.chatapp.auth.password.ForgotPasswordActivity;
 
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
@@ -11,6 +12,7 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
@@ -19,6 +21,11 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.chatapp.R;
+import com.example.chatapp.chat.ChatActivity;
+import com.example.chatapp.auth.profile.AccountApi;
+import com.example.chatapp.auth.profile.SettingsActivity;
+import com.example.chatapp.core.navigation.NavigationHelper;
+import com.example.chatapp.core.storage.SessionManager;
 import com.example.chatapp.core.storage.AndroidSessions;
 import com.example.chatapp.core.storage.AuthSessionManager;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -51,7 +58,155 @@ public class LoginActivity extends AppCompatActivity {
         void acceptSession(LoginActivity source, AuthSessionManager.Handle session);
     }
 
-    static volatile Services services;
+    static final class AppServices implements Services {
+        private final LoginApi.Transport http = new LoginApi.HttpTransport(new okhttp3.OkHttpClient.Builder());
+        private AuthSessionManager.Handle owner;
+        private SessionManager.Session chatSession;
+        private Context application;
+        private AccountApi initialSettings;
+        private final android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+
+        @Override public LoginApi.Transport transport() { return http; }
+
+        @Override public void acceptSession(LoginActivity source, AuthSessionManager.Handle handle) {
+            bind(source, handle);
+        }
+
+        void bind(Context source, AuthSessionManager.Handle handle) {
+            AuthSessionManager sessions = AndroidSessions.get(source);
+            if (handle == null || sessions.currentHandle() != handle || handle.get() == null) return;
+            chatSession = NavigationHelper.onAuthenticated(source, handle.accountId, handle);
+            owner = handle;
+            application = source.getApplicationContext();
+            cancelInitialSettings();
+            AccountApi request = new AccountApi(sessions, handle);
+            initialSettings = request;
+            java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try {
+                    org.json.JSONObject settings = request.settings();
+                    main.post(() -> {
+                        if (owner == handle && handle.get() != null && initialSettings == request) {
+                            initialSettings = null;
+                            SettingsActivity.apply(settings);
+                        }
+                    });
+                } catch (Exception unavailable) {
+                    // Profile can reload preferences without blocking access to Chat.
+                }
+            });
+            ChatActivity.setRefreshRequester(requester -> {
+                if (requester != chatSession || owner != handle) return;
+                String previous = handle.get();
+                AuthSessionManager manager = AndroidSessions.get(application);
+                try {
+                    SESSION_IO.execute(() -> SessionRenewal.refresh(manager, handle, previous));
+                } catch (java.util.concurrent.RejectedExecutionException ignored) {
+                    // An in-flight login or refresh already owns the queue.
+                }
+            });
+        }
+
+        void cancelInitialSettings() {
+            if (initialSettings != null) initialSettings.cancel();
+            initialSettings = null;
+        }
+
+        void tokenChanged(AuthSessionManager.Handle handle) {
+            main.post(() -> {
+                SessionManager.Session bound = sessionFor(handle);
+                if (bound != null && handle.get() != null) ChatActivity.onAccessTokenRefreshed(bound);
+            });
+        }
+
+        void invalidated(AuthSessionManager.Handle handle) {
+            main.post(() -> {
+                SessionManager.Session bound = sessionFor(handle);
+                if (bound == null) return;
+                owner = null;
+                chatSession = null;
+                cancelInitialSettings();
+                ChatActivity.setRefreshRequester(null);
+                NavigationHelper.onSignedOut(application, bound);
+                Toast.makeText(application, R.string.auth_signin_again, Toast.LENGTH_LONG).show();
+            });
+        }
+
+        SessionManager.Session sessionFor(AuthSessionManager.Handle handle) {
+            return handle != null && handle == owner ? chatSession : null;
+        }
+
+        // Called on the main thread. Never wait for the server to leave the signed-in task.
+        boolean signOut(Context app, AuthSessionManager.Handle expected) {
+            SessionManager.Session bound = sessionFor(expected);
+            AuthSessionManager sessions = AndroidSessions.get(app);
+            if (bound == null || sessions.currentHandle() != expected) return false;
+            try {
+                SESSION_IO.execute(() -> {
+                    String refresh;
+                    synchronized (expected) {
+                        refresh = sessions.refreshToken(expected);
+                        if (refresh == null) return;
+                        try {
+                            sessions.clear(expected);
+                        } catch (java.io.IOException | RuntimeException failure) {
+                            warn(app, sessions, R.string.auth_logout_storage);
+                        }
+                    }
+                    LoginApi.revoke(http, refresh, () -> warn(app, sessions, R.string.auth_logout_offline));
+                });
+            } catch (java.util.concurrent.RejectedExecutionException busy) {
+                return false;
+            }
+            owner = null;
+            chatSession = null;
+            cancelInitialSettings();
+            ChatActivity.setRefreshRequester(null);
+            NavigationHelper.onSignedOut(app, bound);
+            return true;
+        }
+
+        private void warn(Context app, AuthSessionManager sessions, int message) {
+            app.getMainExecutor().execute(() -> {
+                if (owner == null && sessions.currentHandle() == null)
+                    Toast.makeText(app, message, Toast.LENGTH_LONG).show();
+            });
+        }
+    }
+
+    static final AppServices appServices = new AppServices();
+    static volatile Services services = appServices;
+
+    public static void acceptVerifiedSession(Context source, AuthSessionManager.Handle handle) {
+        appServices.bind(source, handle);
+    }
+
+    public static final class Restore extends androidx.lifecycle.ViewModel {
+        final androidx.lifecycle.MutableLiveData<Boolean> done = new androidx.lifecycle.MutableLiveData<>();
+        AuthSessionManager.Handle verified;
+
+        public Restore() {}
+
+        void check(AuthSessionManager manager) {
+            if (done.getValue() != null) return;
+            done.setValue(false);
+            try {
+                SESSION_IO.execute(() -> {
+                    try {
+                        AuthSessionManager.Handle candidate = manager.restore();
+                        if (candidate != null && AccountApi.verify(manager, candidate)) verified = candidate;
+                    } catch (Exception unavailable) {
+                        // An offline candidate is never handed to Chat.
+                    } finally {
+                        done.postValue(true);
+                    }
+                });
+            } catch (java.util.concurrent.RejectedExecutionException busy) {
+                done.setValue(true);
+            }
+        }
+    }
+
+    private Restore restore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -100,6 +255,19 @@ public class LoginActivity extends AppCompatActivity {
             submit();
             return true;
         });
+        if (services == appServices) {
+            restore = new androidx.lifecycle.ViewModelProvider(this).get(Restore.class);
+            restore.check(sessions);
+            restore.done.observe(this, complete -> {
+                if (isFinishing() || isDestroyed()) return;
+                setSubmitting(!complete);
+                if (!complete) login.setText(R.string.auth_account_wait);
+                else if (restore.verified != null && restore.verified == sessions.currentHandle()) {
+                    appServices.acceptSession(this, restore.verified);
+                    restore.verified = null;
+                }
+            });
+        }
     }
 
     private void clearErrorOnEdit(TextInputEditText field, TextInputLayout layout) {
@@ -244,6 +412,7 @@ public class LoginActivity extends AppCompatActivity {
 
     @Override protected void onStart() {
         super.onStart();
+        if (restore != null && Boolean.FALSE.equals(restore.done.getValue())) setSubmitting(true);
         if (retryAt != 0) updateCountdown();
     }
 
@@ -253,6 +422,10 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     @Override protected void onStop() {
+        if (login == null) {
+            super.onStop();
+            return;
+        }
         generation++;
         if (attempt != 0) sessions.cancelLogin(attempt);
         login.removeCallbacks(countdown);

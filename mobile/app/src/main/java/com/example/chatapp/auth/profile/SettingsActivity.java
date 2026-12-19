@@ -1,35 +1,124 @@
 package com.example.chatapp.auth.profile;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.os.LocaleListCompat;
+import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
+import org.json.JSONObject;
 
 public class SettingsActivity extends AccountScreen {
+    private AccountWork work;
+    private RadioGroup theme;
+    private Spinner app, translation;
+    private TextView save;
+    private boolean loaded;
+    private String originalApp, originalTranslation;
+
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        work = new ViewModelProvider(this).get(AccountWork.class);
+        if (!work.active()) { finish(); return; }
         setup(R.layout.auth_activity_settings, R.string.auth_settings_title);
-        RadioGroup theme = findViewById(R.id.authTheme);
-        Spinner app = findViewById(R.id.authAppLanguage);
-        Spinner translation = findViewById(R.id.authTranslationLanguage);
-        if (state == null) {
-            int mode = getIntent().getIntExtra("theme", -1);
-            theme.check(mode == AppCompatDelegate.MODE_NIGHT_YES ? R.id.authDark
-                    : mode == AppCompatDelegate.MODE_NIGHT_NO ? R.id.authLight : R.id.authSystem);
-            app.setSelection(getIntent().getIntExtra("language", 0));
-            translation.setSelection(getIntent().getIntExtra("translation", 1));
+        theme = findViewById(R.id.authTheme);
+        app = findViewById(R.id.authAppLanguage);
+        translation = findViewById(R.id.authTranslationLanguage);
+        save = findViewById(R.id.authApply);
+        if (state != null) {
+            loaded = state.getBoolean("loaded");
+            originalApp = state.getString("app");
+            originalTranslation = state.getString("translation");
         }
-        findViewById(R.id.authApply).setOnClickListener(v -> {
-            int selection = theme.getCheckedRadioButtonId();
-            int mode = selection == R.id.authDark ? AppCompatDelegate.MODE_NIGHT_YES
-                    : selection == R.id.authLight ? AppCompatDelegate.MODE_NIGHT_NO
-                    : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
-            setResult(RESULT_OK, new Intent().putExtra("theme", mode)
-                    .putExtra("language", app.getSelectedItemPosition())
-                    .putExtra("translation", translation.getSelectedItemPosition()));
-            finish();
+        work.result.observe(this, result -> {
+            if (result == null) return;
+            if (!work.active()) { finish(); return; }
+            work.consume();
+            if (result.error != 0) {
+                Toast.makeText(this, result.error, Toast.LENGTH_LONG).show();
+            } else if (loaded) {
+                Toast.makeText(this, R.string.auth_settings_saved, Toast.LENGTH_SHORT).show();
+                finish();
+                apply(result.data);
+                return;
+            } else {
+                loaded = true;
+                String mode = result.data.optString("theme");
+                theme.check(mode.equals("DARK") ? R.id.authDark
+                        : mode.equals("LIGHT") ? R.id.authLight : R.id.authSystem);
+                originalApp = result.data.optString("appLanguage");
+                originalTranslation = result.data.optString("translationLanguage");
+                select(app, originalApp);
+                select(translation, originalTranslation);
+            }
+            render();
         });
+        save.setOnClickListener(v -> {
+            if (!loaded) work.start(AccountApi::settings);
+            else {
+                int id = theme.getCheckedRadioButtonId();
+                String mode = id == R.id.authDark ? "DARK" : id == R.id.authLight ? "LIGHT" : "SYSTEM";
+                String language = selected(app, originalApp);
+                String target = selected(translation, originalTranslation);
+                work.start(api -> api.settings(mode, language, target));
+            }
+            render();
+        });
+        if (!loaded && !work.busy()) work.start(AccountApi::settings);
+        if (loaded) {
+            select(app, originalApp);
+            select(translation, originalTranslation);
+        }
+        render();
+    }
+
+    private void select(Spinner spinner, String code) {
+        if (!"vi".equals(code) && !"en".equals(code)) {
+            String[] options = getResources().getStringArray(R.array.auth_language_options);
+            android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
+                    android.R.layout.simple_spinner_item, new String[]{options[0], options[1], code});
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner.setAdapter(adapter);
+            spinner.setSelection(2);
+        } else spinner.setSelection("en".equals(code) ? 1 : 0);
+    }
+
+    private static String selected(Spinner spinner, String original) {
+        int index = spinner.getSelectedItemPosition();
+        return index == 0 ? "vi" : index == 1 ? "en" : original;
+    }
+
+    private void render() {
+        boolean editable = loaded && !work.busy();
+        for (int i = 0; i < theme.getChildCount(); i++) theme.getChildAt(i).setEnabled(editable);
+        app.setEnabled(editable);
+        translation.setEnabled(editable);
+        save.setEnabled(!work.busy());
+        save.setText(work.busy() ? R.string.auth_account_wait
+                : loaded ? R.string.auth_save_profile : R.string.chat_retry);
+    }
+
+    @Override protected void onSaveInstanceState(Bundle out) {
+        out.putBoolean("loaded", loaded);
+        out.putString("app", originalApp);
+        out.putString("translation", originalTranslation);
+        super.onSaveInstanceState(out);
+    }
+
+    public static void apply(JSONObject settings) {
+        String value = settings.optString("theme");
+        int mode = "DARK".equals(value) ? AppCompatDelegate.MODE_NIGHT_YES
+                : "LIGHT".equals(value) ? AppCompatDelegate.MODE_NIGHT_NO
+                : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        if (AppCompatDelegate.getDefaultNightMode() != mode) AppCompatDelegate.setDefaultNightMode(mode);
+        String code = settings.optString("appLanguage");
+        if ("en".equals(code) || "vi".equals(code)) {
+            LocaleListCompat locales = LocaleListCompat.forLanguageTags(code);
+            if (!locales.equals(AppCompatDelegate.getApplicationLocales()))
+                AppCompatDelegate.setApplicationLocales(locales);
+        }
     }
 }

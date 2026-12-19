@@ -61,7 +61,8 @@ public final class LoginIntegration implements LoginActivity.Services {
         if (handle == null || AndroidSessions.get(source).currentHandle() != handle
                 || source.isFinishing() || source.isDestroyed()) return;
         try {
-            NavigationHelper.onAuthenticated(source, handle.accountId, handle);
+            if (calls == ApiClient.HTTP) LoginActivity.acceptVerifiedSession(source, handle);
+            else NavigationHelper.onAuthenticated(source, handle.accountId, handle);
         } catch (IllegalArgumentException invalid) {
             Toast.makeText(source, R.string.auth_login_malformed, Toast.LENGTH_SHORT).show();
         }
