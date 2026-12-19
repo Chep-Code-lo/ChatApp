@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.inspector.WindowInspector;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -44,6 +45,8 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 import okio.Buffer;
+import org.json.JSONException;
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -60,6 +63,8 @@ public class ChatVoiceRotationTest {
     private final CountDownLatch uploading = new CountDownLatch(1);
     private final CountDownLatch release = new CountDownLatch(1);
     private final List<String> attempts = new CopyOnWriteArrayList<>();
+    private final List<String> callActions = new CopyOnWriteArrayList<>();
+    private volatile boolean callsOffline;
 
     @Before public void setup() {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -129,6 +134,73 @@ public class ChatVoiceRotationTest {
         assertTrue(newRecordings().isEmpty());
     }
 
+    @Test public void rejectingIncomingCallKeepsRecordingAndReview() {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            File draft = startRecording(screen);
+            incomingCall(screen);
+            screen.onActivity(host -> {
+                VoiceDraft active = new ViewModelProvider(host).get(VoiceDraftModel.class).draft();
+                assertNotNull(active);
+                assertEquals(draft, active.file);
+                assertTrue(active.recording());
+            });
+            rejectCall(screen);
+            await(screen, "still recording", host -> recordingSeconds(host) >= 1);
+            screen.onActivity(host -> dialogWithButton(host, R.string.chat_voice_stop)
+                    .findViewById(android.R.id.button1).performClick());
+            await(screen, "review", host -> review(host) != null);
+            long length = draft.length();
+            assertTrue(length > 0);
+            incomingCall(screen);
+            rejectCall(screen);
+            await(screen, "restored review", host -> review(host) != null);
+            assertEquals(Set.of(draft), newRecordings());
+            assertEquals(length, draft.length());
+            assertEquals(List.of("REJECT", "REJECT"), callActions);
+            assertTrue(attempts.isEmpty());
+        }
+        assertTrue(newRecordings().isEmpty());
+    }
+
+    @Test public void failedRejectionAndOfflineRefreshRestoreRecorderControls() {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            File draft = startRecording(screen);
+            incomingCall(screen);
+            callsOffline = true;
+            rejectCall(screen);
+            await(screen, "recorder after failed rejection", host -> recordingSeconds(host) >= 1);
+            assertEquals(Set.of(draft), newRecordings());
+            assertEquals(List.of("REJECT"), callActions);
+        }
+    }
+
+    @Test public void acceptingCallReleasesMicAndRestoresReviewAfterHangup() {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            File draft = startRecording(screen);
+            incomingCall(screen);
+            screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
+                    .findViewById(android.R.id.button1).performClick());
+            await(screen, "accepted call", host -> endCallDialog(host) != null);
+            screen.onActivity(host -> {
+                VoiceDraft saved = new ViewModelProvider(host).get(VoiceDraftModel.class).draft();
+                assertNotNull(saved);
+                assertFalse(saved.recording());
+                assertEquals(draft, saved.file);
+                assertTrue(saved.file.length() > 0);
+                assertTrue(review(host) == null);
+                endCallDialog(host).findViewById(android.R.id.button2).performClick();
+            });
+            await(screen, "draft after call", host -> !host.calls.isActive() && review(host) != null);
+            assertEquals(List.of("ACCEPT", "END"), callActions);
+            assertEquals(Set.of(draft), newRecordings());
+            assertTrue(attempts.isEmpty());
+        }
+        assertTrue(newRecordings().isEmpty());
+    }
+
     @Test public void rotationDuringDirectUploadAndRetryDoesNotResendAutomatically() throws Exception {
         try (ActivityScenario<ChatConversationActivity> screen =
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
@@ -151,6 +223,9 @@ public class ChatVoiceRotationTest {
             await(screen, "failed upload", host -> dialogWithButton(host, R.string.chat_voice_retry) != null);
             screen.recreate();
             await(screen, "restored retry", host -> dialogWithButton(host, R.string.chat_voice_retry) != null);
+            incomingCall(screen);
+            rejectCall(screen);
+            await(screen, "retry after call", host -> dialogWithButton(host, R.string.chat_voice_retry) != null);
             assertEquals(1, attempts.size());
             assertTrue(draft.exists());
             screen.onActivity(host -> dialogWithButton(host, R.string.chat_voice_retry)
@@ -163,6 +238,32 @@ public class ChatVoiceRotationTest {
             assertEquals(2, attempts.size());
             assertEquals(attempts.get(0), attempts.get(1));
         }
+    }
+
+    private static void incomingCall(ActivityScenario<ChatConversationActivity> screen) {
+        screen.onActivity(host -> host.calls.changed(29));
+        await(screen, "incoming call", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
+        screen.onActivity(host -> {
+            assertEquals(-1, recordingSeconds(host));
+            assertTrue(review(host) == null);
+            assertTrue(dialogWithButton(host, R.string.chat_voice_retry) == null);
+        });
+    }
+
+    private static void rejectCall(ActivityScenario<ChatConversationActivity> screen) {
+        screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
+                .findViewById(android.R.id.button2).performClick());
+        await(screen, "rejected call", host -> !host.calls.isActive());
+    }
+
+    private static View endCallDialog(Context host) {
+        for (View window : WindowInspector.getGlobalWindowViews()) {
+            TextView end = window.findViewById(android.R.id.button2);
+            if (end != null && end.isShown() && host.getString(R.string.chat_call_end).contentEquals(end.getText())) {
+                return window;
+            }
+        }
+        return null;
     }
 
     private File startRecording(ActivityScenario<ChatConversationActivity> screen) {
@@ -244,6 +345,32 @@ public class ChatVoiceRotationTest {
         String path = request.url().encodedPath();
         if (!"example.invalid".equals(request.url().host()) || !"Bearer fixture".equals(request.header("Authorization"))) {
             throw new IOException("Unexpected request");
+        }
+        if (callsOffline && "/api/v1/direct-chat/calls/active".equals(path)) {
+            throw new IOException("Offline during call refresh");
+        }
+        if ("/api/v1/direct-chat/calls/29".equals(path)) {
+            String status = "RINGING";
+            if ("POST".equals(request.method())) {
+                Buffer buffer = new Buffer();
+                request.body().writeTo(buffer);
+                try {
+                    String action = new JSONObject(buffer.readUtf8()).getString("action");
+                    callActions.add(action);
+                    if (callsOffline) throw new IOException("Offline during call decision");
+                    switch (action) {
+                        case "REJECT": status = "REJECTED"; break;
+                        case "ACCEPT": status = "ACCEPTED"; break;
+                        case "END": status = "ENDED"; break;
+                        default: throw new IOException("Unexpected call action");
+                    }
+                } catch (JSONException invalid) {
+                    throw new IOException(invalid);
+                }
+            } else if (!"GET".equals(request.method())) {
+                throw new IOException("Unexpected call method");
+            }
+            return reply(request, 200, "{\"callId\":29,\"callerId\":3,\"status\":\"" + status + "\"}");
         }
         if ("POST".equals(request.method()) && "/api/v1/direct-chat/conversations/17/voice".equals(path)) {
             MultipartBody multipart = (MultipartBody) request.body();

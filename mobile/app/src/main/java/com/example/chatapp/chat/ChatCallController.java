@@ -71,13 +71,19 @@ final class ChatCallController {
     }
 
     void refresh() {
+        long pending = callId;
         runCall(() -> activity.session.data.getActiveCall(), active -> {
             if (active != null) {
                 onCall(active);
             } else if (callId != 0) {
                 close();
             }
-        }, () -> {});
+        }, () -> {
+            // If a decision and its reconciliation both failed, the dismissed ringing
+            // prompt must not leave an invisible recording behind a stale call ID.
+            if (pending != 0 && pending == callId && peer == null && callStatus == null
+                    && (callDialog == null || !callDialog.isShowing())) close();
+        });
     }
 
     void history(String path, String cursor) {
@@ -133,18 +139,21 @@ final class ChatCallController {
                 return;
             }
             starting = true;
-            activity.prepareForCallAudio();
+            activity.onCallAudioChanged(false);
             runCall(() -> activity.session.data.post(path + "/calls", ChatData.object("clientCallId", clientId)), call -> {
                 starting = false;
                 outgoingId = null;
                 if (call == null || call.optLong("callId") <= 0 || call.optLong("callerId") != activity.session.user) {
+                    activity.onCallAudioChanged(false);
                     callError();
                     return;
                 }
                 mediaConsentCall = call.optLong("callId");
                 onCall(call);
+                if (!isActive()) activity.onCallAudioChanged(false);
             }, () -> {
                 starting = false;
+                activity.onCallAudioChanged(false);
                 callError();
             });
         });
@@ -186,7 +195,7 @@ final class ChatCallController {
         if (callDialog != null) {
             callDialog.dismiss();
         }
-        activity.prepareForCallAudio();
+        activity.onCallAudioChanged(!"RINGING".equals(status));
         if ("RINGING".equals(status)) {
             var dialog = new AlertDialog.Builder(activity).setCancelable(false)
                     .setMessage(caller ? R.string.chat_call_outgoing : R.string.chat_call_incoming)
@@ -293,6 +302,7 @@ final class ChatCallController {
             peer.close();
             peer = null;
         }
+        activity.onCallAudioChanged(false);
     }
 
     private void callError() {

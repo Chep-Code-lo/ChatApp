@@ -22,7 +22,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
-import com.example.chatapp.MainActivity;
+import com.example.chatapp.auth.LoginActivity;
 import com.example.chatapp.R;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -63,13 +63,13 @@ public class MediaGalleryDialogTest {
     private volatile boolean blockSecond;
     private final AtomicBoolean active = new AtomicBoolean(true);
     private Object login = new Object();
-    private ActivityScenario<MainActivity> screen;
+    private ActivityScenario<LoginActivity> screen;
     private MediaFileSource files;
     private final ActivityLifecycleCallback rebind = (activity, stage) -> {
-        if (activity instanceof MainActivity && stage == Stage.CREATED) bind((MainActivity) activity);
+        if (activity instanceof LoginActivity && stage == Stage.CREATED) bind((LoginActivity) activity);
     };
 
-    private Runnable bind(MainActivity host) {
+    private Runnable bind(LoginActivity host) {
         return MediaPickerDialog.bind(host, login, 5, 81, files, item -> handoffs.incrementAndGet());
     }
 
@@ -80,7 +80,7 @@ public class MediaGalleryDialogTest {
         files = new MediaFileSource(5, ORIGIN, client, path -> new Request.Builder()
                 .url(ORIGIN + "/api/v1" + path).header("Authorization", "Bearer test-only"), active::get);
         runner.runOnMainSync(() -> ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(rebind));
-        screen = ActivityScenario.launch(new Intent(runner.getTargetContext(), MainActivity.class)
+        screen = ActivityScenario.launch(new Intent(runner.getTargetContext(), LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         screen.onActivity(host -> bind(host).run());
         runner.waitForIdleSync();
@@ -155,24 +155,24 @@ public class MediaGalleryDialogTest {
         assertEquals("Bearer test-only", request.header("Authorization"));
     }
 
-    private static Fragment picker(MainActivity host) {
+    private static Fragment picker(LoginActivity host) {
         return host.getSupportFragmentManager().findFragmentByTag("media.picker");
     }
 
-    private static View gallery(MainActivity host) {
+    private static View gallery(LoginActivity host) {
         return picker(host).getChildFragmentManager().findFragmentByTag("media.gallery").requireView();
     }
 
-    private static RecyclerView list(MainActivity host) {
+    private static RecyclerView list(LoginActivity host) {
         return gallery(host).findViewById(R.id.mediaFileContainer);
     }
 
-    private static boolean rowNamed(MainActivity host, int position, String name) {
+    private static boolean rowNamed(LoginActivity host, int position, String name) {
         RecyclerView.ViewHolder row = list(host).findViewHolderForAdapterPosition(position);
         return row != null && name.contentEquals(row.itemView.<TextView>findViewById(R.id.mediaItemName).getText());
     }
 
-    private void await(Predicate<MainActivity> condition) {
+    private void await(Predicate<LoginActivity> condition) {
         long deadline = SystemClock.uptimeMillis() + 6000;
         AtomicBoolean done = new AtomicBoolean();
         while (SystemClock.uptimeMillis() < deadline) {
