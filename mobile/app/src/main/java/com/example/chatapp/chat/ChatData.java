@@ -403,6 +403,12 @@ final class ChatData {
         return execute(request("/calls/active").build());
     }
 
+    Call iceServers() throws IOException {
+        // ICE is a shared WebRTC endpoint, outside /direct-chat and /calls.
+        return jsonCalls.newCall(apiRequest("/webrtc/ice-servers")
+                .header("Cache-Control", "no-cache, no-store").get().build());
+    }
+
     private Request.Builder request(String path) throws IOException {
         return authenticatedRequest(DIRECT_ROOT, path);
     }
