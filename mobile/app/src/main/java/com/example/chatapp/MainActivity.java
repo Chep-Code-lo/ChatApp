@@ -28,7 +28,7 @@ public class MainActivity extends AppCompatActivity {
         bars.setAppearanceLightNavigationBars(light);
 
         // LoginActivity has no authentication handler yet. Do not collect credentials here.
-        findViewById(R.id.authEmailLayout).setEnabled(false);
+        findViewById(R.id.authPhoneLayout).setEnabled(false);
         findViewById(R.id.authPasswordLayout).setEnabled(false);
         for (int id : new int[]{R.id.authLoginButton, R.id.authRegisterButton}) {
             View button = findViewById(id);

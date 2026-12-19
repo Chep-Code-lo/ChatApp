@@ -52,6 +52,7 @@ public class SessionAccessTest {
 
     private static void checkSignedOut(MainActivity activity) {
         assertTrue(activity.findViewById(R.id.coreAuthNotice).isShown());
+        assertFalse(activity.findViewById(R.id.authPhone).isEnabled());
         assertFalse(activity.findViewById(R.id.authPassword).isEnabled());
         assertFalse(activity.findViewById(R.id.authLoginButton).isEnabled());
         assertFalse(activity.findViewById(R.id.authRegisterButton).isEnabled());
