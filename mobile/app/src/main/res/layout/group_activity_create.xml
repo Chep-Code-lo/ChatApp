@@ -67,7 +67,7 @@
                 android:layout_marginTop="22dp"
                 android:hint="@string/group_ui_name_label"
                 app:counterEnabled="true"
-                app:counterMaxLength="40"
+                app:counterMaxLength="100"
                 app:helperText="@string/group_ui_name_helper">
 
                 <com.google.android.material.textfield.TextInputEditText
@@ -77,7 +77,7 @@
                     android:hint="@string/group_ui_name_hint"
                     android:imeOptions="actionNext"
                     android:inputType="textCapSentences"
-                    android:maxLength="40"
+                    android:maxLength="100"
                     android:minHeight="56dp"
                     android:singleLine="true"
                     android:textAppearance="@style/Text.Luma.Body15" />
@@ -89,8 +89,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:textAppearance="@style/Text.Luma.Caption11"
-                android:textColor="@color/luma_accent_text"
-                tools:text="ĐÃ CHỌN · 2" />
+                android:textColor="@color/luma_accent_text" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/groupSelectedChips"
@@ -136,7 +135,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:nestedScrollingEnabled="false"
-                tools:itemCount="4"
                 tools:listitem="@layout/group_item_person" />
 
             <TextView
@@ -145,7 +143,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:padding="24dp"
-                android:text="@string/group_ui_no_results"
+                android:text="@string/group_ui_no_user_results"
                 android:textAppearance="@style/Text.Luma.Label13"
                 android:textColor="@color/luma_secondary"
                 android:visibility="gone" />

@@ -1,0 +1,18 @@
+<resources>
+    <string name="group_manage_role">%1$s · Quản lý quyền</string>
+    <string name="group_promote">Cấp quyền quản trị</string>
+    <string name="group_demote">Thu hồi quyền quản trị</string>
+    <string name="group_transfer">Chuyển quyền trưởng nhóm</string>
+    <string name="group_promote_confirm">Cho phép %1$s quản lý thành viên, thông tin và liên kết mời của nhóm “%2$s”?</string>
+    <string name="group_demote_confirm">Đưa %1$s về vai trò thành viên trong nhóm “%2$s”? Các liên kết mời do người này tạo sẽ bị thu hồi.</string>
+    <string name="group_transfer_confirm">Chuyển quyền trưởng nhóm “%2$s” cho %1$s? Bạn sẽ trở thành quản trị viên và không thể tự lấy lại quyền trưởng nhóm.</string>
+    <string name="group_role_saved">Đã cập nhật vai trò thành viên.</string>
+    <string name="group_transfer_saved">Đã chuyển quyền trưởng nhóm. Bạn hiện là quản trị viên.</string>
+    <string name="group_role_denied">Chỉ trưởng nhóm mới được thay đổi vai trò.</string>
+    <string name="group_role_leave_hint">Chạm vào tên một thành viên và chọn “Chuyển quyền trưởng nhóm” trước khi rời nhóm.</string>
+    <string name="group_members_forbidden">Bạn không có quyền thực hiện thao tác này hoặc danh sách bạn bè đã thay đổi.</string>
+    <string name="group_members_missing">Không tìm thấy nhóm hoặc thành viên.</string>
+    <string name="group_members_closed">Nhóm đã đóng.</string>
+    <string name="group_members_changed">Thông tin nhóm đã thay đổi. Hãy kiểm tra lại danh sách.</string>
+    <string name="group_members_unavailable">Bạn không còn quyền truy cập hoặc nhóm không tồn tại.</string>
+</resources>

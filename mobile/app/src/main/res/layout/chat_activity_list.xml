@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/luma_background"
+    android:orientation="vertical"
+    tools:context=".chat.ChatListActivity">
+
+    <include layout="@layout/common_toolbar" />
+
+    <TextView
+        android:id="@+id/chatSearchCount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="8dp"
+        android:textAppearance="@style/Text.Luma.Label"
+        android:textColor="@color/luma_secondary" />
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/chatSearchList"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            tools:listitem="@layout/chat_item_conversation" />
+
+        <TextView
+            android:id="@+id/chatSearchEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="32dp"
+            android:text="@string/chat_empty_title"
+            android:textAppearance="@style/Text.Luma.Body"
+            android:textColor="@color/luma_text"
+            android:visibility="gone" />
+    </FrameLayout>
+    <include layout="@layout/common_bottom_navigation" />
+</LinearLayout>

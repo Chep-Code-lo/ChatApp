@@ -1,0 +1,61 @@
+package com.example.chatapp.chat.service;
+
+import com.example.chatapp.chat.repository.MessageSendRepository;
+import com.example.chatapp.common.push.FcmClient;
+import jakarta.annotation.PreDestroy;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Component;
+
+@Component
+@RequiredArgsConstructor
+@Slf4j
+public class MessagePush {
+    private final MessageSendRepository repository;
+    private final FcmClient fcm;
+    private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(128), Thread.ofPlatform().name("message-push-", 0).factory());
+
+    // Delivery is published after commit. Keep only identifiers in the bounded queue.
+    @EventListener
+    public void onMessage(MessageSendService.Delivery delivery) {
+        if (!fcm.enabled()) return;
+        var message = delivery.event().data();
+        String id = message.messageId();
+        String conversation = message.conversationId();
+        long sender = Long.parseLong(message.sender().userId());
+        var recipients = delivery.recipients().stream().filter(user -> user != sender).toList();
+        if (recipients.isEmpty()) return;
+        try {
+            workers.execute(() -> send(conversation, id, recipients));
+        } catch (RejectedExecutionException busy) {
+            log.warn("Message notification queue full");
+        }
+    }
+
+    private void send(String conversation, String id, List<Long> recipients) {
+        try {
+            var data = Map.of("type", "message.created", "conversationId", conversation, "messageId", id);
+            var android = Map.of("priority", "NORMAL", "ttl", "3600s");
+            for (var device : repository.activeDevices(Long.parseLong(conversation), recipients)) {
+                fcm.send(device, data, android);
+            }
+        } catch (InterruptedException stop) {
+            Thread.currentThread().interrupt();
+        } catch (Exception failure) {
+            log.warn("FCM message delivery unavailable ({})", failure.getClass().getSimpleName());
+        }
+    }
+
+    @PreDestroy
+    void close() {
+        workers.shutdownNow();
+    }
+}

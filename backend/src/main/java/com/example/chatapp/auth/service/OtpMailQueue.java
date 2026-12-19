@@ -7,6 +7,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
 
 import com.example.chatapp.auth.entity.OtpPurpose;
 
@@ -69,6 +70,11 @@ final class OtpMailQueue implements OtpService.MailQueue, AutoCloseable {
             slots.release();
             log.warn("OTP mail queue stopped");
         }
+    }
+
+    @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
+    void logQueueDepth() {
+        log.info("OTP queue waiting={} active={}", executor.getQueue().size(), executor.getActiveCount());
     }
 
     @Override

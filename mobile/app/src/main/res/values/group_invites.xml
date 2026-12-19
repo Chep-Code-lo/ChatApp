@@ -1,0 +1,22 @@
+<resources>
+    <string name="group_invites">Mã mời</string>
+    <string name="group_invite_join">Vào nhóm</string>
+    <string name="group_invite_join_title">Tham gia bằng mã mời</string>
+    <string name="group_invite_input">Dán mã mời</string>
+    <string name="group_invite_create">Tạo mã mời</string>
+    <string name="group_invite_hours">Thời hạn từ 1 đến 168 giờ</string>
+    <string name="group_invite_invalid">Hãy nhập mã mời hợp lệ.</string>
+    <string name="group_invite_empty">Nhóm chưa có mã mời còn hiệu lực.</string>
+    <string name="group_invite_row">Mã #%1$d · Người tạo #%2$d\nHết hạn %3$s</string>
+    <string name="group_invite_revoke">Thu hồi mã</string>
+    <string name="group_invite_revoke_text">Thu hồi mã #%1$d? Người nhận sẽ không thể dùng mã này để vào nhóm.</string>
+    <string name="group_invite_revoked">Đã thu hồi mã mời.</string>
+    <string name="group_invite_created">Mã mời #%1$d</string>
+    <string name="group_invite_once">Mã chỉ hiện một lần và hết hạn lúc %1$s. Chỉ gửi mã cho người bạn muốn mời. Người nhận chọn Vào nhóm rồi dán mã.\n\n%2$s</string>
+    <string name="group_invite_copy">Sao chép mã</string>
+    <string name="group_invite_join_denied">Bạn cần liên hệ quản trị viên để được thêm lại vào nhóm.</string>
+    <string name="group_invite_retry">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.</string>
+    <string name="group_invite_wait">Hãy thử lại sau %1$d giây.</string>
+    <string name="group_invite_uncertain">Chưa xác nhận được kết quả. Kiểm tra lại danh sách trước khi thử lại.</string>
+    <string name="group_invite_expired">Mã mời không hợp lệ, đã hết hạn hoặc bị thu hồi.</string>
+</resources>

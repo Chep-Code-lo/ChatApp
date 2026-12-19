@@ -33,7 +33,6 @@
     <string name="auth_email_error">Nhập một địa chỉ email hợp lệ.</string>
     <string name="auth_password_error">Mật khẩu cần ít nhất 8 ký tự.</string>
     <string name="auth_confirm_error">Hai mật khẩu chưa trùng nhau.</string>
-    <string name="auth_saved">Đã lưu hồ sơ trên thiết bị.</string>
     <string name="auth_photo_error">Không đọc được ảnh. Bạn hãy chọn ảnh khác.</string>
     <string name="auth_local_email">Chưa cập nhật email</string>
     <string name="auth_logout_title">Bạn muốn đăng xuất?</string>
@@ -49,4 +48,9 @@
     <string name="auth_login_loading">Đang đăng nhập…</string>
     <string name="auth_login_unavailable">Bản này chưa kết nối dịch vụ đăng nhập. Thông tin của bạn chưa được gửi.</string>
     <string name="auth_invalid_credentials">Số điện thoại hoặc mật khẩu không đúng.</string>
-    <string name="auth_account_exists">Thiết bị đã có tài khoản. Hãy đăng nhập bằng tài khoản hiện có.</string></resources>
+    <string name="auth_profile_loading">Đang tải hồ sơ…</string>
+    <string name="auth_profile_load_failed">Không thể tải hồ sơ.</string>
+    <string name="auth_saved">Đã lưu hồ sơ.</string>
+    <string name="auth_account_exists">Tài khoản đã tồn tại. Hãy đăng nhập để tiếp tục.</string>
+
+</resources>
