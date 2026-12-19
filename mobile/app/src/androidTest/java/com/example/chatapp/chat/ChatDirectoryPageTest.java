@@ -68,19 +68,78 @@ public class ChatDirectoryPageTest {
                 page(null, group), item -> ""));
     }
 
-    @Test public void directSearchKeepsNumericAnchorsAndNeverAddsBadges() throws JSONException {
+    private static JSONObject message(Object id) throws JSONException {
         JSONObject user = new JSONObject().put("userId", 9).put("displayName", "Lan");
-        JSONObject message = new JSONObject().put("conversationId", 4).put("messageId", 18)
-                .put("type", "TEXT").put("sender", user).put("originalText", "Hi");
+        return new JSONObject().put("conversationId", 4).put("messageId", id)
+                .put("type", "TEXT").put("sender", user).put("text", "Hi")
+                .put("createdAt", "2026-12-17T18:15:45Z");
+    }
+
+    private static ChatDirectoryPage hits(JSONObject page) throws JSONException {
+        return ChatDirectoryPage.messages(4, ConversationRow.Type.DIRECT, page, item -> item.optString("text"));
+    }
+
+    @Test public void directHitsRequireScopeAndNeverAddBadges() throws JSONException {
+        JSONObject message = message(18).put("unreadCount", 17);
+        JSONObject user = message.getJSONObject("sender");
         ConversationRow person = new ChatDirectoryPage(USERS, page(null, user), item -> "")
                 .rows.get(0);
-        ConversationRow hit = new ChatDirectoryPage(MESSAGES, page("18", message),
-                item -> item.optString("originalText")).rows.get(0);
+        assertThrows(JSONException.class, () -> new ChatDirectoryPage(MESSAGES, page(null, message), item -> ""));
+        assertThrows(JSONException.class, () -> ChatDirectoryPage.messages(0, ConversationRow.Type.DIRECT,
+                page(null), item -> ""));
+        assertThrows(JSONException.class, () -> ChatDirectoryPage.messages(4, null, page(null), item -> ""));
+        ConversationRow hit = hits(page(null, message)).rows.get(0);
         assertEquals(9, person.id);
+        assertEquals(MESSAGES, hit.source);
         assertEquals(4, hit.id);
         assertEquals(18, hit.anchor);
         assertEquals(ConversationRow.Type.DIRECT, hit.type);
+        assertEquals("Lan", hit.title);
         assertEquals("Hi", hit.preview);
         assertEquals("", hit.badge());
+        assertTrue(hits(page(null)).rows.isEmpty());
+    }
+
+    @Test public void groupHitsPreserveExactIdsOrderPreviewAndOpaqueCursor() throws JSONException {
+        long conversation = 9007199254740993L;
+        JSONObject one = message("9007199254740995").put("conversationId", Long.toString(conversation));
+        JSONObject two = message(9007199254740994L).put("conversationId", conversation).put("type", "IMAGE");
+        ChatDirectoryPage result = ChatDirectoryPage.messages(conversation, ConversationRow.Type.GROUP,
+                page("a+/=&", one, two), item -> item.optString("type") + " " + item.optString("text"));
+        assertEquals("a+/=&", result.next);
+        assertEquals(2, result.rows.size());
+        assertEquals(9007199254740995L, result.rows.get(0).anchor);
+        ConversationRow hit = result.rows.get(1);
+        assertEquals(9007199254740994L, hit.anchor);
+        assertEquals(conversation, hit.id);
+        assertEquals(ConversationRow.Type.GROUP, hit.type);
+        assertEquals("IMAGE Hi", hit.preview);
+        assertEquals("", hit.badge());
+    }
+
+    @Test public void rejectsForeignDuplicateUnorderedAndMalformedMessageIds() {
+        assertThrows(JSONException.class, () -> hits(page(null, message(4), message(3).put("conversationId", 5))));
+        assertThrows(JSONException.class, () -> hits(page(null, message(4), message("4"))));
+        assertThrows(JSONException.class, () -> hits(page(null, message(4), message(5))));
+        for (Object id : new Object[]{0, -1, "1.5", 1.5, "9223372036854775808", JSONObject.NULL}) {
+            assertThrows(JSONException.class, () -> hits(page(null, message(id))));
+        }
+    }
+
+    @Test public void rejectsMissingSenderDetailsAndMalformedSearchCursors() throws JSONException {
+        JSONObject hit = message(7);
+        assertThrows(JSONException.class, () -> hits(page("cursor")));
+        assertThrows(JSONException.class, () -> hits(page(" ", hit)));
+        assertThrows(JSONException.class, () -> hits(page("cursor", hit).put("nextCursor", 7)));
+        assertThrows(JSONException.class, () -> hits(page("cursor", hit).put("hasMore", false)));
+        assertThrows(JSONException.class, () -> hits(page(null, hit).put("hasMore", "false")));
+        assertThrows(JSONException.class, () -> hits(page(null, hit).put("hasMore", true)));
+        JSONObject sender = hit.getJSONObject("sender");
+        sender.put("userId", 0);
+        assertThrows(JSONException.class, () -> hits(page(null, hit)));
+        sender.put("userId", "9").put("displayName", " ");
+        assertThrows(JSONException.class, () -> hits(page(null, hit)));
+        sender.put("displayName", JSONObject.NULL);
+        assertThrows(JSONException.class, () -> hits(page(null, hit)));
     }
 }

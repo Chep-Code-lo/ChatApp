@@ -17,17 +17,54 @@ final class ChatDirectoryPage {
 
     ChatDirectoryPage(Source source, JSONObject page, Function<JSONObject, String> preview)
             throws JSONException {
+        this(source, 0, null, page, preview);
+    }
+
+    static ChatDirectoryPage messages(long conversation, Type type, JSONObject page,
+                                      Function<JSONObject, String> preview) throws JSONException {
+        return new ChatDirectoryPage(Source.MESSAGES, conversation, type, page, preview);
+    }
+
+    private ChatDirectoryPage(Source source, long conversation, Type type, JSONObject page,
+                              Function<JSONObject, String> preview) throws JSONException {
+        if (source == null || (source == Source.MESSAGES && (conversation <= 0 || type == null))) {
+            throw new JSONException("Missing directory scope");
+        }
         if (page == null) throw new JSONException("Missing directory page");
         JSONArray items = page.getJSONArray("items");
-        next = ChatData.cursor(page);
-        if (page.getBoolean("hasMore") != (next != null)) {
+        Object cursor = page.isNull("nextCursor") ? null : page.opt("nextCursor");
+        if (cursor != null && (!(cursor instanceof String) || ((String) cursor).isBlank())) {
+            throw new JSONException("Invalid directory cursor");
+        }
+        next = (String) cursor;
+        if (!Boolean.valueOf(next != null).equals(page.opt("hasMore"))
+                || (items.length() == 0 && next != null)) {
             throw new JSONException("Inconsistent directory cursor");
         }
         List<ConversationRow> decoded = new ArrayList<>(items.length());
+        long previous = 0;
         for (int i = 0; i < items.length(); i++) {
             JSONObject item = items.getJSONObject(i);
-            decoded.add(source == Source.CONVERSATIONS
-                    ? conversation(item, preview) : directResult(source, item, preview));
+            if (source == Source.CONVERSATIONS) {
+                decoded.add(conversation(item, preview));
+            } else if (source == Source.USERS) {
+                decoded.add(new ConversationRow(source, Type.DIRECT, id(item, "userId"), 0,
+                        item.getString("displayName"), "", "", 0));
+            } else {
+                long anchor = id(item, "messageId");
+                if (id(item, "conversationId") != conversation || (i > 0 && anchor >= previous)) {
+                    throw new JSONException("Unexpected search conversation or message order");
+                }
+                JSONObject sender = item.getJSONObject("sender");
+                id(sender, "userId");
+                Object name = sender.opt("displayName");
+                if (!(name instanceof String) || ((String) name).isBlank()) {
+                    throw new JSONException("Missing sender name");
+                }
+                decoded.add(new ConversationRow(source, type, conversation, anchor,
+                        (String) name, preview.apply(item), time(item), 0));
+                previous = anchor;
+            }
         }
         rows = List.copyOf(decoded);
     }
@@ -52,28 +89,16 @@ final class ChatDirectoryPage {
                 last == null ? "" : preview.apply(last), time(last), item.getLong("unreadCount"));
     }
 
-    // Only the two legacy search sources return people and numeric message anchors.
-    private static ConversationRow directResult(Source source, JSONObject item,
-                                                 Function<JSONObject, String> preview) throws JSONException {
-        boolean message = source == Source.MESSAGES;
-        JSONObject person = message ? item.getJSONObject("sender") : item;
-        return new ConversationRow(source, Type.DIRECT, id(item, message ? "conversationId" : "userId"),
-                message ? id(item, "messageId") : 0, person.getString("displayName"),
-                message ? preview.apply(item) : "", message ? time(item) : "", 0);
-    }
-
     private static String time(JSONObject message) {
         return message == null ? "" : MessageDisplay.time(message.optString("createdAt"), ZoneId.systemDefault());
     }
 
     private static long id(JSONObject item, String key) throws JSONException {
         // Android's getLong can round decimal strings above 2^53.
-        try {
-            long value = Long.parseLong(item.getString(key));
-            if (value > 0) return value;
-        } catch (NumberFormatException invalid) {
-            throw new JSONException("Malformed " + key);
+        long value = ChatData.id(item, key);
+        if (value == 0 || !Long.toString(value).equals(item.optString(key))) {
+            throw new JSONException("Invalid " + key);
         }
-        throw new JSONException("Invalid " + key);
+        return value;
     }
 }
