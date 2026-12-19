@@ -69,17 +69,8 @@ public class DirectChatService {
         if (peer <= 0 || me == peer) {
             throw invalid("Người đối thoại không hợp lệ");
         }
-<<<<<<< HEAD
-        var pair = repository.openPair(me, peer).orElseThrow(() ->
-                new ApiException(HttpStatus.NOT_FOUND, "CHAT_USER_NOT_FOUND", "Không tìm thấy người đối thoại"));
-        if (pair.created()) {
-            events.publishEvent(new Changed(me, peer, pair.id()));
-        }
-        return conversation(me, pair.id());
-=======
         var opened = conversations.open(me, peer);
         return conversation(me, Long.parseLong(opened.conversation().conversationId()));
->>>>>>> main
     }
 
     public Conversation conversation(long me, long id) {

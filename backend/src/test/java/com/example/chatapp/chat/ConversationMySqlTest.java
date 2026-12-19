@@ -3,17 +3,20 @@ package com.example.chatapp.chat;
 import com.example.chatapp.chat.controller.ConversationController;
 import com.example.chatapp.chat.dto.ChatMessageDto.Send;
 import com.example.chatapp.chat.dto.ChatMessageDto.Type;
+import com.example.chatapp.chat.dto.ConversationDto.Detail;
 import com.example.chatapp.chat.dto.ConversationDto.Direct;
-import com.example.chatapp.chat.repository.ConversationListRepository;
+import com.example.chatapp.chat.dto.ConversationDto.Summary;
+import com.example.chatapp.chat.repository.ConversationRepository;
 import com.example.chatapp.chat.repository.DirectChatRepository;
+import com.example.chatapp.chat.repository.MessageViewRepository;
 import com.example.chatapp.chat.service.ConversationService;
 import com.example.chatapp.chat.service.DirectChatService;
 import com.example.chatapp.chat.service.MessageSendService;
 import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.common.security.CurrentUser;
+import com.example.chatapp.realtime.RealtimePublisher;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -22,8 +25,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.orm.jpa.JpaTransactionManager;
@@ -31,20 +36,19 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @EnabledIfEnvironmentVariable(named = "CHAT_SEND_TEST_DB_URL", matches = ".+")
 @SpringJUnitConfig(ConversationMySqlTest.Config.class)
 class ConversationMySqlTest {
     @TestConfiguration(proxyBeanMethods = false)
     @Import({MessageSendMySqlTest.Config.class, ConversationController.class, ConversationService.class,
-            DirectChatService.class, DirectChatRepository.class, ConversationListRepository.class})
+            DirectChatService.class, DirectChatRepository.class, ConversationRepository.class, MessageViewRepository.class})
+    // The cursor codec and the after-commit listener are package-private service components.
+    @ComponentScan(basePackageClasses = ConversationService.class, useDefaultFilters = false,
+            includeFilters = @ComponentScan.Filter(type = FilterType.REGEX, pattern = ".*[.](ChatCursor|ConversationEvents)"))
     static class Config {
-        final List<ConversationService.Delivery> deliveries = new CopyOnWriteArrayList<>();
-
-        @EventListener
-        void delivered(ConversationService.Delivery delivery) {
-            deliveries.add(delivery);
-        }
+        @Bean RealtimePublisher realtime() { return mock(RealtimePublisher.class); }
     }
 
     @Autowired ConversationController controller;
@@ -53,12 +57,12 @@ class ConversationMySqlTest {
     @Autowired MessageSendService messages;
     @Autowired JpaTransactionManager transactions;
     @Autowired JdbcClient jdbc;
-    @Autowired Config config;
+    @Autowired RealtimePublisher realtime;
     long a, b;
 
     @BeforeEach
     void setup() {
-        config.deliveries.clear();
+        clearInvocations(realtime);
         a = user("Alice");
         b = user("Bình");
     }
@@ -73,21 +77,26 @@ class ConversationMySqlTest {
         assertEquals("Bình", first.getBody().name());
         assertEquals("Alice", second.getBody().name());
         assertNull(first.getBody().lastMessage());
-        assertEquals(2, config.deliveries.size());
-        assertEquals("conversation.updated", config.deliveries.getFirst().event().type());
-        assertEquals(first.getBody(), config.deliveries.getFirst().event().data());
-        assertEquals(b, config.deliveries.getLast().recipient());
-        assertEquals(second.getBody(), config.deliveries.getLast().event().data());
+        verifyUpdate(a, first.getBody());
+        verifyUpdate(b, second.getBody());
+        verifyNoMoreInteractions(realtime);
+    }
+
+    private void verifyUpdate(long recipient, Detail detail) {
+        var expected = new Summary(detail.conversationId(), detail.type(), detail.name(), detail.avatarFileId(),
+                detail.lastMessage(), detail.unreadCount(), detail.updatedAt());
+        verify(realtime).publishToUsers(eq(List.of(recipient)), argThat(event ->
+                "conversation.updated".equals(event.type()) && expected.equals(event.data())));
     }
 
     @Test
     void rollbackDoesNotPublishOrPersist() {
         new TransactionTemplate(transactions).executeWithoutResult(tx -> {
             service.open(a, b);
-            assertTrue(config.deliveries.isEmpty());
+            verifyNoInteractions(realtime);
             tx.setRollbackOnly();
         });
-        assertTrue(config.deliveries.isEmpty());
+        verifyNoInteractions(realtime);
         assertTrue(service.list(a, null, null, 20).items().isEmpty());
     }
 
@@ -103,7 +112,7 @@ class ConversationMySqlTest {
             assertEquals(left.conversation().conversationId(), right.conversation().conversationId());
             assertEquals(left.conversation().conversationId(), Long.toString(legacy.open(b, a).conversationId()));
         }
-        assertEquals(2, config.deliveries.size());
+        verify(realtime, times(2)).publishToUsers(anyCollection(), argThat(event -> "conversation.updated".equals(event.type())));
         assertEquals(1, service.list(a, null, null, 20).items().size());
     }
 

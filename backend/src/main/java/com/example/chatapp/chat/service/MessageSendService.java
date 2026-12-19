@@ -9,10 +9,7 @@ import com.example.chatapp.chat.repository.MessageSendRepository.Stored;
 import com.example.chatapp.common.dto.AttachmentDto;
 import com.example.chatapp.common.dto.RealtimeEvent;
 import com.example.chatapp.common.exception.ApiException;
-<<<<<<< HEAD
-=======
 import com.example.chatapp.common.ratelimit.MessageRateLimit;
->>>>>>> main
 import com.example.chatapp.media.service.MediaAttachmentService;
 import java.util.List;
 import java.util.Map;
@@ -40,11 +37,7 @@ public class MessageSendService {
     private final MessageRateLimit limit;
 
     public MessageSendService(MessageSendRepository repository, MediaAttachmentService media,
-<<<<<<< HEAD
-                              ApplicationEventPublisher events) {
-=======
                               ApplicationEventPublisher events, MessageRateLimit limit) {
->>>>>>> main
         this.repository = repository;
         this.media = media;
         this.events = events;
@@ -67,10 +60,7 @@ public class MessageSendService {
             throw missing();
         }
 
-<<<<<<< HEAD
-=======
         limit.acquire(user, 1);
->>>>>>> main
         long id;
         try {
             id = repository.insert(user, conversation, request);

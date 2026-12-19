@@ -1,6 +1,8 @@
 package com.example.chatapp.chat;
 
 import com.example.chatapp.chat.controller.ConversationController;
+import com.example.chatapp.chat.dto.ConversationDto.Detail;
+import com.example.chatapp.chat.dto.ConversationDto.Member;
 import com.example.chatapp.chat.dto.ConversationDto.Opened;
 import com.example.chatapp.chat.dto.ConversationDto.Summary;
 import com.example.chatapp.chat.service.ConversationService;
@@ -45,13 +47,16 @@ class ConversationControllerTest {
     }
 
     @Test
-    void directUsesAuthenticatedOwnerAndReturnsSummary() throws Exception {
-        when(service.open(7, 8L)).thenReturn(new Opened(row, true), new Opened(row, false));
+    void directUsesAuthenticatedOwnerAndReturnsDetail() throws Exception {
+        var detail = new Detail(row, List.of(new Member("7", "An", null, null),
+                new Member("8", "Bình", null, null)));
+        when(service.open(7, 8L)).thenReturn(new Opened(detail, true), new Opened(detail, false));
         mvc.perform(post(ROOT + "/direct").contentType(MediaType.APPLICATION_JSON).content("{\"userId\":\"8\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.conversationId").value("17"))
-                .andExpect(jsonPath("$.name").value("Bình"));
+                .andExpect(jsonPath("$.name").value("Bình"))
+                .andExpect(jsonPath("$.members[1].userId").value("8"));
         mvc.perform(post(ROOT + "/direct").contentType(MediaType.APPLICATION_JSON).content("{\"userId\":8}"))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk()).andExpect(jsonPath("$.members.length()").value(2));
     }
 
     @Test
