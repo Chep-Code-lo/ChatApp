@@ -9,7 +9,7 @@ import android.os.SystemClock;
 import android.widget.EditText;
 import android.widget.Toast;
 import androidx.lifecycle.ViewModelProvider;
-import com.example.chatapp.MainActivity;
+import com.example.chatapp.auth.LoginActivity;
 
 import com.example.chatapp.R;
 import com.google.android.material.textfield.TextInputLayout;
@@ -53,7 +53,7 @@ public class ResetPasswordActivity extends RecoveryActivity {
             flow.consume();
             if (result.message == 0) {
                 Toast.makeText(this, R.string.auth_reset_done, Toast.LENGTH_LONG).show();
-                startActivity(new Intent(this, MainActivity.class)
+                startActivity(new Intent(this, LoginActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
                 finish();
             } else {

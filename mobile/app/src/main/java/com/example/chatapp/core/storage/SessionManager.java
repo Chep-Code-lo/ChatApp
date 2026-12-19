@@ -31,7 +31,7 @@ public final class SessionManager {
         return true;
     }
 
-    private static boolean usable(String token) {
+    static boolean usable(String token) {
         if (token == null || token.isEmpty()) return false;
         for (int i = 0; i < token.length(); i++) {
             char c = token.charAt(i);

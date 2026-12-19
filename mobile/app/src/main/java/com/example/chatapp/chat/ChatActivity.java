@@ -384,7 +384,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         if (saved != null) onConversationChanged(conversationId);
     }
 
-    protected void prepareForCallAudio() {}
+    protected void onCallAudioChanged(boolean needsMicrophone) {}
 
     final void withMicrophone(Runnable action) {
         if (session == null || session != currentSession || !foreground || microphoneAction != null) {

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="core_auth_unavailable">Đăng nhập và đăng ký chưa khả dụng trong phiên bản này.</string>
+    <string name="core_session_checking">Đang kiểm tra phiên đăng nhập</string>
+    <string name="core_session_unavailable">Chưa thể xác minh phiên đã lưu. Bạn có thể thử lại hoặc đăng nhập lại.</string>
+    <string name="core_retry">Thử lại</string>
 </resources>

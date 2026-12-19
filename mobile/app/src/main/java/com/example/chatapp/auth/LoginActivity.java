@@ -69,12 +69,17 @@ public class LoginActivity extends AppCompatActivity {
         @Override public LoginApi.Transport transport() { return http; }
 
         @Override public void acceptSession(LoginActivity source, AuthSessionManager.Handle handle) {
-            if (source.sessions.currentHandle() != handle || handle.get() == null) return;
+            bind(source, handle);
+        }
+
+        void bind(Context source, AuthSessionManager.Handle handle) {
+            AuthSessionManager sessions = AndroidSessions.get(source);
+            if (handle == null || sessions.currentHandle() != handle || handle.get() == null) return;
             chatSession = NavigationHelper.onAuthenticated(source, handle.accountId, handle);
             owner = handle;
             application = source.getApplicationContext();
             cancelInitialSettings();
-            AccountApi request = new AccountApi(source.sessions, handle);
+            AccountApi request = new AccountApi(sessions, handle);
             initialSettings = request;
             java.util.concurrent.CompletableFuture.runAsync(() -> {
                 try {
@@ -171,7 +176,9 @@ public class LoginActivity extends AppCompatActivity {
     static final AppServices appServices = new AppServices();
     static volatile Services services = appServices;
 
-    protected boolean shouldShowLogin() { return true; }
+    public static void acceptVerifiedSession(Context source, AuthSessionManager.Handle handle) {
+        appServices.bind(source, handle);
+    }
 
     public static final class Restore extends androidx.lifecycle.ViewModel {
         final androidx.lifecycle.MutableLiveData<Boolean> done = new androidx.lifecycle.MutableLiveData<>();
@@ -204,10 +211,6 @@ public class LoginActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!shouldShowLogin()) {
-            finish();
-            return;
-        }
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.auth_activity_login);
         sessions = AndroidSessions.get(this);

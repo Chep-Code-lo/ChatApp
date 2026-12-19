@@ -1,12 +1,55 @@
 package com.example.chatapp;
 
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.auth.LoginActivity;
 import com.example.chatapp.core.navigation.NavigationHelper;
+import com.example.chatapp.core.storage.AndroidSessions;
+import com.example.chatapp.core.storage.AuthSessionManager;
+import com.example.chatapp.core.storage.SessionRestore;
 
-// Keep the launcher as the task root while the user is signed out.
-public class MainActivity extends LoginActivity {
-    @Override
-    protected boolean shouldShowLogin() {
-        return isTaskRoot() && !NavigationHelper.openChatIfSignedIn(this);
+public class MainActivity extends AppCompatActivity {
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (!isTaskRoot() || NavigationHelper.openChatIfSignedIn(this)) {
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_main);
+        SessionRestore restore = new ViewModelProvider(this).get(SessionRestore.class);
+        AuthSessionManager sessions = AndroidSessions.get(this);
+        findViewById(R.id.coreRetry).setOnClickListener(view -> restore.check(sessions));
+        findViewById(R.id.coreLogin).setOnClickListener(view -> openLogin());
+        restore.state().observe(this, state -> {
+            if (isFinishing() || isDestroyed()) return;
+            switch (state) {
+                case VERIFIED:
+                    AuthSessionManager.Handle handle = restore.verified();
+                    if (handle == null) {
+                        openLogin();
+                        return;
+                    }
+                    LoginActivity.acceptVerifiedSession(this, handle);
+                    finish();
+                    break;
+                case LOGIN:
+                    openLogin();
+                    break;
+                default:
+                    boolean checking = state == SessionRestore.State.CHECKING;
+                    findViewById(R.id.coreChecking).setVisibility(checking ? View.VISIBLE : View.GONE);
+                    findViewById(R.id.coreRestoreError).setVisibility(checking ? View.GONE : View.VISIBLE);
+            }
+        });
+        restore.check(sessions);
+    }
+
+    private void openLogin() {
+        startActivity(new Intent(this, LoginActivity.class));
+        finish();
     }
 }

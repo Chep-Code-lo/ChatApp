@@ -12,7 +12,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
 import android.content.Context;
-import android.content.Intent;
+import com.example.chatapp.auth.LoginActivity;
 import android.os.Parcelable;
 import android.text.InputType;
 import android.util.SparseArray;
@@ -33,12 +33,8 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public class AuthFlowTest {
     @Test
-    public void signedOutLauncherOpensBothPublicFormsAndReturnsToLogin() {
-        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        Intent launch = new Intent(app, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                .putExtra("accountId", 42L).putExtra("accessToken", "untrusted");
-        try (ActivityScenario<MainActivity> screen = ActivityScenario.launch(launch)) {
+    public void signedOutLoginOpensBothPublicFormsAndReturnsToLogin() {
+        try (ActivityScenario<LoginActivity> screen = ActivityScenario.launch(LoginActivity.class)) {
             screen.onActivity(AuthFlowTest::checkLogin);
             screen.recreate();
             screen.onActivity(AuthFlowTest::checkLogin);
@@ -52,7 +48,7 @@ public class AuthFlowTest {
         }
     }
 
-    private static void checkLogin(MainActivity activity) {
+    private static void checkLogin(LoginActivity activity) {
         assertTrue(activity.findViewById(R.id.authPhone).isEnabled());
         assertTrue(activity.findViewById(R.id.authPassword).isEnabled());
         assertTrue(activity.findViewById(R.id.authLoginButton).isEnabled());

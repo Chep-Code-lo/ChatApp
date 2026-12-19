@@ -4,16 +4,21 @@ import android.Manifest;
 import android.content.pm.PackageManager;
 import androidx.appcompat.app.AlertDialog;
 import com.example.chatapp.R;
+import java.io.IOException;
+import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import okhttp3.Call;
 import org.json.JSONObject;
+import org.webrtc.PeerConnection.IceServer;
 
 final class ChatCallController {
     private final ChatActivity activity;
     private final List<JSONObject> pendingSignals = new ArrayList<>();
     private DirectVoicePeer peer;
+    private Call pendingIce;
     private AlertDialog callDialog;
     private long callId;
     private long mediaConsentCall;
@@ -38,7 +43,7 @@ final class ChatCallController {
 
     void stop(boolean authenticated) {
         long id = callId;
-        if (id != 0 && peer != null && authenticated) {
+        if (id != 0 && (peer != null || pendingIce != null) && authenticated && !ending) {
             activity.enqueue(() -> {
                 try {
                     activity.session.data.post("/calls/" + id, ChatData.object("action", "END"));
@@ -71,13 +76,19 @@ final class ChatCallController {
     }
 
     void refresh() {
+        long pending = callId;
         runCall(() -> activity.session.data.getActiveCall(), active -> {
             if (active != null) {
                 onCall(active);
             } else if (callId != 0) {
                 close();
             }
-        }, () -> {});
+        }, () -> {
+            // If a decision and its reconciliation both failed, the dismissed ringing
+            // prompt must not leave an invisible recording behind a stale call ID.
+            if (pending != 0 && pending == callId && peer == null && callStatus == null
+                    && (callDialog == null || !callDialog.isShowing())) close();
+        });
     }
 
     void history(String path, String cursor) {
@@ -133,18 +144,21 @@ final class ChatCallController {
                 return;
             }
             starting = true;
-            activity.prepareForCallAudio();
+            activity.onCallAudioChanged(false);
             runCall(() -> activity.session.data.post(path + "/calls", ChatData.object("clientCallId", clientId)), call -> {
                 starting = false;
                 outgoingId = null;
                 if (call == null || call.optLong("callId") <= 0 || call.optLong("callerId") != activity.session.user) {
+                    activity.onCallAudioChanged(false);
                     callError();
                     return;
                 }
                 mediaConsentCall = call.optLong("callId");
                 onCall(call);
+                if (!isActive()) activity.onCallAudioChanged(false);
             }, () -> {
                 starting = false;
+                activity.onCallAudioChanged(false);
                 callError();
             });
         });
@@ -169,7 +183,7 @@ final class ChatCallController {
             }
             return;
         }
-        if (ending) {
+        if (ending || ("RINGING".equals(status) && (peer != null || pendingIce != null))) {
             return;
         }
         if (!"RINGING".equals(status) && mediaConsentCall != id) {
@@ -186,7 +200,7 @@ final class ChatCallController {
         if (callDialog != null) {
             callDialog.dismiss();
         }
-        activity.prepareForCallAudio();
+        activity.onCallAudioChanged(!"RINGING".equals(status));
         if ("RINGING".equals(status)) {
             var dialog = new AlertDialog.Builder(activity).setCancelable(false)
                     .setMessage(caller ? R.string.chat_call_outgoing : R.string.chat_call_incoming)
@@ -202,42 +216,85 @@ final class ChatCallController {
         callDialog = new AlertDialog.Builder(activity).setCancelable(false)
                 .setMessage("CONNECTED".equals(status) ? R.string.chat_call_connected : R.string.chat_call_connecting)
                 .setNegativeButton(R.string.chat_call_end, (view, button) -> updateCall(id, "END")).show();
-        if (peer == null && "ACCEPTED".equals(status)) {
-            if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                updateCall(id, "FAILED");
-                return;
-            }
-            peer = new DirectVoicePeer(activity, activity.main, new DirectVoicePeer.Events() {
-                @Override public void signal(String kind, String payload) {
-                    if (id == callId) {
-                        try {
-                            if (!activity.sendSignal(ChatData.object("callId", id, "kind", kind, "payload", payload))) {
-                                updateCall(id, "FAILED");
-                            }
-                        } catch (Exception failure) {
+        if (peer == null && pendingIce == null && "ACCEPTED".equals(status)) {
+            preparePeer(id, caller);
+        }
+    }
+
+    private void preparePeer(long id, boolean caller) {
+        if (!microphoneGranted()) {
+            updateCall(id, "FAILED");
+            return;
+        }
+        ChatActivity.Session owner = activity.session;
+        // The optional ChatActivity.open overload can supply a still-valid configuration.
+        // The normal login path passes an empty list, so each new call gets its own lease.
+        if (CallIceServers.usable(owner.iceServers, owner.user, Instant.now().getEpochSecond())) {
+            openPeer(id, caller, owner.iceServers);
+            return;
+        }
+        try {
+            Call request = owner.data.iceServers();
+            pendingIce = request;
+            // Keep the serial REST queue free for hangup and remote call-state changes.
+            CallIceServers.fetch(request, owner.user, servers -> activity.main.post(() -> {
+                if (pendingIce != request) return;
+                if (!owner.isActive() || !activity.foreground || activity.isFinishing() || activity.isDestroyed()
+                        || ending || id != callId || mediaConsentCall != id || peer != null) return;
+                pendingIce = null;
+                if (!microphoneGranted() || !CallIceServers.usable(servers, owner.user, Instant.now().getEpochSecond())) {
+                    updateCall(id, "FAILED");
+                    return;
+                }
+                openPeer(id, caller, servers);
+            }));
+        } catch (IOException | RuntimeException unavailable) {
+            updateCall(id, "FAILED");
+        }
+    }
+
+    private boolean microphoneGranted() {
+        return activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void cancelIce() {
+        if (pendingIce != null) {
+            pendingIce.cancel();
+            pendingIce = null;
+        }
+    }
+
+    private void openPeer(long id, boolean caller, List<IceServer> servers) {
+        peer = new DirectVoicePeer(activity, activity.main, new DirectVoicePeer.Events() {
+            @Override public void signal(String kind, String payload) {
+                if (id == callId) {
+                    try {
+                        if (!activity.sendSignal(ChatData.object("callId", id, "kind", kind, "payload", payload))) {
                             updateCall(id, "FAILED");
                         }
+                    } catch (Exception failure) {
+                        updateCall(id, "FAILED");
                     }
                 }
-
-                @Override public void media(boolean connected) {
-                    if (id == callId) {
-                        updateCall(id, connected ? "CONNECTED" : "FAILED");
-                    }
-                }
-            }, activity.session.iceServers);
-            try {
-                peer.open(caller);
-                for (JSONObject signal : pendingSignals) {
-                    if (peer == null) {
-                        break;
-                    }
-                    peer.receive(signal.optString("kind"), signal.optString("payload"));
-                }
-                pendingSignals.clear();
-            } catch (RuntimeException failure) {
-                updateCall(id, "FAILED");
             }
+
+            @Override public void media(boolean connected) {
+                if (id == callId) {
+                    updateCall(id, connected ? "CONNECTED" : "FAILED");
+                }
+            }
+        }, servers);
+        try {
+            peer.open(caller);
+            for (JSONObject signal : pendingSignals) {
+                if (peer == null) {
+                    break;
+                }
+                peer.receive(signal.optString("kind"), signal.optString("payload"));
+            }
+            pendingSignals.clear();
+        } catch (RuntimeException failure) {
+            updateCall(id, "FAILED");
         }
     }
 
@@ -246,6 +303,7 @@ final class ChatCallController {
             return;
         }
         ending = "END".equals(action) || "FAILED".equals(action);
+        if (ending) cancelIce();
         if (ending && peer != null) {
             peer.close();
             peer = null;
@@ -277,6 +335,7 @@ final class ChatCallController {
     }
 
     void close() {
+        cancelIce();
         lifecycle++;
         starting = false;
         ending = false;
@@ -293,6 +352,7 @@ final class ChatCallController {
             peer.close();
             peer = null;
         }
+        activity.onCallAudioChanged(false);
     }
 
     private void callError() {

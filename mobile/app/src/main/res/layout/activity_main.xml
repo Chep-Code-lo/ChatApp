@@ -1,27 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    tools:context=".MainActivity">
+    android:fitsSystemWindows="true"
+    android:padding="24dp">
 
-    <include
-        layout="@layout/auth_activity_login"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+    <ProgressBar
+        android:id="@+id/coreChecking"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:contentDescription="@string/core_session_checking" />
 
-    <TextView
-        android:id="@+id/coreAuthNotice"
+    <LinearLayout
+        android:id="@+id/coreRestoreError"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/luma_tint"
+        android:layout_gravity="center"
         android:gravity="center"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="16dp"
-        android:text="@string/core_auth_unavailable"
-        android:textAppearance="@style/Text.Luma.Body"
-        android:textColor="@color/luma_accent_text" />
-</LinearLayout>
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:text="@string/core_session_unavailable"
+            android:textAppearance="@style/Text.Luma.Body" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/coreRetry"
+            style="@style/Widget.Luma.PrimaryButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/core_retry" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/coreLogin"
+            style="@style/Widget.Luma.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/auth_login_submit" />
+    </LinearLayout>
+</FrameLayout>

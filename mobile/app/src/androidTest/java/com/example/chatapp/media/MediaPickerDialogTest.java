@@ -18,7 +18,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleCallback;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
-import com.example.chatapp.MainActivity;
+import com.example.chatapp.auth.LoginActivity;
 import com.example.chatapp.R;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -53,7 +53,7 @@ public class MediaPickerDialogTest {
     private final CountDownLatch returned = new CountDownLatch(1);
     private volatile int status = 201;
     private Object login = new Object();
-    private ActivityScenario<MainActivity> screen;
+    private ActivityScenario<LoginActivity> screen;
     private MediaFileSource source;
     private Uri document;
     private final Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
@@ -68,10 +68,10 @@ public class MediaPickerDialogTest {
         }
     };
     private final ActivityLifecycleCallback rebind = (activity, stage) -> {
-        if (activity instanceof MainActivity && stage == Stage.CREATED) bind((MainActivity) activity);
+        if (activity instanceof LoginActivity && stage == Stage.CREATED) bind((LoginActivity) activity);
     };
 
-    private Runnable bind(MainActivity host) {
+    private Runnable bind(LoginActivity host) {
         return MediaPickerDialog.bind(host, login, 5, 81, source, result -> {
             assertTrue(host.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED));
             results.incrementAndGet();
@@ -111,7 +111,7 @@ public class MediaPickerDialogTest {
                 .url(origin + "/api/v1" + path).header("Authorization", "Bearer test-only"), () -> true);
         runner.addMonitor(picker);
         runner.runOnMainSync(() -> ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(rebind));
-        screen = ActivityScenario.launch(new Intent(runner.getTargetContext(), MainActivity.class)
+        screen = ActivityScenario.launch(new Intent(runner.getTargetContext(), LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
         screen.onActivity(host -> {
             Runnable open = bind(host);
@@ -129,7 +129,7 @@ public class MediaPickerDialogTest {
         if (document != null) resolver.delete(document, null, null);
     }
 
-    private static View root(MainActivity host) {
+    private static View root(LoginActivity host) {
         return host.getSupportFragmentManager().findFragmentByTag("media.picker").requireView();
     }
 

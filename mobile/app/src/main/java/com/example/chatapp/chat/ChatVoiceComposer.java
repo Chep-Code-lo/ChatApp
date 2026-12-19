@@ -38,9 +38,15 @@ final class ChatVoiceComposer {
         return model.phase.getValue() == Phase.UPLOADING;
     }
 
-    void prepareForCall() {
-        if (!isUploading() && model.draft() != null) model.discard();
+    void onCallAudioChanged(boolean needsMicrophone) {
+        if (!activity.calls.isActive()) {
+            render();
+            return;
+        }
+        hideDialog();
         playback.close();
+        // Ringing alone does not take the microphone. Hand it over only after acceptance.
+        if (needsMicrophone) model.finishRecording();
     }
 
     void stop() {
@@ -77,7 +83,8 @@ final class ChatVoiceComposer {
     }
 
     private void render() {
-        if (!active() || !activity.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
+        if (!active() || activity.calls.isActive()
+                || !activity.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) return;
         Phase phase = model.phase.getValue();
         if (shown == phase && voiceDialog != null) return;
         hideDialog();
@@ -91,7 +98,7 @@ final class ChatVoiceComposer {
             voiceDialog = new AlertDialog.Builder(activity)
                     .setMessage(activity.getString(R.string.chat_voice_progress, model.progress.getValue()))
                     .setCancelable(false).show();
-        } else if (phase != Phase.IDLE && !activity.calls.isActive()) {
+        } else if (phase != Phase.IDLE) {
             showDraft(phase, model.draft());
         }
     }

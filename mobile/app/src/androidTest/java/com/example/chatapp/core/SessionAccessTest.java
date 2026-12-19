@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Instrumentation;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -16,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.MainActivity;
 import com.example.chatapp.R;
+import com.example.chatapp.auth.LoginActivity;
 import com.example.chatapp.chat.ChatActivity;
 import com.example.chatapp.chat.ChatListActivity;
 import com.example.chatapp.core.navigation.NavigationHelper;
@@ -38,24 +40,45 @@ public class SessionAccessTest {
     }
 
     @Test
-    public void launcherIgnoresUntrustedExtrasAndStaysSignedOutAfterRecreation() {
-        Context app = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    public void launcherIgnoresUntrustedExtrasAndOpensTheExistingLoginScreen() {
+        Instrumentation runner = InstrumentationRegistry.getInstrumentation();
+        Context app = runner.getTargetContext();
         Intent launch = new Intent(app, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 .putExtra("accountId", 42L).putExtra("accessToken", "untrusted");
-        try (ActivityScenario<MainActivity> screen = ActivityScenario.launch(launch)) {
+        Instrumentation.ActivityMonitor login = runner.addMonitor(LoginActivity.class.getName(), null, false);
+        try {
+            app.startActivity(launch);
+            LoginActivity host = (LoginActivity) runner.waitForMonitorWithTimeout(login, 15000);
+            assertNotNull(host);
+            runner.waitForIdleSync();
+            runner.runOnMainSync(() -> {
+                try {
+                    assertNull(host.getIntent().getExtras());
+                    checkSignedOut(host);
+                } finally {
+                    host.finish();
+                }
+            });
+        } finally {
+            runner.removeMonitor(login);
+        }
+    }
+
+    @Test public void loginRemainsUsableAfterRecreation() {
+        try (ActivityScenario<LoginActivity> screen = ActivityScenario.launch(LoginActivity.class)) {
             screen.onActivity(SessionAccessTest::checkSignedOut);
             screen.recreate();
             screen.onActivity(SessionAccessTest::checkSignedOut);
         }
     }
 
-    private static void checkSignedOut(MainActivity activity) {
-        assertTrue(activity.findViewById(R.id.coreAuthNotice).isShown());
-        assertFalse(activity.findViewById(R.id.authPhone).isEnabled());
-        assertFalse(activity.findViewById(R.id.authPassword).isEnabled());
-        assertFalse(activity.findViewById(R.id.authLoginButton).isEnabled());
-        assertFalse(activity.findViewById(R.id.authRegisterButton).isEnabled());
+    private static void checkSignedOut(LoginActivity activity) {
+        assertTrue(activity.findViewById(R.id.authPhone).isEnabled());
+        assertTrue(activity.findViewById(R.id.authPassword).isEnabled());
+        assertTrue(activity.findViewById(R.id.authLoginButton).isEnabled());
+        assertTrue(activity.findViewById(R.id.authRegisterButton).isEnabled());
+        assertTrue(activity.findViewById(R.id.authForgotButton).isEnabled());
     }
 
     @Test

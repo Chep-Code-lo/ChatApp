@@ -659,9 +659,9 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     @Override
-    protected void prepareForCallAudio() {
+    protected void onCallAudioChanged(boolean needsMicrophone) {
         if (voice != null) {
-            voice.prepareForCall();
+            voice.onCallAudioChanged(needsMicrophone);
         }
     }
 
