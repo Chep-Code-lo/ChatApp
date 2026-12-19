@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">Back</string>
+    <string name="common_more">More options</string>
+    <string name="common_chat">Messages</string>
+    <string name="common_groups">Groups</string>
+    <string name="common_media">Media</string>
+    <string name="common_profile">Profile</string>
+    <string name="common_saved">Saved</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_confirm">Confirm</string>
+</resources>

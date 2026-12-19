@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">Choose an attachment</string>
+    <string name="media_upload_limits">JPEG, PNG or WebP images up to 10 MB. MP4 videos up to 50 MB. PDF, TXT, ZIP or Office files up to 25 MB.</string>
+    <string name="media_upload_confirm">Upload</string>
+    <string name="media_upload_discard">Deselect</string>
+    <string name="media_upload_cancel">Cancel upload</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">Uploading… %1$d%%</string>
+    <string name="media_upload_invalid">This file is empty, invalid or unsupported. Choose another file.</string>
+    <string name="media_upload_too_large">This file is too large. Choose a smaller file.</string>
+    <string name="media_upload_failed">Could not confirm whether the upload finished. Check your connection before trying again.</string>
+    <string name="media_upload_denied">You do not have permission to upload this file.</string>
+    <string name="media_upload_busy">Too many upload requests. Wait a moment and try again.</string>
+    <string name="media_upload_no_picker">No app on this device can select files.</string>
+</resources>

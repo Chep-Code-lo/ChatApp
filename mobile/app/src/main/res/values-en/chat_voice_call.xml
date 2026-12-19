@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_voice_message">Voice message</string>
+    <string name="chat_voice_play">Play</string>
+    <string name="chat_voice_pause">Pause</string>
+    <string name="chat_voice_recording">Recording %1$s</string>
+    <string name="chat_voice_stop">Stop recording</string>
+    <string name="chat_voice_permission">Allow microphone access to record voice messages or make calls.</string>
+    <string name="chat_voice_progress">Sending voice message… %1$d%%</string>
+    <string name="chat_voice_retry">Resend</string>
+
+    <string name="chat_call_connecting">Connecting…</string>
+    <string name="chat_call_connected">In call</string>
+    <string name="chat_call_accept">Accept</string>
+    <string name="chat_call_reject">Decline</string>
+    <string name="chat_call_end">End call</string>
+    <string name="chat_call_failed">Could not connect the call.</string>
+    <string name="chat_call_history">Call history</string>
+    <string name="chat_call_history_empty">No calls yet</string>
+    <string name="chat_call_rejected">Declined</string>
+    <string name="chat_call_cancelled">Canceled</string>
+    <string name="chat_call_unavailable">Could not start the call. Please try again.</string>
+    <string name="chat_call_incoming">Incoming call</string>
+    <string name="chat_call_outgoing">Calling…</string>
+    <string name="chat_call_missed">Missed call</string>
+    <string name="chat_call_declined">Call declined.</string>
+    <string name="chat_call_ended">Call ended.</string>
+</resources>
