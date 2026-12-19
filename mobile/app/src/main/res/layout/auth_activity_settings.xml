@@ -1,0 +1,41 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screenRoot" android:orientation="vertical"
+    android:background="@color/luma_background"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <include layout="@layout/common_toolbar" />
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:orientation="vertical" android:padding="24dp"
+            android:layout_width="match_parent" android:layout_height="wrap_content">
+            <TextView style="@style/Text.Luma.Headline" android:text="@string/auth_theme_label"
+                android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <RadioGroup android:id="@+id/authTheme" android:background="@drawable/bg_luma_surface"
+                android:layout_marginTop="12dp" android:padding="12dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content">
+                <RadioButton android:id="@+id/authSystem" android:text="@string/auth_theme_system"
+                    android:layout_width="match_parent" android:minHeight="48dp" android:layout_height="wrap_content"/>
+                <RadioButton android:id="@+id/authLight" android:text="@string/auth_theme_light"
+                    android:layout_width="match_parent" android:minHeight="48dp" android:layout_height="wrap_content"/>
+                <RadioButton android:id="@+id/authDark" android:text="@string/auth_theme_dark"
+                    android:layout_width="match_parent" android:minHeight="48dp" android:layout_height="wrap_content"/>
+            </RadioGroup>
+            <TextView style="@style/Text.Luma.Headline" android:text="@string/auth_language_label"
+                android:layout_marginTop="28dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <TextView style="@style/Text.Luma.Label" android:text="@string/auth_app_language"
+                android:labelFor="@id/authAppLanguage" android:layout_marginTop="16dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <Spinner android:id="@+id/authAppLanguage" android:entries="@array/auth_language_options"
+                android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <TextView style="@style/Text.Luma.Label" android:text="@string/auth_translation_language"
+                android:labelFor="@id/authTranslationLanguage" android:layout_marginTop="16dp"
+                android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <Spinner android:id="@+id/authTranslationLanguage" android:entries="@array/auth_language_options"
+                android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <TextView style="@style/Text.Luma.Body" android:layout_marginTop="12dp"
+                android:text="@string/auth_language_note" android:textColor="@color/luma_secondary"
+                android:layout_width="match_parent" android:layout_height="wrap_content"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/authApply"
+                style="@style/Widget.Luma.PrimaryButton" android:text="@string/auth_preview_apply"
+                android:layout_marginTop="20dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

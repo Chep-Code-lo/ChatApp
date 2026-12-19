@@ -1,0 +1,13 @@
+<resources>
+    <string name="auth_session_unavailable">Không thể lưu phiên đăng nhập an toàn. Vui lòng đăng nhập lại.</string>
+    <string name="auth_login_incomplete">Bạn chưa hoàn tất đăng ký. Vui lòng hoàn tất đăng ký trước khi đăng nhập.</string>
+    <string name="auth_login_limited">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.</string>
+    <string name="auth_login_wait">Bạn có thể đăng nhập lại sau %1$d giây.</string>
+    <string name="auth_login_validation">Kiểm tra lại số điện thoại và mật khẩu.</string>
+    <string name="auth_login_service">Dịch vụ đăng nhập tạm thời không khả dụng.</string>
+    <string name="auth_login_network">Không thể kết nối. Hãy kiểm tra mạng và thử lại.</string>
+    <string name="auth_login_timeout">Quá thời gian chờ phản hồi. Vui lòng thử lại sau.</string>
+    <string name="auth_login_tls">Không thể thiết lập kết nối an toàn.</string>
+    <string name="auth_login_malformed">Phản hồi đăng nhập không hợp lệ.</string>
+    <string name="auth_login_http">Không thể đăng nhập lúc này. Vui lòng thử lại sau.</string>
+</resources>
