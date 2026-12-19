@@ -49,7 +49,7 @@
     <string name="chat_search_clear">Xóa nội dung tìm kiếm</string>
     <string name="chat_message_hint">Nhập tin nhắn…</string>
     <string name="chat_send">Gửi tin nhắn</string>
-    <string name="chat_attach">Chọn ảnh hoặc tệp</string>
+    <string name="chat_attach">Chọn ảnh, video hoặc tài liệu</string>
     <string name="chat_record">Ghi âm</string>
     <string name="chat_call">Gọi điện</string>
     <string name="chat_video_call">Gọi video</string>
@@ -109,6 +109,8 @@
     <string name="chat_reply_cancel">Hủy trả lời</string>
     <string name="chat_reply_original">Xem tin nhắn gốc</string>
     <string name="chat_reply_missing">Tin nhắn gốc không còn khả dụng. Không thể gửi lời trả lời này.</string>
+    <string name="chat_upload_missing">Tệp đã tải lên không còn khả dụng. Hãy chọn lại tệp để gửi.</string>
+    <string name="chat_attachment_conflict">Mã tin nhắn hoặc tệp đã được sử dụng. Hãy kiểm tra lịch sử trước khi chọn lại tệp.</string>
     <string name="chat_message_forward">Chuyển tiếp</string>
     <string name="chat_message_react">Thả cảm xúc</string>
     <string name="chat_message_unsend">Thu hồi tin nhắn</string>

@@ -7,7 +7,7 @@ import java.util.List;
 public final class ConversationDto {
     private ConversationDto() {}
 
-    public record Direct(long userId) {}
+    public record Direct(Long userId) {}
     public record Read(long lastReadMessageId) {}
     public record ReadReceipt(String conversationId, String userId, String lastReadMessageId, Instant readAt) {}
 

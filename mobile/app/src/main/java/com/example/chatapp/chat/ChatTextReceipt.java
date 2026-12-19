@@ -3,7 +3,7 @@ package com.example.chatapp.chat;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** One confirmation rule for TEXT and replies delivered by REST, a full event, or history. */
+/** One confirmation rule for text, replies and attachments across REST, WebSocket and history. */
 final class ChatTextReceipt {
     private ChatTextReceipt() {}
 
@@ -13,11 +13,16 @@ final class ChatTextReceipt {
                 || ChatData.id(message, "conversationId") != conversation
                 || ChatData.id(message.optJSONObject("sender"), "userId") != sender
                 || !draft.id.equals(message.optString("clientMessageId"))
-                || !"TEXT".equals(message.optString("type"))
-                || !draft.text.equals(message.opt("text"))
                 || !message.isNull("forwardedFrom")) {
             return false;
         }
+        if (draft.attachment != null) {
+            ChatAttachment file = ChatAttachment.fromMessage(message);
+            return file != null && draft.attachment.fileId.equals(file.fileId)
+                    && draft.attachment.type.equals(file.type)
+                    && message.isNull("text") && message.isNull("replyTo");
+        }
+        if (!"TEXT".equals(message.optString("type")) || !draft.text.equals(message.opt("text"))) return false;
         if (draft.reply == null) {
             if (!message.isNull("replyTo")) return false;
         } else {
@@ -35,13 +40,13 @@ final class ChatTextReceipt {
     }
 
     static ChatOutbox.Failure failure(Exception error, ChatOutbox.Draft draft, ChatData data) {
-        if (draft.reply == null || !(error instanceof ChatData.ApiError)
+        if ((draft.reply == null && draft.attachment == null) || !(error instanceof ChatData.ApiError)
                 || ((ChatData.ApiError) error).status != 404) return failure(error);
-        // A missing original and a lost membership both return 404.
+        // Missing uploads, missing reply targets and lost membership can all return 404.
         try {
             JSONObject detail = data.getConversation(draft.conversation);
-            return ChatData.id(detail, "conversationId") == draft.conversation
-                    ? ChatOutbox.Failure.REPLY_MISSING : ChatOutbox.Failure.RETRYABLE;
+            if (ChatData.id(detail, "conversationId") != draft.conversation) return ChatOutbox.Failure.RETRYABLE;
+            return draft.attachment != null ? ChatOutbox.Failure.ATTACHMENT_MISSING : ChatOutbox.Failure.REPLY_MISSING;
         } catch (Exception lookup) {
             return failure(lookup) == ChatOutbox.Failure.UNAVAILABLE
                     ? ChatOutbox.Failure.UNAVAILABLE : ChatOutbox.Failure.RETRYABLE;

@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.example.chatapp.R;
 import com.example.chatapp.auth.ProfileActivity;
 import com.example.chatapp.group.GroupListActivity;
+import com.example.chatapp.media.MediaFileSource;
 import java.lang.ref.WeakReference;
 import java.net.URI;
 import java.time.ZoneId;
@@ -47,6 +48,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         final ChatSessionGuard guard;
         final ChatRealtimeConnection realtime;
         final ChatData data;
+        final MediaFileSource files;
         final List<PeerConnection.IceServer> iceServers;
         final ChatOutbox outbox = new ChatOutbox();
         // A screen rotation must not cancel a queued send or retain the old Activity.
@@ -60,6 +62,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             this.source = accessToken;
             this.guard = new ChatSessionGuard(() -> currentSession == this, accessToken);
             this.data = jsonCalls == null ? new ChatData(backend, guard) : new ChatData(backend, guard, jsonCalls);
+            this.files = data.mediaFiles(user, this::isActive);
             this.iceServers = List.copyOf(iceServers);
             this.realtime = new ChatRealtimeConnection(new ChatRealtimeConnection.Scheduler() {
                 @Override public void post(Runnable task, long delay) {
@@ -72,6 +75,10 @@ public abstract class ChatActivity extends AppCompatActivity {
             }, data, user, () -> {
                 if (currentSession == this && refreshRequester != null) refreshRequester.accept(source);
             }, this::connected, this::event);
+        }
+
+        boolean isActive() {
+            return currentSession == this;
         }
 
         private ChatActivity visibleScreen() {
@@ -89,7 +96,7 @@ public abstract class ChatActivity extends AppCompatActivity {
 
         private void event(String type, JSONObject payload) {
             if (currentSession != this) return;
-            if ("message.created".equals(type) && confirmText(payload)) return;
+            if ("message.created".equals(type) && confirmMessage(payload)) return;
             ChatActivity screen = visibleScreen();
             if (screen == null || !screen.usesChatEvents()) return;
             if (type.startsWith("call.")) {
@@ -99,44 +106,46 @@ public abstract class ChatActivity extends AppCompatActivity {
             }
         }
 
-        void sendText(ChatOutbox.Draft draft) {
+        void sendMessage(ChatOutbox.Draft draft) {
             if (currentSession != this) return;
             try {
                 sends.execute(() -> {
                     if (currentSession != this || outbox.find(draft.id) != draft) return;
                     try {
                         Long replyId = draft.reply == null ? null : draft.reply.messageId;
-                        JSONObject saved = data.sendTextMessage(draft.conversation, draft.id, draft.text, replyId);
+                        JSONObject saved = draft.attachment == null
+                                ? data.sendTextMessage(draft.conversation, draft.id, draft.text, replyId)
+                                : data.sendAttachmentMessage(draft.conversation, draft.id, draft.attachment);
                         if (!ChatTextReceipt.matches(saved, draft.conversation, user, draft)) {
                             throw new IllegalStateException("Mismatched message receipt");
                         }
-                        delivery.post(() -> confirmText(saved));
+                        delivery.post(() -> confirmMessage(saved));
                     } catch (Exception error) {
                         ChatOutbox.Failure reason = ChatTextReceipt.failure(error, draft, data);
-                        delivery.post(() -> failText(draft, reason));
+                        delivery.post(() -> failMessage(draft, reason));
                     }
                 });
             } catch (RejectedExecutionException busy) {
-                failText(draft, ChatOutbox.Failure.RETRYABLE);
+                failMessage(draft, ChatOutbox.Failure.RETRYABLE);
             }
         }
 
-        boolean confirmText(JSONObject message) {
+        boolean confirmMessage(JSONObject message) {
             long id = ChatData.id(message, "conversationId");
             if (currentSession != this || !ChatTextReceipt.accept(outbox, message, id, user)) return false;
-            notifyText(id, message, null);
+            notifyMessage(id, message, null);
             return true;
         }
 
-        private void failText(ChatOutbox.Draft draft, ChatOutbox.Failure reason) {
+        private void failMessage(ChatOutbox.Draft draft, ChatOutbox.Failure reason) {
             if (currentSession == this && outbox.fail(draft, reason)) {
-                notifyText(draft.conversation, null, reason);
+                notifyMessage(draft.conversation, null, reason);
             }
         }
 
-        private void notifyText(long id, JSONObject saved, ChatOutbox.Failure failure) {
+        private void notifyMessage(long id, JSONObject saved, ChatOutbox.Failure failure) {
             ChatActivity screen = visibleScreen();
-            if (screen != null) screen.onTextResult(id, saved, failure);
+            if (screen != null) screen.onMessageResult(id, saved, failure);
         }
     }
 
@@ -371,7 +380,7 @@ public abstract class ChatActivity extends AppCompatActivity {
 
     protected abstract void onConversationChanged(long conversationId);
 
-    void onTextResult(long conversationId, JSONObject saved, ChatOutbox.Failure failure) {
+    void onMessageResult(long conversationId, JSONObject saved, ChatOutbox.Failure failure) {
         if (saved != null) onConversationChanged(conversationId);
     }
 

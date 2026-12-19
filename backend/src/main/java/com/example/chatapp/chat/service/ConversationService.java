@@ -49,17 +49,13 @@ public class ConversationService {
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public Opened open(long user, long peer) {
-        if (peer <= 0 || user == peer) throw invalid("Người đối thoại không hợp lệ");
-        long low = Math.min(user, peer);
-        long high = Math.max(user, peer);
-        // The legacy DIRECT endpoint acquires these same locks in ascending order.
-        if (!direct.lockActiveUser(low) || !direct.lockActiveUser(high)) throw ConversationRepository.missing();
-        var pair = direct.pair(low, high);
-        if (pair.isPresent()) return new Opened(detail(user, pair.get()), false);
+    public Opened open(long user, Long peer) {
+        if (peer == null || peer <= 0 || peer == user) throw invalid("Người đối thoại không hợp lệ");
+        var pair = direct.openPair(user, peer).orElseThrow(ConversationRepository::missing);
+        if (!pair.created()) return new Opened(detail(user, pair.id()), false);
 
-        long id = direct.create(user, low, high);
-        var views = conversations.views(id, List.of(low, high));
+        long id = pair.id();
+        var views = conversations.views(id, List.of(user, peer));
         for (var view : views) {
             events.publishEvent(new ConversationEvents.Delivery(List.of(view.recipient()),
                     RealtimeEvent.of("conversation.updated", view.summary(null))));

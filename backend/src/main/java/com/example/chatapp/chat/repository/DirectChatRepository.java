@@ -77,6 +77,19 @@ public class DirectChatRepository {
                 .param("id", id).query(Long.class).optional().isPresent();
     }
 
+    public record Pair(long id, boolean created) {}
+
+    // Both REST routes lock the accounts in the same order inside the caller's transaction.
+    public Optional<Pair> openPair(long creator, long peer) {
+        long low = Math.min(creator, peer);
+        long high = Math.max(creator, peer);
+        if (!lockActiveUser(low) || !lockActiveUser(high)) {
+            return Optional.empty();
+        }
+        var existing = pair(low, high);
+        return Optional.of(new Pair(existing.orElseGet(() -> create(creator, low, high)), existing.isEmpty()));
+    }
+
     public Optional<Long> pair(long low, long high) {
         return pairs.findByUserLowAndUserHigh(low, high).map(DirectConversation::getId);
     }
