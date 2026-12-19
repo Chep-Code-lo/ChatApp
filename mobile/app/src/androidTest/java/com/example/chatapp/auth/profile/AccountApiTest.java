@@ -14,6 +14,44 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class AccountApiTest {
+    @Test public void restoreRenewsOnceAndChecksAccountBeforeOpeningChat() throws Exception {
+        for (int lastStatus : new int[]{200, 401, 403}) {
+            var sessions = com.example.chatapp.core.storage.AuthTestSessions.memory();
+            var handle = sessions.login(sessions.beginLogin(), 5, "old", "previous");
+            int[] count = {0, 0};
+            OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+                int index = count[0]++;
+                assertEquals("/api/v1/users/me", chain.request().url().encodedPath());
+                assertEquals(index == 0 ? "Bearer old" : "Bearer rotated", chain.request().header("Authorization"));
+                return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                        .code(index == 0 ? 401 : lastStatus).message("fixture")
+                        .body(ResponseBody.create("{\"userId\":\"5\"}", null)).build();
+            }).build();
+            AccountApi restoring = new AccountApi(handle, offline, rejected -> {
+                count[1]++;
+                assertEquals("old", rejected);
+                try { return sessions.rotate(handle, "previous", "rotated", "next"); }
+                catch (IOException e) { throw new AssertionError(e); }
+            });
+            assertEquals(lastStatus == 200, restoring.verify());
+            assertArrayEquals(new int[]{2, 1}, count);
+        }
+    }
+
+    @Test public void languageTagsRoundTripWithoutLosingScript() throws Exception {
+        status = 200;
+        String[] tags = {"vi","en","ja","ko","zh-Hans","zh-Hant","fr","de","th","es"};
+        for (int i = 0; i < tags.length; i++) {
+            String app = tags[i], translation = tags[(i + 1) % tags.length];
+            reply = new JSONObject().put("theme", "SYSTEM").put("appLanguage", app)
+                    .put("translationLanguage", translation).toString();
+            JSONObject accepted = api.settings("SYSTEM", app, translation);
+            assertEquals(app, accepted.getString("appLanguage"));
+            assertEquals(translation, accepted.getString("translationLanguage"));
+            assertEquals(app, new JSONObject(body).getString("appLanguage"));
+            assertEquals(translation, new JSONObject(body).getString("translationLanguage"));
+        }
+    }
     private final AtomicReference<String> token = new AtomicReference<>("fixture");
     private String method, path, body;
     private int status, calls;

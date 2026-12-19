@@ -18,11 +18,13 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:orientation="vertical"
-      android:padding="24dp"><TextView
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:text="@string/auth_register_headline"
-      android:textAppearance="@style/Text.Luma.Title"/>
+      android:padding="24dp">
+
+      <TextView
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:text="@string/auth_register_headline"
+          android:textAppearance="@style/Text.Luma.Title" />
    <TextView
        android:layout_width="match_parent"
        android:layout_height="wrap_content"

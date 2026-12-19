@@ -12,6 +12,8 @@ import com.example.chatapp.R;
 import org.json.JSONObject;
 
 public class SettingsActivity extends AccountScreen {
+    private static final java.util.List<String> CODES = java.util.List.of(
+            "vi", "en", "ja", "ko", "zh-Hans", "zh-Hant", "fr", "de", "th", "es");
     private AccountWork work;
     private RadioGroup theme;
     private Spinner app, translation;
@@ -76,19 +78,23 @@ public class SettingsActivity extends AccountScreen {
     }
 
     private void select(Spinner spinner, String code) {
-        if (!"vi".equals(code) && !"en".equals(code)) {
+        int index = CODES.indexOf(code);
+        if (index < 0) {
             String[] options = getResources().getStringArray(R.array.auth_language_options);
+            String[] extended = java.util.Arrays.copyOf(options, options.length + 1);
+            extended[options.length] = code;
             android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
-                    android.R.layout.simple_spinner_item, new String[]{options[0], options[1], code});
+                    android.R.layout.simple_spinner_item, extended);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinner.setAdapter(adapter);
-            spinner.setSelection(2);
-        } else spinner.setSelection("en".equals(code) ? 1 : 0);
+            index = options.length;
+        }
+        spinner.setSelection(index);
     }
 
     private static String selected(Spinner spinner, String original) {
         int index = spinner.getSelectedItemPosition();
-        return index == 0 ? "vi" : index == 1 ? "en" : original;
+        return index >= 0 && index < CODES.size() ? CODES.get(index) : original;
     }
 
     private void render() {
@@ -115,7 +121,7 @@ public class SettingsActivity extends AccountScreen {
                 : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
         if (AppCompatDelegate.getDefaultNightMode() != mode) AppCompatDelegate.setDefaultNightMode(mode);
         String code = settings.optString("appLanguage");
-        if ("en".equals(code) || "vi".equals(code)) {
+        if (CODES.contains(code)) {
             LocaleListCompat locales = LocaleListCompat.forLanguageTags(code);
             if (!locales.equals(AppCompatDelegate.getApplicationLocales()))
                 AppCompatDelegate.setApplicationLocales(locales);

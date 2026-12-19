@@ -30,23 +30,31 @@ public final class AccountApi {
     static final int LIMIT = 10 * 1024 * 1024;
     private final Supplier<String> token;
     private final Call.Factory calls;
-    private AuthSessionManager sessions;
     private AuthSessionManager.Handle owner;
+    private java.util.function.Predicate<String> renew;
     private boolean restoring;
     private volatile Call running;
     private volatile boolean cancelled;
 
     public AccountApi(AuthSessionManager sessions, AuthSessionManager.Handle handle) {
-        this(handle, HTTP);
-        this.sessions = sessions;
-        this.owner = handle;
+        this(handle, HTTP, previous -> SessionRenewal.refresh(sessions, handle, previous));
     }
 
-    public static boolean verify(AuthSessionManager manager, AuthSessionManager.Handle handle) throws Exception {
-        AccountApi api = new AccountApi(manager, handle);
-        api.restoring = true;
-        JSONObject profile = api.profile();
-        return Long.toString(handle.accountId).equals(profile.get("userId"));
+    AccountApi(AuthSessionManager.Handle handle, Call.Factory calls,
+               java.util.function.Predicate<String> renew) {
+        this(handle, calls);
+        this.owner = handle;
+        this.renew = renew;
+    }
+
+    public boolean verify() throws Exception {
+        restoring = true;
+        try {
+            return Long.toString(owner.accountId).equals(profile().get("userId"));
+        } catch (Failure failure) {
+            if (failure.status == 401 || failure.status == 403) return false;
+            throw failure;
+        }
     }
 
     public JSONObject profile() throws Exception {
@@ -93,11 +101,12 @@ public final class AccountApi {
         Response response = running.execute();
         if (response.code() == 401 && owner != null && !cancelled && "GET".equals(method)) {
             response.close();
-            if (!SessionRenewal.refresh(sessions, owner, access)) throw new Failure(401, "", 0);
+            if (!renew.test(access)) throw new Failure(401, "", 0);
             check();
             String updated = owner.get();
             if (updated == null) throw new InterruptedIOException();
             running = calls.newCall(request.newBuilder().header("Authorization", "Bearer " + updated).build());
+            if (restoring) running.timeout().timeout(8, TimeUnit.SECONDS);
             check();
             response = running.execute();
         }
