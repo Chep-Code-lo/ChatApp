@@ -1,0 +1,287 @@
+package com.example.chatapp.chat;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.fail;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
+import androidx.test.runner.lifecycle.Stage;
+import com.example.chatapp.R;
+import com.example.chatapp.group.GroupConversationActivity;
+import java.net.URI;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Predicate;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import okhttp3.Protocol;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+public class ChatSearchFlowTest {
+    private static final String ROOM = "/api/v1/conversations/17";
+    private static final String HISTORY = ROOM + "/messages";
+    private static final String SEARCH = HISTORY + "/search";
+    private static final String BEFORE = "older+/=";
+    private static final String NEXT = "search+/=%";
+    private static final String KEYWORD = "needle + 100%";
+    private static final String DRAFT = "Unsent draft";
+    private static final int TARGET = 22;
+    private final Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+    private final List<Request> requests = new CopyOnWriteArrayList<>();
+
+    @After public void clearSession() {
+        instrumentation.runOnMainSync(ChatActivity::clearSession);
+    }
+
+    @Test public void directSearchReturnsToTheSelectedMessage() throws Exception {
+        search(false);
+    }
+
+    @Test public void groupSearchReturnsToTheSelectedMessage() throws Exception {
+        search(true);
+    }
+
+    @Test public void directoryImeFlushesDebounceAndPagesOnlyMatchingConversations() throws Exception {
+        Context context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
+            @Override public void startActivity(Intent intent) {}
+        };
+        String direct = summary("DIRECT", "17", 5);
+        String group = summary("GROUP", "42", 0);
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            requests.add(chain.request());
+            boolean first = chain.request().url().queryParameter("cursor") == null;
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("fixture").body(ResponseBody.create(first ? direct : group, null)).build();
+        }).build();
+        instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                2, () -> "fixture", List.of(), offline));
+        try (ActivityScenario<ChatSearchActivity> scenario =
+                     ActivityScenario.launch(new Intent(context, ChatSearchActivity.class))) {
+            scenario.onActivity(activity -> {
+                EditText input = activity.findViewById(R.id.chatSearchInput);
+                input.setText("old");
+                input.setText("x");
+                input.setText("  " + KEYWORD + "  ");
+                input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            });
+            await(ChatSearchActivity.class, "directory cursor", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                if (list.getAdapter().getItemCount() != 1) return false;
+                return activity.findViewById(R.id.chatSearchCount).performClick();
+            });
+            await(ChatSearchActivity.class, "both conversation types", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                List<ConversationRow> rows = ((ConversationAdapter) list.getAdapter()).getCurrentList();
+                if (rows.size() != 2) return false;
+                assertEquals(ConversationRow.Type.DIRECT, rows.get(0).type);
+                assertEquals("5", rows.get(0).badge());
+                assertEquals(ConversationRow.Type.GROUP, rows.get(1).type);
+                assertEquals("", rows.get(1).badge());
+                activity.findViewById(R.id.chatSearchClear).performClick();
+                assertEquals(0, list.getAdapter().getItemCount());
+                return true;
+            });
+        }
+        assertEquals(2, requests.size());
+        for (int i = 0; i < requests.size(); i++) {
+            HttpUrl url = requests.get(i).url();
+            assertEquals("/api/v1/conversations", url.encodedPath());
+            assertEquals(KEYWORD, url.queryParameter("keyword"));
+            assertEquals(i == 0 ? null : NEXT, url.queryParameter("cursor"));
+        }
+    }
+
+    private static String summary(String type, String id, int unread) throws JSONException {
+        JSONObject row = new JSONObject().put("conversationId", id).put("name", KEYWORD)
+                .put("type", type).put("unreadCount", unread);
+        boolean more = "DIRECT".equals(type);
+        return new JSONObject().put("items", new JSONArray().put(row)).put("hasMore", more)
+                .put("nextCursor", more ? NEXT : JSONObject.NULL).toString();
+    }
+
+    private void search(boolean group) throws Exception {
+        var context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
+            Intent captured;
+
+            @Override public void startActivity(Intent intent) {
+                // ActivityScenario launches the room directly instead of opening the chat list.
+                captured = intent;
+            }
+        };
+        OkHttpClient offline = fixtures(group);
+        instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                2, () -> "fixture", List.of(), offline));
+        assertEquals(ChatListActivity.class.getName(), context.captured.getComponent().getClassName());
+        Class<?> room = group ? GroupConversationActivity.class : ChatConversationActivity.class;
+        Intent launch = group ? new Intent(context, room).putExtra("chat_id", "17")
+                : ChatConversationActivity.intent(context, 17, 0);
+        int listId = group ? R.id.groupMessagesRecycler : R.id.chatMessagesList;
+        int inputId = group ? R.id.groupMessageInput : R.id.chatMessageInput;
+        int buttonId = group ? R.id.actionButton : R.id.chatSearchMessagesButton;
+        try (ActivityScenario<ChatConversationActivity> scenario = ActivityScenario.launch(launch)) {
+            await(room, "initial history", activity -> {
+                RecyclerView list = activity.findViewById(listId);
+                MessageAdapter rows = (MessageAdapter) list.getAdapter();
+                View button = activity.findViewById(buttonId);
+                if (rows.getItemCount() != 30 || !button.isShown() || !button.isEnabled()) return false;
+                assertEquals(RecyclerView.NO_POSITION, rows.positionOf(TARGET));
+                activity.<EditText>findViewById(inputId).setText(DRAFT);
+                return button.performClick();
+            });
+            await(ChatSearchActivity.class, "search input", activity -> {
+                EditText input = activity.findViewById(R.id.chatSearchInput);
+                input.setText("obsolete");
+                input.setText(KEYWORD);
+                return true;
+            });
+            await(ChatSearchActivity.class, "first search page", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                if (list.getAdapter().getItemCount() != 1) return false;
+                return activity.findViewById(R.id.chatSearchCount).performClick();
+            });
+            await(ChatSearchActivity.class, "second search page", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                RecyclerView.ViewHolder hit = list.findViewHolderForAdapterPosition(1);
+                if (hit == null || list.hasPendingAdapterUpdates()) return false;
+                ConversationAdapter adapter = (ConversationAdapter) list.getAdapter();
+                assertEquals(TARGET, adapter.getCurrentList().get(1).anchor);
+                return hit.itemView.performClick();
+            });
+            await(room, "selected history row", activity -> {
+                RecyclerView list = activity.findViewById(listId);
+                MessageAdapter rows = (MessageAdapter) list.getAdapter();
+                LinearLayoutManager layout = (LinearLayoutManager) list.getLayoutManager();
+                int position = rows.positionOf(TARGET);
+                if (!list.isShown() || list.hasPendingAdapterUpdates() || position == RecyclerView.NO_POSITION
+                        || position < layout.findFirstVisibleItemPosition()
+                        || position > layout.findLastVisibleItemPosition()) return false;
+                assertEquals(TARGET, rows.messageIdAt(position));
+                assertEquals(60, rows.getItemCount());
+                for (int i = 0; i < rows.getItemCount(); i++) assertEquals(i + 1, rows.messageIdAt(i));
+                assertEquals(DRAFT, activity.<EditText>findViewById(inputId).getText().toString());
+                return true;
+            });
+            scenario.onActivity(activity -> assertEquals(room, activity.getClass()));
+        }
+        int searches = 0, older = 0;
+        for (Request request : requests) {
+            HttpUrl url = request.url();
+            assertEquals("GET", request.method());
+            assertEquals("example.invalid", url.host());
+            assertEquals("Bearer fixture", request.header("Authorization"));
+            if (SEARCH.equals(url.encodedPath())) {
+                searches++;
+                assertEquals(KEYWORD, url.queryParameter("keyword"));
+                assertEquals(searches == 1 ? null : NEXT, url.queryParameter("cursor"));
+                assertNull(url.queryParameter("before"));
+                assertNull(url.queryParameter("after"));
+            } else if (HISTORY.equals(url.encodedPath())) {
+                if (url.queryParameter("before") != null) {
+                    assertEquals(BEFORE, url.queryParameter("before"));
+                    assertNull(url.queryParameter("after"));
+                    older++;
+                } else if (url.queryParameter("after") != null) {
+                    assertEquals("sync60", url.queryParameter("after"));
+                }
+            } else {
+                assertEquals(ROOM, url.encodedPath());
+            }
+        }
+        assertEquals(2, searches);
+        assertEquals(1, older);
+    }
+
+    private void await(Class<?> screen, String condition, Predicate<Activity> ready) throws Exception {
+        Handler main = new Handler(Looper.getMainLooper());
+        long deadline = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < deadline) {
+            FutureTask<Boolean> probe = new FutureTask<>(() -> {
+                for (Activity activity : ActivityLifecycleMonitorRegistry.getInstance()
+                        .getActivitiesInStage(Stage.RESUMED)) {
+                    if (screen == activity.getClass() && !activity.isFinishing()) return ready.test(activity);
+                }
+                return false;
+            });
+            main.post(probe);
+            if (probe.get(3, TimeUnit.SECONDS)) return;
+            SystemClock.sleep(25);
+        }
+        fail("Timed out waiting for " + condition + " on " + screen.getSimpleName());
+    }
+
+    private OkHttpClient fixtures(boolean group) throws JSONException {
+        JSONObject detail = new JSONObject().put("conversationId", "17").put("name", "Fixture")
+                .put("type", group ? "GROUP" : "DIRECT").put("members", new JSONArray()
+                        .put(new JSONObject().put("userId", "2").put("lastReadMessageId", "60"))
+                        .put(new JSONObject().put("userId", "3")));
+        String latest = page(60, 31).put("hasMore", true).put("nextCursor", BEFORE).toString();
+        String older = page(30, 1).toString();
+        String empty = page(0, 1).toString();
+        String first = new JSONObject().put("hasMore", true).put("nextCursor", NEXT)
+                .put("items", new JSONArray().put(message(53))).toString();
+        String hits = new JSONObject().put("hasMore", false).put("nextCursor", JSONObject.NULL)
+                .put("items", new JSONArray().put(message(TARGET)).put(message(3))).toString();
+        return new OkHttpClient.Builder().addInterceptor(chain -> {
+            Request request = chain.request();
+            requests.add(request);
+            HttpUrl url = request.url();
+            String response = null;
+            if (ROOM.equals(url.encodedPath())) response = detail.toString();
+            if (SEARCH.equals(url.encodedPath())) {
+                if (url.queryParameter("cursor") == null) response = first;
+                else if (NEXT.equals(url.queryParameter("cursor"))) response = hits;
+            }
+            if (HISTORY.equals(url.encodedPath())) {
+                if (BEFORE.equals(url.queryParameter("before"))) response = older;
+                else if ("sync60".equals(url.queryParameter("after"))) response = empty;
+                else if (url.querySize() == 1) response = latest;
+            }
+            // Never proceed to DNS or a real server, including on an unexpected request.
+            return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(response == null ? 400 : 200).message("fixture")
+                    .body(ResponseBody.create(response == null ? "{}" : response, null)).build();
+        }).build();
+    }
+
+    private static JSONObject page(int newest, int oldest) throws JSONException {
+        JSONArray items = new JSONArray();
+        for (int id = newest; id >= oldest; id--) items.put(message(id));
+        return new JSONObject().put("items", items).put("hasMore", false).put("nextCursor", JSONObject.NULL)
+                .put("syncCursor", newest == 0 ? JSONObject.NULL : "sync" + newest);
+    }
+
+    private static JSONObject message(int id) throws JSONException {
+        return new JSONObject().put("conversationId", "17").put("messageId", Integer.toString(id))
+                .put("type", "TEXT").put("text", id == TARGET || id == 3 || id == 53 ? KEYWORD : "Row " + id)
+                .put("sender", new JSONObject().put("userId", "3").put("displayName", "Lan"))
+                .put("createdAt", "2026-12-17T18:15:45Z");
+    }
+}

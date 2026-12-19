@@ -19,10 +19,13 @@ import java.lang.ref.WeakReference;
 import java.net.URI;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -34,21 +37,106 @@ public abstract class ChatActivity extends AppCompatActivity {
     private static final String STATE_ACCOUNT = "chat.accountId";
     private static volatile Session currentSession;
     private static WeakReference<ChatActivity> displayed = new WeakReference<>(null);
+    private static Consumer<Supplier<String>> refreshRequester;
     static final String PAGE = "?limit=30";
 
     static final class Session {
         final Object identity = new Object();
         final long user;
+        final Supplier<String> source;
         final ChatSessionGuard guard;
+        final ChatRealtimeConnection realtime;
         final ChatData data;
         final List<PeerConnection.IceServer> iceServers;
         final ChatOutbox outbox = new ChatOutbox();
+        // A screen rotation must not cancel a queued send or retain the old Activity.
+        private final Handler delivery = new Handler(Looper.getMainLooper());
+        private final ExecutorService sends = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
+                new ArrayBlockingQueue<>(32));
 
-        Session(long user, URI backend, Supplier<String> accessToken, List<PeerConnection.IceServer> iceServers) {
+        Session(long user, URI backend, Supplier<String> accessToken, List<PeerConnection.IceServer> iceServers,
+                okhttp3.Call.Factory jsonCalls) {
             this.user = user;
+            this.source = accessToken;
             this.guard = new ChatSessionGuard(() -> currentSession == this, accessToken);
-            this.data = new ChatData(backend, guard);
+            this.data = jsonCalls == null ? new ChatData(backend, guard) : new ChatData(backend, guard, jsonCalls);
             this.iceServers = List.copyOf(iceServers);
+            this.realtime = new ChatRealtimeConnection(new ChatRealtimeConnection.Scheduler() {
+                @Override public void post(Runnable task, long delay) {
+                    delivery.postDelayed(task, delay);
+                }
+
+                @Override public void remove(Runnable task) {
+                    delivery.removeCallbacks(task);
+                }
+            }, data, user, () -> {
+                if (currentSession == this && refreshRequester != null) refreshRequester.accept(source);
+            }, this::connected, this::event);
+        }
+
+        private ChatActivity visibleScreen() {
+            ChatActivity screen = displayed.get();
+            return currentSession == this && screen != null && screen.session == this && screen.foreground
+                    && !screen.isFinishing() && !screen.isDestroyed() ? screen : null;
+        }
+
+        private void connected() {
+            ChatActivity screen = visibleScreen();
+            if (screen == null || !screen.usesChatEvents()) return;
+            screen.onChatConnected();
+            if (screen.usesDirectEvents()) screen.calls.refresh();
+        }
+
+        private void event(String type, JSONObject payload) {
+            if (currentSession != this) return;
+            if ("message.created".equals(type) && confirmText(payload)) return;
+            ChatActivity screen = visibleScreen();
+            if (screen == null || !screen.usesChatEvents()) return;
+            if (type.startsWith("call.")) {
+                if (screen.usesDirectEvents()) ChatCallEvents.dispatch(screen.calls, type, payload);
+            } else {
+                screen.onChatEvent(type, payload);
+            }
+        }
+
+        void sendText(ChatOutbox.Draft draft) {
+            if (currentSession != this) return;
+            try {
+                sends.execute(() -> {
+                    if (currentSession != this || outbox.find(draft.id) != draft) return;
+                    try {
+                        Long replyId = draft.reply == null ? null : draft.reply.messageId;
+                        JSONObject saved = data.sendTextMessage(draft.conversation, draft.id, draft.text, replyId);
+                        if (!ChatTextReceipt.matches(saved, draft.conversation, user, draft)) {
+                            throw new IllegalStateException("Mismatched message receipt");
+                        }
+                        delivery.post(() -> confirmText(saved));
+                    } catch (Exception error) {
+                        ChatOutbox.Failure reason = ChatTextReceipt.failure(error, draft, data);
+                        delivery.post(() -> failText(draft, reason));
+                    }
+                });
+            } catch (RejectedExecutionException busy) {
+                failText(draft, ChatOutbox.Failure.RETRYABLE);
+            }
+        }
+
+        boolean confirmText(JSONObject message) {
+            long id = ChatData.id(message, "conversationId");
+            if (currentSession != this || !ChatTextReceipt.accept(outbox, message, id, user)) return false;
+            notifyText(id, message, null);
+            return true;
+        }
+
+        private void failText(ChatOutbox.Draft draft, ChatOutbox.Failure reason) {
+            if (currentSession == this && outbox.fail(draft, reason)) {
+                notifyText(draft.conversation, null, reason);
+            }
+        }
+
+        private void notifyText(long id, JSONObject saved, ChatOutbox.Failure failure) {
+            ChatActivity screen = visibleScreen();
+            if (screen != null) screen.onTextResult(id, saved, failure);
         }
     }
 
@@ -58,21 +146,47 @@ public abstract class ChatActivity extends AppCompatActivity {
 
     public static void open(Context context, URI backend, long accountId, Supplier<String> accessToken,
                             List<PeerConnection.IceServer> iceServers) {
+        open(context, backend, accountId, accessToken, iceServers, null);
+    }
+
+    static void open(Context context, URI backend, long accountId, Supplier<String> accessToken,
+                     List<PeerConnection.IceServer> iceServers, okhttp3.Call.Factory jsonCalls) {
         clearSession();
-        currentSession = new Session(accountId, backend, accessToken, iceServers);
+        currentSession = new Session(accountId, backend, accessToken, iceServers, jsonCalls);
         context.startActivity(new Intent(context, ChatListActivity.class));
+    }
+
+    /**
+     * Auth may install its app-scoped, nonblocking refresh trigger on the main thread.
+     * The argument is the exact login handle passed to open(). Auth coalesces REST requests.
+     */
+    public static void setRefreshRequester(Consumer<Supplier<String>> requester) {
+        refreshRequester = requester;
+    }
+
+    /** Call after updating this login's in-memory supplier, never with the refresh token. */
+    public static void onAccessTokenRefreshed(Supplier<String> source) {
+        Session owner = currentSession;
+        if (owner != null && owner.source == source) {
+            owner.delivery.post(owner.guard.ifActive(owner.realtime::tokenChanged));
+        }
     }
 
     public static void clearSession() {
         Session previous = currentSession;
         currentSession = null;
+        if (previous != null) {
+            previous.sends.shutdownNow();
+            previous.delivery.removeCallbacksAndMessages(null);
+            if (Looper.myLooper() == previous.delivery.getLooper()) previous.realtime.stop();
+            else previous.delivery.post(previous.realtime::stop);
+        }
         ChatActivity activity = displayed.get();
         if (activity != null && previous != null && activity.session == previous) {
             activity.runOnUiThread(() -> {
                 activity.microphoneAction = null;
                 activity.network.shutdownNow();
                 activity.calls.close();
-                activity.realtime.stop();
                 activity.finish();
             });
         }
@@ -83,8 +197,6 @@ public abstract class ChatActivity extends AppCompatActivity {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     Session session;
     ChatCallController calls;
-    private ChatRealtimeConnection realtime;
-    private final LinkedHashSet<String> recentEventIds = new LinkedHashSet<>();
     boolean foreground;
     long generation;
 
@@ -112,8 +224,6 @@ public abstract class ChatActivity extends AppCompatActivity {
             return;
         }
         calls = new ChatCallController(this);
-        realtime = new ChatRealtimeConnection(main, session.data, () -> currentSession == session,
-                this::reconcile, this::socketEvent);
         showInitialScreen(state);
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
@@ -196,6 +306,11 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
     }
 
+    boolean usesChatEvents() {
+        return usesDirectEvents();
+    }
+
+    // Existing screens use this flag for direct-call controls. All events travel over /ws.
     protected boolean usesDirectEvents() {
         return true;
     }
@@ -211,9 +326,10 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
         displayed = new WeakReference<>(this);
         foreground = true;
-        if (usesDirectEvents()) {
-            realtime.start();
+        if (usesChatEvents()) {
+            session.realtime.start();
         } else {
+            session.realtime.stop();
             refresh();
         }
     }
@@ -224,8 +340,8 @@ public abstract class ChatActivity extends AppCompatActivity {
         if (calls != null) {
             calls.stop(currentSession == session);
         }
-        if (realtime != null) {
-            realtime.stop();
+        if (session != null && displayed.get() == this) {
+            session.realtime.stop();
         }
         super.onStop();
     }
@@ -240,60 +356,26 @@ public abstract class ChatActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    private void reconcile() {
+    void onChatConnected() {
         refresh();
-        calls.refresh();
     }
 
+    void onChatEvent(String type, JSONObject data) {}
+
     final boolean sendSignal(JSONObject signal) {
-        return realtime.send(signal.toString());
+        return foreground && session == currentSession && usesDirectEvents()
+                && session.realtime.send(ChatCallEvents.encode(signal));
     }
 
     protected abstract void refresh();
 
     protected abstract void onConversationChanged(long conversationId);
 
-    protected void prepareForCallAudio() {}
-
-    private void socketEvent(String text) {
-        try {
-            JSONObject envelope = new JSONObject(text);
-            JSONObject data = envelope.getJSONObject("data");
-            String eventId = envelope.isNull("eventId") ? "" : envelope.optString("eventId");
-            if (!eventId.isBlank()) {
-                if (!recentEventIds.add(eventId)) {
-                    return;
-                }
-                if (recentEventIds.size() > 256) {
-                    recentEventIds.remove(recentEventIds.iterator().next());
-                }
-            }
-            switch (envelope.optString("type")) {
-                case "DIRECT_CHAT_CHANGED":
-                case "message.created":
-                case "message.reaction.updated":
-                case "conversation.updated":
-                case "conversation.read":
-                    long id = data.optLong("conversationId");
-                    if (id > 0) {
-                        onConversationChanged(id);
-                    } else {
-                        refresh();
-                    }
-                    break;
-                case "DIRECT_CALL_CHANGED":
-                    calls.changed(data.getLong("callId"));
-                    break;
-                case "DIRECT_CALL_SIGNAL":
-                    calls.receive(data);
-                    break;
-                default:
-                    break;
-            }
-        } catch (org.json.JSONException ignored) {
-            // Periodic reconciliation also recovers missed notifications.
-        }
+    void onTextResult(long conversationId, JSONObject saved, ChatOutbox.Failure failure) {
+        if (saved != null) onConversationChanged(conversationId);
     }
+
+    protected void prepareForCallAudio() {}
 
     final void withMicrophone(Runnable action) {
         if (session == null || session != currentSession || !foreground || microphoneAction != null) {

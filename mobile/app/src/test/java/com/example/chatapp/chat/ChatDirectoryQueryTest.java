@@ -12,6 +12,22 @@ import java.util.List;
 import org.junit.Test;
 
 public class ChatDirectoryQueryTest {
+    @Test
+    public void messagePagesMergeExactAnchorsAndStopWhenAnOlderCursorComesBack() {
+        ChatDirectoryQuery query = new ChatDirectoryQuery("needle");
+        ConversationRow first = new ConversationRow(MESSAGES, ConversationRow.Type.GROUP,
+                17, 99, "An", "needle", "", 0);
+        ConversationRow second = new ConversationRow(MESSAGES, ConversationRow.Type.GROUP,
+                17, 45, "An", "needle", "", 0);
+        query.apply(MESSAGES, true, List.of(first), "opaque+a");
+        query.apply(MESSAGES, false, List.of(first, second), "opaque+b");
+        query.apply(MESSAGES, false, List.of(second), "opaque+a");
+        assertEquals(List.of(first, second), query.snapshot());
+        assertFalse(query.shouldFetch(MESSAGES, false));
+        query.apply(MESSAGES, true, List.of(first), "opaque+a");
+        assertTrue(query.shouldFetch(MESSAGES, false));
+    }
+
     private ConversationRow group(long id, long unread) {
         return new ConversationRow(CONVERSATIONS, ConversationRow.Type.GROUP, id, 0,
                 "Study", "", "", unread);
@@ -59,6 +75,66 @@ public class ChatDirectoryQueryTest {
         query.updateConversation(11, group(11, 0));
         assertEquals(List.of(latest), query.snapshot());
         assertFalse(query.hasMore());
+    }
+
+    @Test
+    public void refreshingScrolledResultsReplacesUnreadWithoutMovingRowsOrAdvancingCursors() {
+        ChatDirectoryQuery query = new ChatDirectoryQuery("Study");
+        ConversationRow first = group(1, 6);
+        ConversationRow person = new ConversationRow(USERS, ConversationRow.Type.DIRECT,
+                7, 0, "Study", "", "", 0);
+        query.apply(CONVERSATIONS, true, List.of(first), "opaque+==");
+        query.apply(USERS, true, List.of(person), "person");
+        query.apply(CONVERSATIONS, false, List.of(group(7, 8)), "next");
+        ConversationRow updated = group(7, 9);
+        query.refreshWindow(List.of(updated, group(99, 2)));
+        query.refreshWindow(List.of(updated));
+        assertEquals(List.of(first, person, updated), query.snapshot());
+        assertNull(query.pageStart(1));
+        assertEquals("opaque+==", query.pageStart(7));
+        assertEquals("next", query.cursor(CONVERSATIONS, false));
+        assertEquals("person", query.cursor(USERS, false));
+        ConversationRow read = group(7, 0);
+        query.refreshWindow(List.of(read));
+        query.cancel();
+        query.refreshWindow(List.of(updated));
+        assertEquals(List.of(first, person, read), query.snapshot());
+    }
+
+    @Test
+    public void summariesReplaceCountsOnceAndOnlyServerSearchCanChangeMembership() {
+        ChatDirectoryQuery query = new ChatDirectoryQuery("Study");
+        ConversationRow person = new ConversationRow(USERS, ConversationRow.Type.DIRECT,
+                7, 0, "Study", "", "", 0);
+        query.apply(USERS, true, List.of(person), "users");
+        query.apply(CONVERSATIONS, true, List.of(group(7, 3), group(8, 6)), "more");
+        ConversationRow newest = group(7, 4);
+        assertTrue(query.applySummary(newest));
+        assertFalse(query.applySummary(group(7, 4)));
+        assertFalse(query.applySummary(group(9, 2)));
+        assertFalse(query.applySummary(new ConversationRow(CONVERSATIONS,
+                ConversationRow.Type.GROUP, 7, 0, "Other", "", "", 5)));
+        assertEquals(newest, query.snapshot().get(1));
+        ConversationRow joined = group(9, 2);
+        query.refreshComplete(List.of(newest, joined));
+        assertEquals(List.of(person, newest, joined), query.snapshot());
+        assertEquals("users", query.cursor(USERS, false));
+        assertNull(query.cursor(CONVERSATIONS, false));
+        query.cancel();
+        assertFalse(query.applySummary(group(7, 10)));
+        query.refreshComplete(List.of());
+        assertEquals(List.of(person, newest, joined), query.snapshot());
+    }
+
+    @Test
+    public void resettingDirectoryDropsOldRefreshBoundaries() {
+        ChatDirectoryQuery query = new ChatDirectoryQuery("");
+        query.apply(CONVERSATIONS, true, List.of(group(1, 0)), "page2");
+        query.apply(CONVERSATIONS, false, List.of(group(2, 4)), null);
+        assertEquals("page2", query.pageStart(2));
+        query.apply(CONVERSATIONS, true, List.of(group(2, 0)), null);
+        assertNull(query.pageStart(2));
+        assertFalse(query.containsConversation(1));
     }
 
     @Test
