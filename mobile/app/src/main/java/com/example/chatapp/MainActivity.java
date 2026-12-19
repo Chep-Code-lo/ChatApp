@@ -12,9 +12,12 @@ import com.example.chatapp.core.storage.AuthSessionManager;
 import com.example.chatapp.core.storage.SessionRestore;
 
 public class MainActivity extends AppCompatActivity {
+    public static final String OPEN_NOTIFICATIONS = "com.example.chatapp.OPEN_NOTIFICATIONS";
+
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (!isTaskRoot() || NavigationHelper.openChatIfSignedIn(this)) {
+        boolean fromNotification = OPEN_NOTIFICATIONS.equals(getIntent().getAction());
+        if ((!isTaskRoot() && !fromNotification) || NavigationHelper.openChatIfSignedIn(this)) {
             finish();
             return;
         }

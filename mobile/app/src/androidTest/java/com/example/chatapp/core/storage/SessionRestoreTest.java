@@ -22,6 +22,7 @@ public class SessionRestoreTest {
     private static final String ACCOUNT = "9007199254740993";
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
     private final AtomicInteger requests = new AtomicInteger();
+    private final AtomicInteger renewals = new AtomicInteger();
     private final Store store = new Store();
     private final AuthSessionManager sessions = new AuthSessionManager(store);
     private SessionRestore model;
@@ -34,20 +35,43 @@ public class SessionRestoreTest {
     }
 
     private void start(Interceptor fixture) {
+        start(fixture, (manager, owner, rejected) -> {
+            throw new AssertionError("Unexpected refresh");
+        });
+    }
+
+    private void start(Interceptor fixture, SessionRestore.Renewal renewal) {
         OkHttpClient client = new OkHttpClient.Builder()
                 .dns(host -> { throw new AssertionError("Unexpected network call"); })
                 .addInterceptor(chain -> {
                     requests.incrementAndGet();
                     assertEquals("GET", chain.request().method());
                     assertEquals("https://api.hackerlo.online/api/v1/users/me", chain.request().url().toString());
-                    assertEquals("Bearer test-only", chain.request().header("Authorization"));
+                    assertEquals("Bearer " + store.pair.access, chain.request().header("Authorization"));
                     return fixture.intercept(chain);
                 }).build();
         runner.runOnMainSync(() -> {
-            model = new SessionRestore(client);
+            model = new SessionRestore(client, (manager, owner, rejected) -> {
+                renewals.incrementAndGet();
+                assertSame(sessions, manager);
+                assertSame(sessions.currentHandle(), owner);
+                assertEquals("test-only", rejected);
+                return renewal.refresh(manager, owner, rejected);
+            });
             model.check(sessions);
             model.check(sessions); // A recreated launcher joins the in-flight check.
         });
+    }
+
+    private void startExpired(Interceptor afterRenewal) {
+        start(chain -> requests.get() == 1 ? error(chain, 401, "TOKEN_EXPIRED") : afterRenewal.intercept(chain),
+                (manager, owner, rejected) -> manager.rotate(owner, "fixture", "renewed", "next-fixture"));
+    }
+
+    private static Response error(Interceptor.Chain chain, int status, String code) {
+        return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(status).message("fixture").body(ResponseBody.create(
+                        "{\"error\":{\"code\":\"" + code + "\"}}", null)).build();
     }
 
     private static Response response(Interceptor.Chain chain, int code, String id) {
@@ -91,10 +115,105 @@ public class SessionRestoreTest {
     }
 
     @Test public void unauthorizedOpensLoginAndDoesNotRetry() {
+        start(chain -> error(chain, 401, "UNAUTHORIZED"));
+        await(SessionRestore.State.LOGIN);
+        assertNull(model.verified());
+        assertEquals(1, requests.get());
+    }
+
+    @Test public void missingErrorCodeDoesNotTriggerRenewal() {
         start(chain -> response(chain, 401, ACCOUNT));
         await(SessionRestore.State.LOGIN);
         assertNull(model.verified());
         assertEquals(1, requests.get());
+    }
+
+    @Test public void forbiddenDoesNotTriggerRenewalEvenWithExpiryCode() {
+        start(chain -> error(chain, 403, "TOKEN_EXPIRED"));
+        await(SessionRestore.State.LOGIN);
+        assertEquals(1, requests.get());
+        assertNull(model.verified());
+    }
+
+    @Test public void expiredAccessVerifiesRenewedTokenBeforeHandoff() throws Exception {
+        AuthSessionManager.Handle original = sessions.restore();
+        startExpired(chain -> {
+            assertNull(model.verified());
+            assertEquals("Bearer renewed", chain.request().header("Authorization"));
+            return response(chain, 200, ACCOUNT);
+        });
+        await(SessionRestore.State.VERIFIED);
+        assertSame(original, model.verified());
+        assertEquals("renewed", original.get());
+        assertEquals("next-fixture", sessions.refreshToken(original));
+        assertEquals(1, renewals.get());
+        assertEquals(2, requests.get());
+    }
+
+    @Test public void renewedAccessCannotAuthorizeAnotherAccount() {
+        startExpired(chain -> response(chain, 200, "9007199254740992"));
+        await(SessionRestore.State.LOGIN);
+        assertNull(model.verified());
+        assertEquals(2, requests.get());
+    }
+
+    @Test public void secondExpiryOpensLoginWithoutAnotherRefresh() {
+        startExpired(chain -> error(chain, 401, "TOKEN_EXPIRED"));
+        await(SessionRestore.State.LOGIN);
+        assertNull(model.verified());
+        assertEquals(1, renewals.get());
+        assertEquals(2, requests.get());
+    }
+
+    @Test public void invalidatedRefreshReturnsToLoginWithoutReplaying() {
+        start(chain -> error(chain, 401, "TOKEN_EXPIRED"), (manager, owner, rejected) -> {
+            manager.clear(owner);
+            return false;
+        });
+        await(SessionRestore.State.LOGIN);
+        assertNull(model.verified());
+        assertNull(store.pair);
+        assertEquals(1, renewals.get());
+        assertEquals(1, requests.get());
+    }
+
+    @Test public void offlineAfterRotationRetriesOnlyProfileWithNewCredentials() {
+        startExpired(chain -> {
+            if (requests.get() == 2) throw new IOException("Offline");
+            return response(chain, 200, ACCOUNT);
+        });
+        await(SessionRestore.State.UNAVAILABLE);
+        assertNull(model.verified());
+        assertEquals("next-fixture", store.pair.refresh);
+        assertEquals(2, requests.get());
+        runner.runOnMainSync(() -> model.check(sessions));
+        await(SessionRestore.State.VERIFIED);
+        assertEquals("renewed", model.verified().get());
+        assertEquals(1, renewals.get());
+        assertEquals(3, requests.get());
+    }
+
+    @Test public void replacementDuringRenewalCannotBeClearedOrVerified() {
+        start(chain -> error(chain, 401, "TOKEN_EXPIRED"), (manager, owner, rejected) -> {
+            manager.login(manager.beginLogin(), owner.accountId, "replacement", "new-fixture");
+            return manager.rotate(owner, "fixture", "obsolete", "obsolete-fixture");
+        });
+        await(SessionRestore.State.UNAVAILABLE);
+        assertNull(model.verified());
+        assertEquals("replacement", sessions.currentHandle().get());
+        assertEquals("new-fixture", store.pair.refresh);
+        assertEquals(1, requests.get());
+    }
+
+    @Test public void lateProfileCannotVerifyAnAccessTokenItDidNotCheck() {
+        startExpired(chain -> {
+            sessions.rotate(sessions.currentHandle(), "next-fixture", "later", "later-fixture");
+            return response(chain, 200, ACCOUNT);
+        });
+        await(SessionRestore.State.UNAVAILABLE);
+        assertNull(model.verified());
+        assertEquals("later", sessions.currentHandle().get());
+        assertEquals(2, requests.get());
     }
 
     @Test public void transientFailureRetainsSavedSessionUntilExplicitRetry() {

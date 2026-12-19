@@ -1,0 +1,181 @@
+package com.example.chatapp.core.push;
+
+import android.app.Activity;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import com.example.chatapp.chat.ChatActivity;
+import com.example.chatapp.core.storage.AndroidSessions;
+import com.example.chatapp.core.storage.AuthSessionManager;
+import com.example.chatapp.core.storage.SessionManager;
+import com.google.firebase.messaging.FirebaseMessaging;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** One process-wide bridge between the verified login, the FCM worker and the Chat main thread. */
+public final class PushCoordinator {
+    interface Notices {
+        void requestOnce(Activity activity);
+        void show(PushEvent event, long lifetime);
+        void cancel(String key);
+        void clear();
+    }
+
+    private static PushCoordinator instance;
+
+    public static synchronized PushCoordinator get(Context context) {
+        if (instance == null) instance = new PushCoordinator(context.getApplicationContext());
+        return instance;
+    }
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final AuthSessionManager sessions;
+    private final PushApi api;
+    private final Notices notifications;
+    private final DeviceRegistration device;
+    private final ThreadPoolExecutor uploads = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
+    private final AtomicLong tokenVersion = new AtomicLong();
+    private final LinkedHashSet<String> handled = new LinkedHashSet<>();
+    private SessionManager.Session bound;
+    private volatile boolean signedOut;
+
+    private PushCoordinator(Context app) {
+        this(AndroidSessions.get(app), new PushApi(AndroidSessions.get(app)),
+                new PushNotifications(app), app.getNoBackupFilesDir().toPath());
+    }
+
+    PushCoordinator(AuthSessionManager sessions, PushApi api, Notices notifications, Path directory) {
+        this.sessions = sessions;
+        this.api = api;
+        this.notifications = notifications;
+        device = new DeviceRegistration(directory, api);
+    }
+
+    public void signedIn(SessionManager.Session session, AuthSessionManager.Handle owner) {
+        if (sessions.currentHandle() != owner || session.accountId != owner.accountId || owner.get() == null) return;
+        if (bound != session) {
+            tokenVersion.incrementAndGet();
+            handled.clear();
+            notifications.clear();
+            bound = session;
+        }
+        signedOut = false;
+    }
+
+    public void signedOut(SessionManager.Session session) {
+        if (bound != session) return;
+        signedOut = true;
+        tokenVersion.incrementAndGet();
+        bound = null;
+        handled.clear();
+        notifications.clear();
+        uploads.execute(device::forget);
+        // The backend removes the device link when Auth revokes this session.
+    }
+
+    public void onChatVisible(Activity activity, Supplier<String> source) {
+        if (bound == null || source != bound || bound.get() == null) return;
+        AuthSessionManager.Handle owner = sessions.currentHandle();
+        if (owner == null || owner.accountId != bound.accountId) return;
+        notifications.requestOnce(activity);
+        long version = tokenVersion.get();
+        // The SDK also retains a token received before login. Never persist it in app preferences.
+        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
+            if (version == tokenVersion.get() && !signedOut) {
+                uploads.execute(() -> register(owner, token, version));
+            }
+        });
+    }
+
+    void newToken(String token) {
+        long version = tokenVersion.incrementAndGet();
+        if (signedOut) return;
+        try {
+            AuthSessionManager.Handle owner = sessions.restore();
+            if (owner != null) register(owner, token, version);
+        } catch (IOException | RuntimeException unavailable) {
+            // The next verified foreground session will request the current token again.
+        }
+    }
+
+    private void register(AuthSessionManager.Handle owner, String token, long version) {
+        try {
+            device.sync(owner, token, () -> !signedOut && version == tokenVersion.get()
+                    && sessions.currentHandle() == owner);
+        } catch (IOException | JSONException | RuntimeException unavailable) {
+            // A failed PUT is not marked as registered. Retry on the next visit to the chat list.
+        }
+    }
+
+    void receive(PushEvent event) {
+        if (signedOut) return;
+        try {
+            AuthSessionManager.Handle owner = sessions.restore();
+            if (owner == null || signedOut) return;
+            JSONObject detail = event.call ? api.call(owner, event.id) : api.message(owner, event.id);
+            main.post(() -> {
+                if (!signedOut && sessions.currentHandle() == owner && owner.get() != null) {
+                    deliver(owner, event, detail);
+                }
+            });
+        } catch (IOException | JSONException | RuntimeException unavailable) {
+            // Push is only a hint. Do not show unverified data or replay a failed request.
+        }
+    }
+
+    private void deliver(AuthSessionManager.Handle owner, PushEvent event, JSONObject detail) {
+        long lifetime = event.verifiedLifetime(detail, owner.accountId, Instant.now());
+        if (lifetime == 0) {
+            if (event.call) notifications.cancel(event.key());
+            return;
+        }
+        if (!remember(event.key())) return;
+        if (bound != null && bound.get() != null && bound.accountId == owner.accountId
+                && ChatActivity.onVerifiedPush(bound, event.call ? event.id : 0, event.conversationId)) return;
+        notifications.show(event, lifetime);
+    }
+
+    /** WS and REST can finish in either order. Never count a push as another message. */
+    public void realtime(Supplier<String> source, String type, JSONObject data) {
+        if (source != bound || bound == null || data == null) return;
+        switch (type) {
+            case "message.created":
+                long conversation = PushEvent.id(data.opt("conversationId"));
+                long message = PushEvent.id(data.opt("messageId"));
+                if (conversation > 0 && message > 0) handledByChat("m:" + conversation + ":" + message);
+                break;
+            case "call.accepted":
+            case "call.rejected":
+            case "call.cancelled":
+            case "call.connected":
+            case "call.ended":
+                callHandled(source, PushEvent.id(data.opt("callId")));
+                break;
+        }
+    }
+
+    public void callHandled(Supplier<String> source, long id) {
+        if (bound != null && bound == source && id > 0) handledByChat("c:" + id);
+    }
+
+    private void handledByChat(String key) {
+        remember(key);
+        notifications.cancel(key);
+    }
+
+    private boolean remember(String key) {
+        if (!handled.add(key)) return false;
+        if (handled.size() > 256) handled.remove(handled.iterator().next());
+        return true;
+    }
+}

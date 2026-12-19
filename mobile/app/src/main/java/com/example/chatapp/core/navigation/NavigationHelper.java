@@ -6,6 +6,8 @@ import androidx.annotation.MainThread;
 import com.example.chatapp.MainActivity;
 import com.example.chatapp.chat.ChatActivity;
 import com.example.chatapp.chat.ChatListActivity;
+import com.example.chatapp.core.push.PushCoordinator;
+import com.example.chatapp.core.storage.AuthSessionManager;
 import com.example.chatapp.core.storage.SessionManager;
 import com.example.chatapp.core.storage.SessionManager.Session;
 import com.example.chatapp.core.utils.Constants;
@@ -27,13 +29,19 @@ public final class NavigationHelper {
     public static Session onAuthenticated(Context context, long accountId, Supplier<String> accessToken) {
         Session previous = sessions.current();
         Session session = sessions.bind(accountId, accessToken);
+        if (accessToken instanceof AuthSessionManager.Handle) {
+            PushCoordinator.get(context).signedIn(session, (AuthSessionManager.Handle) accessToken);
+        }
         if (session != previous) restartAtLauncher(context);
         return session;
     }
 
     /** Call when Auth ends or revokes this session, including failed restoration of an active session. */
     public static void onSignedOut(Context context, Session session) {
-        if (sessions.clear(session)) restartAtLauncher(context);
+        if (sessions.clear(session)) {
+            PushCoordinator.get(context).signedOut(session);
+            restartAtLauncher(context);
+        }
     }
 
     private static void restartAtLauncher(Context context) {
@@ -49,6 +57,7 @@ public final class NavigationHelper {
         if (session == null) return false;
         if (session.get() == null) {
             if (sessions.clear(session)) {
+                PushCoordinator.get(launcher).signedOut(session);
                 chatOpened = false;
                 ChatActivity.clearSession();
             }

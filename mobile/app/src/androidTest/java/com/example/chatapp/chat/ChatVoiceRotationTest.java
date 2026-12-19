@@ -3,6 +3,7 @@ package com.example.chatapp.chat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -14,6 +15,7 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioManager;
+import android.media.AudioDeviceInfo;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
@@ -234,6 +236,121 @@ public class ChatVoiceRotationTest {
             assertTrue(iceCall.isCanceled());
             releaseIce.countDown();
             assertTrue(draft.exists());
+            assertEquals(1, iceRequests.get());
+            assertEquals(List.of("ACCEPT", "END"), callActions);
+        }
+    }
+
+    @Test public void recreationWhileRingingAndWaitingForIceNeverAcceptsOrStartsTwice() {
+        holdIce = true;
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            screen.recreate();
+            await(screen, "restored ring", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
+            assertTrue(callActions.isEmpty());
+            acceptCall(screen);
+            Call pending = iceCall;
+            screen.recreate();
+            await(screen, "restored ICE wait", host -> endCallDialog(host) != null);
+            screen.onActivity(host -> {
+                View dialog = endCallDialog(host);
+                assertFalse(dialog.findViewById(R.id.mediaCallMicButton).isEnabled());
+                assertFalse(dialog.findViewById(R.id.mediaCallSpeakerButton).isEnabled());
+            });
+            assertSame(pending, iceCall);
+            assertFalse(pending.isCanceled());
+            assertEquals(List.of("ACCEPT"), callActions);
+            releaseIce.countDown();
+            await(screen, "audio ready after recreation", ChatVoiceRotationTest::audioReady);
+            assertEquals(1, iceRequests.get());
+            screen.onActivity(host -> endCallDialog(host).findViewById(android.R.id.button2).performClick());
+            await(screen, "ended once", host -> !host.calls.isActive());
+            assertEquals(List.of("ACCEPT", "END"), callActions);
+        }
+    }
+
+    private static boolean audioReady(ChatConversationActivity host) {
+        View dialog = endCallDialog(host);
+        return dialog != null && dialog.findViewById(R.id.mediaCallMicButton).isEnabled();
+    }
+
+    @Test public void rotatingLivePeerKeepsMuteAndEndRestoresAudioMode() {
+        UiAutomation device = runner.getUiAutomation();
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        int previous = audio.getMode();
+        boolean systemMute = audio.isMicrophoneMute();
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            acceptCall(screen);
+            await(screen, "WebRTC track", ChatVoiceRotationTest::audioReady);
+            int orientation = context.getResources().getConfiguration().orientation;
+            int[] rotation = new int[1];
+            ChatCallController[] before = new ChatCallController[1];
+            screen.onActivity(host -> {
+                before[0] = host.calls;
+                rotation[0] = host.getDisplay().getRotation();
+                View button = endCallDialog(host).findViewById(R.id.mediaCallMicButton);
+                assertFalse(button.isSelected());
+                assertTrue(button.performClick());
+                assertTrue(button.isSelected());
+            });
+            assertEquals(systemMute, audio.isMicrophoneMute());
+            assertTrue(device.setRotation((rotation[0] + 1) % 4));
+            await(screen, "rotated muted call", host ->
+                    host.getResources().getConfiguration().orientation != orientation && audioReady(host));
+            assertEquals(List.of("ACCEPT"), callActions);
+            assertEquals(1, iceRequests.get());
+            assertEquals(AudioManager.MODE_IN_COMMUNICATION, audio.getMode());
+            screen.onActivity(host -> {
+                assertSame(before[0], host.calls);
+                View dialog = endCallDialog(host);
+                View mic = dialog.findViewById(R.id.mediaCallMicButton);
+                assertTrue(mic.isSelected());
+                assertEquals(host.getString(R.string.media_mic_off), mic.getContentDescription().toString());
+                mic.performClick();
+                assertFalse(mic.isSelected());
+                assertEquals(host.getString(R.string.media_mic_on), mic.getContentDescription().toString());
+                dialog.findViewById(android.R.id.button2).performClick();
+            });
+            await(screen, "audio released", host -> !host.calls.isActive() && audio.getMode() == previous);
+            assertEquals(List.of("ACCEPT", "END"), callActions);
+            assertEquals(systemMute, audio.isMicrophoneMute());
+        } finally {
+            device.setRotation(UiAutomation.ROTATION_UNFREEZE);
+        }
+    }
+
+    @Test public void speakerFollowsAvailableCommunicationDevicesAndSurvivesRecreation() {
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            acceptCall(screen);
+            await(screen, "audio for route change", ChatVoiceRotationTest::audioReady);
+            AudioDeviceInfo current = audio.getCommunicationDevice();
+            boolean speaker = current != null && current.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+            boolean canSwitch = current != null && audio.getAvailableCommunicationDevices().stream()
+                    .anyMatch(device -> (device.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) != speaker);
+            screen.onActivity(host -> {
+                View control = endCallDialog(host).findViewById(R.id.mediaCallSpeakerButton);
+                assertEquals(canSwitch, control.isEnabled());
+                if (canSwitch) assertTrue(control.performClick());
+            });
+            if (canSwitch) {
+                await(screen, "switched route", host -> audio.getCommunicationDevice() != null
+                        && (audio.getCommunicationDevice().getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) != speaker
+                        && endCallDialog(host).findViewById(R.id.mediaCallSpeakerButton).isSelected() != speaker);
+            }
+            screen.recreate();
+            await(screen, "audio controls retained", ChatVoiceRotationTest::audioReady);
+            screen.onActivity(host -> {
+                View dialog = endCallDialog(host);
+                assertEquals(canSwitch != speaker, dialog.findViewById(R.id.mediaCallSpeakerButton).isSelected());
+                dialog.findViewById(android.R.id.button2).performClick();
+            });
+            await(screen, "speaker released", host -> !host.calls.isActive());
             assertEquals(1, iceRequests.get());
             assertEquals(List.of("ACCEPT", "END"), callActions);
         }

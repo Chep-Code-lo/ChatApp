@@ -12,8 +12,10 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
 import com.example.chatapp.auth.ProfileActivity;
+import com.example.chatapp.core.push.PushCoordinator;
 import com.example.chatapp.group.GroupListActivity;
 import com.example.chatapp.media.MediaFileSource;
 import java.lang.ref.WeakReference;
@@ -51,6 +53,9 @@ public abstract class ChatActivity extends AppCompatActivity {
         final MediaFileSource files;
         final List<PeerConnection.IceServer> iceServers;
         final ChatOutbox outbox = new ChatOutbox();
+        // Call requests and signaling must outlive the window during a configuration change.
+        final ExecutorService callWork = Executors.newSingleThreadExecutor();
+        ChatCallController rotatingCall;
         // A screen rotation must not cancel a queued send or retain the old Activity.
         private final Handler delivery = new Handler(Looper.getMainLooper());
         private final ExecutorService sends = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
@@ -81,7 +86,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             return currentSession == this;
         }
 
-        private ChatActivity visibleScreen() {
+        ChatActivity visibleScreen() {
             ChatActivity screen = displayed.get();
             return currentSession == this && screen != null && screen.session == this && screen.foreground
                     && !screen.isFinishing() && !screen.isDestroyed() ? screen : null;
@@ -96,8 +101,13 @@ public abstract class ChatActivity extends AppCompatActivity {
 
         private void event(String type, JSONObject payload) {
             if (currentSession != this) return;
-            if ("message.created".equals(type) && confirmMessage(payload)) return;
             ChatActivity screen = visibleScreen();
+            if (rotatingCall != null && type.startsWith("call.")) {
+                ChatCallEvents.dispatch(rotatingCall, type, payload);
+                return;
+            }
+            if (screen != null) PushCoordinator.get(screen).realtime(source, type, payload);
+            if ("message.created".equals(type) && confirmMessage(payload)) return;
             if (screen == null || !screen.usesChatEvents()) return;
             if (type.startsWith("call.")) {
                 if (screen.usesDirectEvents()) ChatCallEvents.dispatch(screen.calls, type, payload);
@@ -173,6 +183,21 @@ public abstract class ChatActivity extends AppCompatActivity {
         refreshRequester = requester;
     }
 
+    /** Refresh existing controllers only. A push is neither a WS message nor permission to answer. */
+    public static boolean onVerifiedPush(Supplier<String> source, long callId, long conversationId) {
+        Session owner = currentSession;
+        if (owner == null || owner.source != source) return false;
+        ChatActivity screen = owner.visibleScreen();
+        if (screen == null || !screen.usesChatEvents()) return false;
+        if (callId > 0) {
+            if (!screen.usesDirectEvents()) return false;
+            screen.calls.changed(callId);
+        } else {
+            screen.onConversationChanged(conversationId);
+        }
+        return true;
+    }
+
     /** Call after updating this login's in-memory supplier, never with the refresh token. */
     public static void onAccessTokenRefreshed(Supplier<String> source) {
         Session owner = currentSession;
@@ -186,9 +211,14 @@ public abstract class ChatActivity extends AppCompatActivity {
         currentSession = null;
         if (previous != null) {
             previous.sends.shutdownNow();
+            previous.callWork.shutdownNow();
             previous.delivery.removeCallbacksAndMessages(null);
-            if (Looper.myLooper() == previous.delivery.getLooper()) previous.realtime.stop();
-            else previous.delivery.post(previous.realtime::stop);
+            Runnable stop = () -> {
+                if (previous.rotatingCall != null) previous.rotatingCall.close();
+                previous.realtime.stop();
+            };
+            if (Looper.myLooper() == previous.delivery.getLooper()) stop.run();
+            else previous.delivery.post(stop);
         }
         ChatActivity activity = displayed.get();
         if (activity != null && previous != null && activity.session == previous) {
@@ -232,7 +262,8 @@ public abstract class ChatActivity extends AppCompatActivity {
             finish();
             return;
         }
-        calls = new ChatCallController(this);
+        calls = new ViewModelProvider(this).get(ChatCallController.class);
+        calls.bind(session);
         showInitialScreen(state);
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
@@ -335,6 +366,10 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
         displayed = new WeakReference<>(this);
         foreground = true;
+        calls.attach();
+        if (this instanceof ChatListActivity) {
+            PushCoordinator.get(this).onChatVisible(this, session.source);
+        }
         if (usesChatEvents()) {
             session.realtime.start();
         } else {
@@ -346,10 +381,13 @@ public abstract class ChatActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         foreground = false;
+        boolean rotating = isChangingConfigurations() && !isFinishing() && session != null
+                && session == currentSession && calls != null && calls.isActive();
         if (calls != null) {
-            calls.stop(currentSession == session);
+            if (rotating) calls.detachForRotation();
+            else calls.stop(currentSession == session);
         }
-        if (session != null && displayed.get() == this) {
+        if (!rotating && session != null && displayed.get() == this) {
             session.realtime.stop();
         }
         super.onStop();
@@ -370,11 +408,6 @@ public abstract class ChatActivity extends AppCompatActivity {
     }
 
     void onChatEvent(String type, JSONObject data) {}
-
-    final boolean sendSignal(JSONObject signal) {
-        return foreground && session == currentSession && usesDirectEvents()
-                && session.realtime.send(ChatCallEvents.encode(signal));
-    }
 
     protected abstract void refresh();
 

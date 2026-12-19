@@ -85,6 +85,8 @@
     <string name="media_camera_off">Camera tắt</string>
     <string name="media_speaker_on">Loa ngoài</string>
     <string name="media_speaker_off">Loa thoại</string>
+    <string name="media_call_other_audio">Thiết bị âm thanh</string>
+    <string name="media_call_audio_error">Không thể đổi âm thanh cuộc gọi. Hãy thử lại.</string>
     <string name="media_end_call">Kết thúc</string>
     <string name="media_record_title">Lời nhắn thoại</string>
     <string name="media_record_subtitle">Một lời nói, gần nhau thêm một chút.</string>

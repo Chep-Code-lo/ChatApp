@@ -1,6 +1,8 @@
 package com.example.chatapp.chat;
 
 import android.content.Context;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
 import android.os.Handler;
 import java.util.ArrayList;
@@ -22,6 +24,7 @@ final class DirectVoicePeer implements AutoCloseable {
     interface Events {
         void signal(String kind, String payload);
         void media(boolean connected);
+        void audioChanged();
     }
 
     private static boolean initialized;
@@ -33,6 +36,14 @@ final class DirectVoicePeer implements AutoCloseable {
     private final AudioManager audio;
     private int previousAudioMode;
     private boolean usingAudio;
+    private boolean routeListenerRegistered;
+    private boolean selectedRoute;
+    private AudioDeviceInfo returnRoute;
+    private final AudioManager.OnCommunicationDeviceChangedListener routeChanged = device -> routeChanged();
+    private final AudioDeviceCallback devices = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { routeChanged(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { routeChanged(); }
+    };
     private PeerConnectionFactory factory;
     private PeerConnection connection;
     private AudioSource source;
@@ -42,11 +53,11 @@ final class DirectVoicePeer implements AutoCloseable {
     private boolean closed;
 
     DirectVoicePeer(Context context, Handler main, Events events, List<PeerConnection.IceServer> servers) {
-        this.context = context;
+        this.context = context.getApplicationContext();
         this.main = main;
         this.events = events;
         this.servers = List.copyOf(servers);
-        this.audio = context.getSystemService(AudioManager.class);
+        this.audio = this.context.getSystemService(AudioManager.class);
     }
 
     void open(boolean caller) {
@@ -109,11 +120,93 @@ final class DirectVoicePeer implements AutoCloseable {
         previousAudioMode = audio.getMode();
         audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
         usingAudio = true;
+        audio.addOnCommunicationDeviceChangedListener(main::post, routeChanged);
+        routeListenerRegistered = true;
+        audio.registerAudioDeviceCallback(devices, main);
         source = factory.createAudioSource(new MediaConstraints());
         track = factory.createAudioTrack("direct-audio", source);
         connection.addTrack(track, List.of("direct-call"));
         if (caller) {
             connection.createOffer(created("OFFER"), new MediaConstraints());
+        }
+    }
+
+    boolean microphoneEnabled() {
+        return !closed && track != null && track.enabled();
+    }
+
+    boolean toggleMicrophone() {
+        // Mute only the outgoing WebRTC track, never the device-wide microphone.
+        if (closed || track == null) return false;
+        boolean enable = !track.enabled();
+        return track.setEnabled(enable) && track.enabled() == enable;
+    }
+
+    private void routeChanged() {
+        if (!closed && usingAudio) events.audioChanged();
+    }
+
+    private AudioDeviceInfo route() {
+        if (!usingAudio || closed) return null;
+        try {
+            return audio.getCommunicationDevice();
+        } catch (SecurityException unavailable) {
+            return null;
+        }
+    }
+
+    boolean speakerEnabled() {
+        AudioDeviceInfo current = route();
+        return current != null && current.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+    }
+
+    boolean earpieceEnabled() {
+        AudioDeviceInfo current = route();
+        return current != null && current.getType() == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE;
+    }
+
+    private AudioDeviceInfo alternative(AudioDeviceInfo current) {
+        if (current == null) return null;
+        boolean loud = current.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+        AudioDeviceInfo other = null;
+        int best = 0;
+        for (AudioDeviceInfo device : audio.getAvailableCommunicationDevices()) {
+            boolean previous = returnRoute != null && device.getId() == returnRoute.getId();
+            int priority = routePriority(loud, device.getType(), previous);
+            if (priority > best) {
+                best = priority;
+                other = device;
+            }
+        }
+        return other;
+    }
+
+    // Return to the original headset if still connected, otherwise prefer the earpiece.
+    static int routePriority(boolean loud, int candidate, boolean previous) {
+        if (candidate == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return loud ? 0 : 1;
+        if (!loud) return 0;
+        if (previous) return 3;
+        return candidate == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE ? 2 : 1;
+    }
+
+    boolean canSwitchSpeaker() {
+        try {
+            return alternative(route()) != null;
+        } catch (SecurityException unavailable) {
+            return false;
+        }
+    }
+
+    boolean toggleSpeaker() {
+        try {
+            AudioDeviceInfo current = route();
+            AudioDeviceInfo next = alternative(current);
+            if (next == null || !audio.setCommunicationDevice(next)) return false;
+            if (next.getType() == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) returnRoute = current;
+            selectedRoute = true;
+            return true;
+        } catch (IllegalArgumentException | SecurityException unavailable) {
+            return false;
         }
     }
 
@@ -218,7 +311,13 @@ final class DirectVoicePeer implements AutoCloseable {
         } finally {
             if (usingAudio) {
                 usingAudio = false;
-                audio.setMode(previousAudioMode);
+                try {
+                    audio.unregisterAudioDeviceCallback(devices);
+                    if (routeListenerRegistered) audio.removeOnCommunicationDeviceChangedListener(routeChanged);
+                    if (selectedRoute) audio.clearCommunicationDevice();
+                } finally {
+                    audio.setMode(previousAudioMode);
+                }
             }
         }
     }

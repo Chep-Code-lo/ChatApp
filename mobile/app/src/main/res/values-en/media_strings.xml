@@ -88,6 +88,8 @@
     <string name="media_camera_off">Camera off</string>
     <string name="media_speaker_on">Speakerphone</string>
     <string name="media_speaker_off">Earpiece</string>
+    <string name="media_call_other_audio">Audio device</string>
+    <string name="media_call_audio_error">Could not change call audio. Please try again.</string>
     <string name="media_end_call">End call</string>
 
     <string name="media_record_title">Voice message</string>
