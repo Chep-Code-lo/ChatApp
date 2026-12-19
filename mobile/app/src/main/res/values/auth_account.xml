@@ -1,0 +1,38 @@
+<resources>
+    <style name="AuthMenuRow" parent="Text.Luma.Label">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">60dp</item>
+        <item name="android:drawablePadding">12dp</item>
+        <item name="android:drawableEnd">@drawable/lucide_chevron_right</item>
+        <item name="android:drawableTint">@color/luma_accent_text</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <string name="auth_settings_title">Giao diện và ngôn ngữ</string>
+    <string name="auth_change_password">Đổi mật khẩu</string>
+    <string name="auth_change_heading">Bảo mật tài khoản QALL</string>
+    <string name="auth_current_password">Mật khẩu hiện tại</string>
+    <string name="auth_change_offline">Thông tin đúng định dạng. Mật khẩu chưa thay đổi vì chưa kết nối máy chủ.</string>
+    <string name="auth_preview_apply">Áp dụng bản xem trước</string>
+    <string name="auth_preview_note">Bản xem trước · Chưa đồng bộ với máy chủ</string>
+    <string name="auth_theme_label">Giao diện</string>
+    <string name="auth_language_label">Ngôn ngữ</string>
+    <string name="auth_app_language">Ngôn ngữ ứng dụng</string>
+    <string name="auth_translation_language">Ngôn ngữ bản dịch</string>
+    <string name="auth_language_note">Bạn có thể thử giao diện sáng hoặc tối. Lựa chọn ngôn ngữ chỉ được hiển thị trong bản xem trước.</string>
+    <string name="auth_theme_system">Theo hệ thống</string>
+    <string name="auth_theme_light">Sáng</string>
+    <string name="auth_theme_dark">Tối</string>
+    <string-array name="auth_language_options">
+        <item>Tiếng Việt</item>
+        <item>English</item>
+    </string-array>
+    <string name="auth_leave_preview">Thoát bản xem trước</string>
+    <string name="auth_leave_note">Các thay đổi trong bản xem trước sẽ bị bỏ. Phiên đăng nhập thật không bị ảnh hưởng.</string>
+    <string name="auth_guest">Hồ sơ QALL</string>
+    <string name="auth_no_bio">Thêm vài dòng giới thiệu về bạn.</string>
+    <string name="auth_photo_loading">Đang đọc ảnh…</string>
+</resources>
