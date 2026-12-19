@@ -6,9 +6,20 @@ import java.util.function.LongConsumer;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Translate only signaling. Call control and media status still use the controller's REST actions. */
+/** Signaling and media reports share the authenticated WebSocket. */
 final class ChatCallEvents {
     private ChatCallEvents() {}
+
+    static String mediaState(long callId, boolean connected) {
+        if (callId <= 0) return null;
+        try {
+            JSONObject data = new JSONObject().put("callId", Long.toString(callId))
+                    .put("state", connected ? "CONNECTED" : "FAILED");
+            return new JSONObject().put("type", "call.media-state").put("data", data).toString();
+        } catch (JSONException invalid) {
+            return null;
+        }
+    }
 
     static String encode(JSONObject legacySignal) {
         long id = ChatData.id(legacySignal, "callId");

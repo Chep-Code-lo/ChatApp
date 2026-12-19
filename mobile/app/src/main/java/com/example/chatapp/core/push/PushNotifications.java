@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.service.notification.StatusBarNotification;
-import com.example.chatapp.MainActivity;
 import com.example.chatapp.R;
 
 final class PushNotifications implements PushCoordinator.Notices {
@@ -40,9 +39,8 @@ final class PushNotifications implements PushCoordinator.Notices {
         activity.requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 4104);
     }
 
-    Notification build(PushEvent event, long lifetime) {
-        // No account, tokens or untrusted navigation targets in the intent.
-        Intent open = new Intent(app, MainActivity.class).setAction(MainActivity.OPEN_NOTIFICATIONS);
+    Notification build(PushEvent event, long lifetime, long accountId) {
+        Intent open = PushEntryActivity.intent(app, event, accountId, lifetime);
         PendingIntent tap = PendingIntent.getActivity(app, 0, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         return new Notification.Builder(app, event.call ? CALLS : MESSAGES)
@@ -55,11 +53,11 @@ final class PushNotifications implements PushCoordinator.Notices {
                 .setContentIntent(tap).build();
     }
 
-    @Override public void show(PushEvent event, long lifetime) {
+    @Override public void show(PushEvent event, long lifetime, long accountId) {
         if (lifetime <= 0 || app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED || !manager.areNotificationsEnabled()) return;
         try {
-            manager.notify(PREFIX + event.key(), NOTICE, build(event, lifetime));
+            manager.notify(PREFIX + event.key(), NOTICE, build(event, lifetime, accountId));
         } catch (SecurityException permissionChanged) {
             // Notification access may have been revoked between checking and posting.
         }

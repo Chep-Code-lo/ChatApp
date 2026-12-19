@@ -51,6 +51,11 @@ final class DirectVoicePeer implements AutoCloseable {
     private boolean remoteReady;
     private CallSignalPolicy signals;
     private boolean closed;
+    private final Runnable mediaTimeout = this::connectionLost;
+
+    private void connectionLost() {
+        if (!closed && connection != null) events.media(false);
+    }
 
     DirectVoicePeer(Context context, Handler main, Events events, List<PeerConnection.IceServer> servers) {
         this.context = context.getApplicationContext();
@@ -107,8 +112,13 @@ final class DirectVoicePeer implements AutoCloseable {
             @Override
             public void onConnectionChange(PeerConnection.PeerConnectionState state) {
                 main.post(() -> {
-                    if (connection != null && (state == PeerConnection.PeerConnectionState.CONNECTED
-                            || state == PeerConnection.PeerConnectionState.FAILED)) {
+                    if (connection == null || closed) return;
+                    if (state == PeerConnection.PeerConnectionState.DISCONNECTED) {
+                        // Allow ICE to recover from a temporary network handover.
+                        if (!main.hasCallbacks(mediaTimeout)) main.postDelayed(mediaTimeout, 30_000);
+                    } else if (state == PeerConnection.PeerConnectionState.CONNECTED
+                            || state == PeerConnection.PeerConnectionState.FAILED) {
+                        main.removeCallbacks(mediaTimeout);
                         events.media(state == PeerConnection.PeerConnectionState.CONNECTED);
                     }
                 });
@@ -304,6 +314,7 @@ final class DirectVoicePeer implements AutoCloseable {
             return;
         }
         closed = true;
+        main.removeCallbacks(mediaTimeout);
         pendingIce.clear();
         remoteReady = false;
         try {

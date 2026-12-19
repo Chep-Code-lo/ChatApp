@@ -73,11 +73,25 @@ public class ChatVoiceRotationTest {
     private final List<String> callActions = new CopyOnWriteArrayList<>();
     private final List<String> outgoingIds = new CopyOnWriteArrayList<>();
     private volatile String remoteStatus = "RINGING";
+    private final UUID loginId = UUID.randomUUID();
+    private final String token = ChatRealtimeConnectionTest.jwt(2, loginId, "access",
+            java.time.Instant.now().getEpochSecond() + 600);
+    private volatile UUID winner = loginId;
+    private volatile ChatRealtimeConnectionTest.Socket socket;
+    private final AtomicInteger uploads = new AtomicInteger();
+    private volatile boolean lostAccept, holdReconnect;
+    private volatile byte[] recordedAudio;
+    private final List<String> downloads = new CopyOnWriteArrayList<>();
     private final AtomicInteger callDetails = new AtomicInteger();
     private volatile boolean callsOffline;
     private final AtomicInteger iceRequests = new AtomicInteger();
     private final CountDownLatch releaseIce = new CountDownLatch(1);
     private final CountDownLatch ended = new CountDownLatch(1);
+    private final CountDownLatch created = new CountDownLatch(1);
+    private final CountDownLatch releaseStart = new CountDownLatch(1);
+    private final CountDownLatch cancelled = new CountDownLatch(1);
+    private volatile boolean successfulStart;
+    private volatile String expiresAt;
     private volatile boolean holdIce, unavailableIce, iceTimeout;
     private volatile Call iceCall;
 
@@ -94,10 +108,16 @@ public class ChatVoiceRotationTest {
                 .dns(host -> { throw new AssertionError("Unexpected network call"); })
                 .addInterceptor(chain -> respond(chain.call(), chain.request())).build();
         runner.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
-                2, () -> "fixture", servers, offline));
+                2, () -> token, servers, offline, (request, listener) -> {
+                    assertEquals("/ws", request.url().encodedPath());
+                    socket = new ChatRealtimeConnectionTest.Socket(request, listener);
+                    if (!holdReconnect) listener.onOpen(socket, socket.response(101));
+                    return socket;
+                }));
     }
 
     @After public void cleanup() {
+        releaseStart.countDown();
         releaseIce.countDown();
         release.countDown();
         runner.runOnMainSync(ChatActivity::clearSession);
@@ -370,10 +390,70 @@ public class ChatVoiceRotationTest {
         }
     }
 
+    @Test public void anotherSessionWinningAcceptRaceNeverOpensMicrophone() {
+        winner = UUID.randomUUID();
+        lostAccept = true;
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
+                    .findViewById(android.R.id.button1).performClick());
+            await(screen, "winner verified", host -> !host.calls.isActive());
+            assertEquals(List.of("ACCEPT"), callActions);
+            assertEquals(2, callDetails.get());
+            assertEquals(0, iceRequests.get());
+        }
+    }
+
+    @Test public void leavingOutgoingRingingCancelsOnceButRotationDoesNot() throws Exception {
+        successfulStart = true;
+        releaseStart.countDown();
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            await(screen, "peer resolved", host -> host.findViewById(R.id.chatCallButton).isEnabled());
+            screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
+            await(screen, "ringing", host -> messageVisible(host.getString(R.string.chat_call_outgoing)));
+            screen.recreate();
+            await(screen, "restored ringing", host -> messageVisible(host.getString(R.string.chat_call_outgoing)));
+            assertTrue(callActions.isEmpty());
+        }
+        assertTrue(cancelled.await(10, TimeUnit.SECONDS));
+        assertEquals(1, outgoingIds.size());
+        assertEquals(List.of("CANCEL"), callActions);
+    }
+
+    @Test public void lateStartAfterExitDoesNotLeaveTheOtherDeviceRinging() throws Exception {
+        successfulStart = true;
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            await(screen, "peer resolved", host -> host.findViewById(R.id.chatCallButton).isEnabled());
+            screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
+            assertTrue(created.await(10, TimeUnit.SECONDS));
+        }
+        releaseStart.countDown();
+        assertTrue(cancelled.await(10, TimeUnit.SECONDS));
+        assertEquals(List.of("CANCEL"), callActions);
+        assertEquals(0, iceRequests.get());
+    }
+
+    @Test public void missedWithoutSocketEventChecksServerAtRingingDeadline() {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            expiresAt = java.time.Instant.now().plusSeconds(2).toString();
+            incomingCall(screen);
+            remoteStatus = "MISSED";
+            await(screen, "missed call cleared", host -> !host.calls.isActive());
+            assertTrue(callDetails.get() >= 2);
+            assertTrue(callActions.isEmpty());
+            assertEquals(0, iceRequests.get());
+        }
+    }
+
     @Test public void outgoingRetryKeepsUuidAndRemoteHangupCancelsSingleIceRequest() {
         holdIce = true;
         try (ActivityScenario<ChatConversationActivity> screen =
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            await(screen, "peer resolved", host -> host.findViewById(R.id.chatCallButton).isEnabled());
             screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
             await(screen, "first start failed", host -> outgoingIds.size() == 1 && !host.calls.isActive());
             screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
@@ -386,13 +466,51 @@ public class ChatVoiceRotationTest {
                 host.calls.changed(29);
                 host.calls.changed(29);
             });
-            await(screen, "one ICE setup after duplicate accept", host -> callDetails.get() == 2 && iceCall != null);
+            await(screen, "one ICE setup after duplicate accept", host -> callDetails.get() == 3 && iceCall != null);
             remoteStatus = "ENDED";
             screen.onActivity(host -> host.calls.changed(29));
             await(screen, "remote hangup", host -> !host.calls.isActive());
             assertTrue(iceCall.isCanceled());
             assertEquals(1, iceRequests.get());
             assertTrue(callActions.isEmpty());
+        }
+    }
+
+    @Test public void reconnectChecksSelectionAndFlushesUnsentOfferOnlyOnce() throws Exception {
+        holdIce = true;
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            await(screen, "peer resolved", host -> host.findViewById(R.id.chatCallButton).isEnabled());
+            screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
+            await(screen, "lost start response", host -> outgoingIds.size() == 1 && !host.calls.isActive());
+            screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
+            await(screen, "outgoing", host -> messageVisible(host.getString(R.string.chat_call_outgoing)));
+            remoteStatus = "ACCEPTED";
+            screen.onActivity(host -> host.calls.changed(29));
+            await(screen, "ICE pending", host -> iceCall != null);
+            ChatRealtimeConnectionTest.Socket first = socket;
+            holdReconnect = true;
+            first.listener.onFailure(first, new IOException("handover"), null);
+            await(screen, "socket disconnected", host -> first.cancelled);
+            releaseIce.countDown();
+            await(screen, "peer open offline", ChatVoiceRotationTest::audioReady);
+            await(screen, "waiting for new handshake", host -> socket != first);
+            ChatRealtimeConnectionTest.Socket replacement = socket;
+            assertTrue(first.sent.isEmpty());
+            assertTrue(replacement.sent.isEmpty());
+            int before = callDetails.get();
+            replacement.listener.onOpen(replacement, replacement.response(101));
+            await(screen, "one offer after REST verification", host -> callDetails.get() > before
+                    && replacement.sent.stream().anyMatch(frame -> frame.contains("call.offer")));
+            screen.recreate();
+            await(screen, "same live peer", ChatVoiceRotationTest::audioReady);
+            screen.onActivity(host -> {
+                assertEquals(1, replacement.sent.stream().filter(frame -> frame.contains("call.offer")).count());
+                endCallDialog(host).findViewById(android.R.id.button2).performClick();
+            });
+            await(screen, "ended after reconnect", host -> !host.calls.isActive());
+            assertEquals(1, iceRequests.get());
+            assertEquals(List.of("END"), callActions);
         }
     }
 
@@ -415,7 +533,8 @@ public class ChatVoiceRotationTest {
                 await(screen, "failed ICE setup", host -> !host.calls.isActive());
                 assertEquals(attempt, iceRequests.get());
             }
-            assertEquals(List.of("ACCEPT", "FAILED", "ACCEPT", "FAILED"), callActions);
+            assertEquals(List.of("ACCEPT", "ACCEPT"), callActions);
+            assertEquals(List.of(ChatCallEvents.mediaState(29, false), ChatCallEvents.mediaState(29, false)), socket.sent);
         }
     }
 
@@ -479,7 +598,8 @@ public class ChatVoiceRotationTest {
                     .findViewById(android.R.id.button1).performClick());
             await(screen, "draft after ICE timeout", host -> !host.calls.isActive() && review(host) != null);
             assertTrue(draft.exists());
-            assertEquals(List.of("ACCEPT", "FAILED"), callActions);
+            assertEquals(List.of("ACCEPT"), callActions);
+            assertEquals(List.of(ChatCallEvents.mediaState(29, false)), socket.sent);
             assertEquals(1, iceRequests.get());
         }
     }
@@ -491,7 +611,59 @@ public class ChatVoiceRotationTest {
         await(screen, "ICE request after acceptance", host -> iceCall != null && endCallDialog(host) != null);
     }
 
-    @Test public void rotationDuringDirectUploadAndRetryDoesNotResendAutomatically() throws Exception {
+    @Test public void oldDirectVoiceAndSharedRangeBothPlayAndReleaseDownloads() throws Exception {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            File draft = startRecording(screen);
+            screen.onActivity(host -> dialogWithButton(host, R.string.chat_voice_stop)
+                    .findViewById(android.R.id.button1).performClick());
+            await(screen, "voice review", host -> review(host) != null);
+            recordedAudio = java.nio.file.Files.readAllBytes(draft.toPath());
+            screen.onActivity(host -> review(host).findViewById(android.R.id.button2).performClick());
+            await(screen, "draft discarded", host -> !draft.exists());
+            for (int position = 0; position < 2; position++) {
+                int index = position;
+                JSONObject message = new JSONObject().put("messageId", 61 + index).put("conversationId", "17")
+                        .put("sender", new JSONObject().put("userId", "3")).put("type", "VOICE")
+                        .put("createdAt", "2026-12-17T18:15:45Z");
+                if (index == 0) message.put("voice", new JSONObject().put("attachmentId", 40));
+                else message.put("attachments", new org.json.JSONArray()
+                        .put(new JSONObject().put("kind", "VOICE").put("fileId", "41")));
+                screen.onActivity(host -> {
+                    RecyclerView list = host.findViewById(R.id.chatMessagesList);
+                    ((MessageAdapter) list.getAdapter()).merge(host, List.of(message), 0);
+                });
+                await(screen, "open voice", host -> {
+                    RecyclerView list = host.findViewById(R.id.chatMessagesList);
+                    RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(index);
+                    return row != null && row.itemView.findViewById(R.id.chatMessageText).performClick();
+                });
+                await(screen, "voice prepared", host -> {
+                    ArrayList<View> controls = new ArrayList<>();
+                    for (View window : WindowInspector.getGlobalWindowViews()) {
+                        window.findViewsWithText(controls, host.getString(R.string.chat_voice_play), View.FIND_VIEWS_WITH_TEXT);
+                    }
+                    for (View control : controls) {
+                        if (control.isShown() && control.isEnabled() && control.performClick()) return true;
+                    }
+                    return false;
+                });
+                await(screen, "voice playing", ChatVoiceRotationTest::playing);
+                screen.onActivity(host -> {
+                    for (View window : WindowInspector.getGlobalWindowViews()) {
+                        View back = window.findViewById(android.R.id.button2);
+                        if (back != null && back.isShown()) back.performClick();
+                    }
+                });
+                await(screen, "player closed", host -> !playing(host));
+            }
+            assertEquals(List.of("/api/v1/direct-chat/conversations/17/messages/61/audio",
+                    "/api/v1/files/41/content"), downloads);
+        }
+    }
+
+    @Test public void rotationDuringSharedVoiceSendKeepsFileAndRetryIds() throws Exception {
+        assertTrue(context.getResources().getBoolean(R.bool.chat_shared_voice_enabled));
         try (ActivityScenario<ChatConversationActivity> screen =
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             File draft = startRecording(screen);
@@ -518,12 +690,14 @@ public class ChatVoiceRotationTest {
                 MessageAdapter adapter = (MessageAdapter) list.getAdapter();
                 return adapter.getItemCount() == 1 && adapter.messageIdAt(0) == 61 && !draft.exists();
             });
+            assertEquals(1, uploads.get());
             assertEquals(2, attempts.size());
             assertEquals(attempts.get(0), attempts.get(1));
         }
     }
 
-    private static void incomingCall(ActivityScenario<ChatConversationActivity> screen) {
+    private void incomingCall(ActivityScenario<ChatConversationActivity> screen) {
+        remoteStatus = "RINGING";
         screen.onActivity(host -> host.calls.changed(29));
         await(screen, "incoming call", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
         screen.onActivity(host -> {
@@ -626,8 +800,17 @@ public class ChatVoiceRotationTest {
 
     private Response respond(Call call, Request request) throws IOException {
         String path = request.url().encodedPath();
-        if (!"example.invalid".equals(request.url().host()) || !"Bearer fixture".equals(request.header("Authorization"))) {
+        if (!"example.invalid".equals(request.url().host()) || !("Bearer " + token).equals(request.header("Authorization"))) {
             throw new IOException("Unexpected request");
+        }
+        if (recordedAudio != null && "GET".equals(request.method()) && (path.endsWith("/audio") || path.endsWith("/content"))) {
+            downloads.add(path);
+            Response.Builder result = new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .message("fixture").body(ResponseBody.create(recordedAudio, okhttp3.MediaType.get("audio/mp4")));
+            if (path.endsWith("/audio")) return result.code(200).build();
+            assertEquals("bytes=0-", request.header("Range"));
+            return result.code(206).header("Content-Range",
+                    "bytes 0-" + (recordedAudio.length - 1) + "/" + recordedAudio.length).build();
         }
         if ("/api/v1/webrtc/ice-servers".equals(path) && "GET".equals(request.method())) {
             iceRequests.incrementAndGet();
@@ -646,59 +829,80 @@ public class ChatVoiceRotationTest {
             if (unavailableIce) return reply(request, 503, "{}");
             return reply(request, 200, "{\"iceServers\":[{\"urls\":[\"stun:127.0.0.1:3478\"]}]}");
         }
-        if (callsOffline && "/api/v1/direct-chat/calls/active".equals(path)) {
-            throw new IOException("Offline during call refresh");
-        }
-        if ("/api/v1/direct-chat/conversations/17/calls".equals(path) && "POST".equals(request.method())) {
+        if ("/api/v1/calls".equals(path) && "POST".equals(request.method())) {
             Buffer bytes = new Buffer();
             request.body().writeTo(bytes);
             try {
-                outgoingIds.add(new JSONObject(bytes.readUtf8()).getString("clientCallId"));
+                JSONObject start = new JSONObject(bytes.readUtf8());
+                assertEquals("3", start.get("calleeId"));
+                outgoingIds.add(start.getString("clientCallId"));
             } catch (JSONException invalid) {
                 throw new IOException(invalid);
             }
-            if (outgoingIds.size() == 1) throw new IOException("Lost start response");
-            return reply(request, 200, "{\"callId\":29,\"callerId\":2,\"status\":\"RINGING\"}");
-        }
-        if ("/api/v1/direct-chat/calls/29".equals(path)) {
-            String status = remoteStatus;
-            if ("POST".equals(request.method())) {
-                Buffer buffer = new Buffer();
-                request.body().writeTo(buffer);
+            if (successfulStart) {
+                created.countDown();
                 try {
-                    String action = new JSONObject(buffer.readUtf8()).getString("action");
-                    callActions.add(action);
-                    if (callsOffline) throw new IOException("Offline during call decision");
-                    switch (action) {
-                        case "REJECT": status = "REJECTED"; break;
-                        case "ACCEPT": status = "ACCEPTED"; break;
-                        case "END": status = "ENDED"; ended.countDown(); break;
-                        case "FAILED": status = "FAILED"; break;
-                        default: throw new IOException("Unexpected call action");
-                    }
-                } catch (JSONException invalid) {
-                    throw new IOException(invalid);
+                    if (!releaseStart.await(15, TimeUnit.SECONDS)) throw new IOException("Start not released");
+                } catch (InterruptedException error) {
+                    throw new IOException(error);
                 }
-            } else if ("GET".equals(request.method())) {
-                callDetails.incrementAndGet();
-            } else {
-                throw new IOException("Unexpected call method");
+                return reply(request, 201, "{\"callId\":\"29\",\"status\":\"RINGING\"}");
             }
-            int caller = outgoingIds.isEmpty() ? 3 : 2;
-            return reply(request, 200, "{\"callId\":29,\"callerId\":" + caller + ",\"status\":\"" + status + "\"}");
+            if (outgoingIds.size() == 1) throw new IOException("Lost start response");
+            return reply(request, 200, "{\"callId\":\"29\",\"status\":\"RINGING\"}");
         }
-        if ("POST".equals(request.method()) && "/api/v1/direct-chat/conversations/17/voice".equals(path)) {
-            MultipartBody multipart = (MultipartBody) request.body();
-            Buffer id = new Buffer();
-            for (MultipartBody.Part part : multipart.parts()) {
-                if (part.headers().get("Content-Disposition").contains("name=\"clientMessageId\"")) {
-                    part.body().writeTo(id);
-                } else {
-                    part.body().writeTo(new Buffer());
+        if (path.startsWith("/api/v1/calls/29")) {
+            if (callsOffline && "GET".equals(request.method())) throw new IOException("Offline");
+            if ("POST".equals(request.method())) {
+                assertEquals(0, request.body().contentLength());
+                String action = path.substring("/api/v1/calls/29/".length()).toUpperCase(java.util.Locale.ROOT);
+                callActions.add(action);
+                if (callsOffline) throw new IOException("Offline during call decision");
+                switch (action) {
+                    case "REJECT": remoteStatus = "REJECTED"; break;
+                    case "ACCEPT":
+                        remoteStatus = "ACCEPTED";
+                        if (lostAccept) return reply(request, 409, "{\"code\":\"INVALID_CALL_STATE\"}");
+                        break;
+                    case "END": remoteStatus = "ENDED"; ended.countDown(); break;
+                    case "CANCEL": remoteStatus = "CANCELLED"; cancelled.countDown(); break;
+                    default: throw new IOException("Unexpected call action");
                 }
+            } else if ("GET".equals(request.method()) && path.equals("/api/v1/calls/29")) {
+                callDetails.incrementAndGet();
+            } else throw new IOException("Unexpected call method");
+            int caller = outgoingIds.isEmpty() ? 3 : 2;
+            return reply(request, 200, "{\"callId\":\"29\",\"callerId\":\"" + caller + "\",\"calleeId\":\""
+                    + (5 - caller) + "\",\"acceptedBySessionId\":" + ("RINGING".equals(remoteStatus)
+                    ? "null" : "\"" + winner + "\"") + ",\"status\":\"" + remoteStatus + "\""
+                    + (expiresAt == null ? "" : ",\"expiresAt\":\"" + expiresAt + "\"") + "}");
+        }
+        if ("POST".equals(request.method()) && "/api/v1/files".equals(path)) {
+            MultipartBody multipart = (MultipartBody) request.body();
+            Buffer kind = new Buffer();
+            Buffer audio = new Buffer();
+            for (MultipartBody.Part part : multipart.parts()) {
+                String name = part.headers().get("Content-Disposition");
+                if (name.contains("name=\"kind\"")) part.body().writeTo(kind);
+                if (name.contains("name=\"file\"")) part.body().writeTo(audio);
             }
-            String uuid = id.readUtf8();
-            if (uuid.isEmpty()) throw new IOException("Missing clientMessageId");
+            assertEquals("VOICE", kind.readUtf8());
+            assertTrue(audio.size() > 0);
+            uploads.incrementAndGet();
+            return reply(request, 201, "{\"fileId\":\"41\",\"kind\":\"VOICE\"}");
+        }
+        if ("POST".equals(request.method()) && "/api/v1/conversations/17/messages".equals(path)) {
+            Buffer bytes = new Buffer();
+            request.body().writeTo(bytes);
+            String uuid;
+            try {
+                JSONObject payload = new JSONObject(bytes.readUtf8());
+                assertEquals("VOICE", payload.getString("type"));
+                assertEquals("[\"41\"]", payload.getJSONArray("attachmentIds").toString());
+                uuid = UUID.fromString(payload.getString("clientMessageId")).toString();
+            } catch (JSONException invalid) {
+                throw new IOException(invalid);
+            }
             attempts.add(uuid);
             if (attempts.size() == 1) {
                 uploading.countDown();
@@ -710,7 +914,7 @@ public class ChatVoiceRotationTest {
                 return reply(request, 503, "{}");
             }
             return reply(request, 200, "{\"messageId\":61,\"conversationId\":17,\"sender\":{\"userId\":2},"
-                    + "\"type\":\"VOICE\",\"voice\":{\"attachmentId\":41,\"durationMs\":1000},"
+                    + "\"type\":\"VOICE\",\"attachments\":[{\"fileId\":\"41\",\"kind\":\"VOICE\",\"durationMs\":1000}],"
                     + "\"clientMessageId\":\"" + uuid + "\",\"createdAt\":\"2026-12-17T18:15:45Z\"}");
         }
         if ("PUT".equals(request.method()) && "/api/v1/conversations/17/read".equals(path)) {

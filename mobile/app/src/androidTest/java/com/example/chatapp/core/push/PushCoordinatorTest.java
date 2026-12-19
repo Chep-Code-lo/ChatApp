@@ -50,7 +50,8 @@ public class PushCoordinatorTest {
 
     private final PushCoordinator.Notices notices = new PushCoordinator.Notices() {
         @Override public void requestOnce(Activity activity) { fail("No permission prompt in background"); }
-        @Override public void show(PushEvent event, long lifetime) {
+        @Override public void show(PushEvent event, long lifetime, long accountId) {
+            assertEquals(42, accountId);
             assertTrue(lifetime > 0);
             shown.add(event.key());
         }
@@ -178,11 +179,29 @@ public class PushCoordinatorTest {
         assertTrue(shown.isEmpty());
     }
 
+    @Test public void notificationTargetSurvivesRestoreOnlyForItsOwnerAndOnlyOnce() throws Exception {
+        Context context = runner.getTargetContext();
+        coordinator.tapped(PushEntryActivity.intent(context, message, 42, 60000));
+        login(42);
+        PushCoordinator.Target target = coordinator.takeTarget(bound);
+        assertNotNull(target);
+        assertEquals(15, target.conversation);
+        assertEquals(Long.parseLong(ID), target.id);
+        assertNull(coordinator.takeTarget(bound));
+        coordinator.tapped(PushEntryActivity.intent(context, call, 42, 12000));
+        assertEquals(0, coordinator.takeTarget(bound).conversation);
+        coordinator.tapped(PushEntryActivity.intent(context, call, 43, 12000));
+        assertNull(coordinator.takeTarget(bound));
+        coordinator.tapped(PushEntryActivity.intent(context, message, 42, -1));
+        assertNull(coordinator.takeTarget(bound));
+    }
+
     @Test public void notificationTapIsImmutablePrivateAndNeverAnswersTheCall() {
         Context context = runner.getTargetContext();
         PushNotifications ui = new PushNotifications(context);
-        Notification ring = ui.build(call, 12000);
-        Notification chat = ui.build(message, 60000);
+        Notification ring = ui.build(call, 12000, 42);
+        Notification chat = ui.build(message, 60000, 42);
+        assertNotEquals(ring.contentIntent, chat.contentIntent);
         assertNotEquals(ring.getChannelId(), chat.getChannelId());
         assertEquals(Notification.VISIBILITY_PRIVATE, ring.visibility);
         assertEquals(Notification.CATEGORY_CALL, ring.category);

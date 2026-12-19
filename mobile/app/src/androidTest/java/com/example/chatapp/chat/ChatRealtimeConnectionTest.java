@@ -50,7 +50,7 @@ public class ChatRealtimeConnectionTest {
         }
     }
 
-    private static final class Socket implements WebSocket {
+    static final class Socket implements WebSocket {
         final Request request;
         final WebSocketListener listener;
         final List<String> sent = new ArrayList<>();
@@ -98,9 +98,9 @@ public class ChatRealtimeConnectionTest {
                 return socket;
             });
     private final ChatRealtimeConnection channel = new ChatRealtimeConnection(queue, api, 7,
-            () -> refreshes++, () -> syncs++, (type, data) -> events.add(type));
+            () -> refreshes++, () -> syncs++, () -> {}, (type, data) -> events.add(type));
 
-    private static String jwt(long account, UUID login, String kind, long expires) {
+    static String jwt(long account, UUID login, String kind, long expires) {
         String claims = "{\"sub\":\"" + account + "\",\"sessionId\":\"" + login
                 + "\",\"kind\":\"" + kind + "\",\"jti\":\"" + UUID.randomUUID() + "\",\"exp\":" + expires + "}";
         return "header." + Base64.getUrlEncoder().withoutPadding()

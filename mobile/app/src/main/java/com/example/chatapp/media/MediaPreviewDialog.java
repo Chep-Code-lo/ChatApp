@@ -25,7 +25,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** A single gallery selection. No URL, token or cache path is passed through an Intent. */
-final class MediaPreviewDialog implements AutoCloseable {
+public final class MediaPreviewDialog implements AutoCloseable {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AppCompatDialog dialog;
@@ -40,6 +40,20 @@ final class MediaPreviewDialog implements AutoCloseable {
     private MediaPreviewPlayer player;
     private File playbackFile;
     private boolean closed;
+
+    public static MediaPreviewDialog openMessage(Context context, MediaFileSource source, long messageId,
+                                                 String fileId, String type, String name, String mime,
+                                                 long size, String createdAt) {
+        Item item = new Item(Long.toString(messageId), fileId, Kind.valueOf(type), name, size,
+                null, java.time.Instant.parse(createdAt), mime, false);
+        if (!MediaFileSource.supported(item.kind, item.mimeType) || item.kind == Kind.VOICE
+                || size <= 0 || size > MediaTransfer.limit(item.kind, false)) {
+            throw new IllegalArgumentException("Invalid message attachment");
+        }
+        MediaPreviewDialog preview = new MediaPreviewDialog(context, source, item);
+        preview.show();
+        return preview;
+    }
 
     MediaPreviewDialog(Context context, MediaFileSource source, Item item) {
         this.source = source;

@@ -26,6 +26,8 @@ public final class ChatCallController extends AndroidViewModel {
     private final Handler main = new Handler(Looper.getMainLooper());
     private ChatActivity.Session session;
     private final List<JSONObject> pendingSignals = new ArrayList<>();
+    private final java.util.ArrayDeque<String> unsent = new java.util.ArrayDeque<>();
+    private final Runnable controlTimeout = this::controlExpired;
     private DirectVoicePeer peer;
     private Call pendingIce;
     private AlertDialog callDialog;
@@ -33,6 +35,8 @@ public final class ChatCallController extends AndroidViewModel {
     private long mediaConsentCall;
     private String callStatus;
     private String outgoingId;
+    private long outgoingCallee;
+    private final Runnable deadline = this::checkDeadline;
     private boolean starting;
     private boolean ending;
     private boolean caller;
@@ -78,7 +82,8 @@ public final class ChatCallController extends AndroidViewModel {
 
     @Override protected void onCleared() {
         if (session != null && isActive()) stop(session.isActive());
-        main.removeCallbacksAndMessages(null);
+        // Keep any in-flight start/accept receipt so a late success can be cancelled.
+        main.removeCallbacks(abandoned);
     }
 
     private void dismiss() {
@@ -98,17 +103,22 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     private void runCall(ChatActivity.Work<JSONObject> operation, Consumer<JSONObject> success, Runnable error) {
+        runCall(operation, success, error, false, null);
+    }
+
+    private void runCall(ChatActivity.Work<JSONObject> operation, Consumer<JSONObject> success, Runnable error,
+                         boolean terminal, Consumer<JSONObject> afterExit) {
         long owner = lifecycle;
-        // A confirmed hangup still has to reach the server if the host immediately exits.
-        boolean terminal = ending;
         ChatActivity.Session login = session;
         try {
             login.callWork.execute(login.guard.ifActive(() -> {
+                // A queued reject, cancel or hangup must still reach the server on immediate exit.
                 if (owner != lifecycle && !terminal) return;
                 try {
                     JSONObject result = operation.run();
                     main.post(() -> {
                         if (owner == lifecycle && activeWindow()) success.accept(result);
+                        else if (afterExit != null && login.isActive()) afterExit.accept(result);
                     });
                 } catch (Exception failure) {
                     main.post(() -> {
@@ -122,33 +132,36 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     void stop(boolean authenticated) {
-        long id = callId;
-        if (id != 0 && (peer != null || pendingIce != null) && authenticated && !ending) {
-            ChatActivity.Session login = session;
-            try {
-                login.callWork.execute(login.guard.ifActive(() -> {
-                    try {
-                        login.data.post("/calls/" + id, ChatData.object("action", "END"));
-                    } catch (Exception ignored) {
-                        // The server also expires a call after control disconnects.
-                    }
-                }));
-            } catch (RejectedExecutionException loggedOut) {
-                // Local resources still need to be released.
-            }
+        if (callId != 0 && authenticated && !ending && !deciding) {
+            if (caller && "RINGING".equals(callStatus)) finishOnExit(session, callId, true);
+            else if (peer != null || pendingIce != null) finishOnExit(session, callId, false);
         }
         close();
+    }
+
+    private static void finishOnExit(ChatActivity.Session login, long id, boolean ringing) {
+        try {
+            login.callWork.execute(login.guard.ifActive(() -> {
+                try {
+                    login.data.changeCall(id, ringing ? "cancel" : "end");
+                } catch (Exception ignored) {
+                    // The server also expires a call after control disconnects.
+                }
+            }));
+        } catch (RejectedExecutionException loggedOut) {
+            // The session no longer owns the call.
+        }
     }
 
     void changed(long id) {
         if (id <= 0 || !activeWindow() || (callId != 0 && callId != id)) {
             return;
         }
-        runCall(() -> session.data.get("/calls/" + id), this::onCall, () -> {});
+        runCall(() -> session.data.callDetail(id), this::onCall, () -> {});
     }
 
     void receive(JSONObject signal) {
-        long id = signal.optLong("callId");
+        long id = ChatData.id(signal, "callId");
         if (!activeWindow() || ending || id <= 0 || id != callId
                 || !CallSignalPolicy.valid(signal.optString("kind"), signal.optString("payload"))) {
             return;
@@ -160,20 +173,81 @@ public final class ChatCallController extends AndroidViewModel {
         }
     }
 
+    void controlLost() {
+        if (callId != 0 && !ending && !main.hasCallbacks(controlTimeout)) {
+            main.postDelayed(controlTimeout, 30_000);
+        }
+    }
+
+    private void controlExpired() {
+        if (callId == 0 || ending) return;
+        close();
+        callError();
+    }
+
+    private boolean sendOrQueue(String frame) {
+        if (frame == null || !activeWindow()) return false;
+        if (unsent.isEmpty() && !main.hasCallbacks(controlTimeout) && session.realtime.send(frame)) return true;
+        if (unsent.size() >= CallSignalPolicy.MAX_PENDING) return false;
+        unsent.addLast(frame);
+        controlLost();
+        return true;
+    }
+
     void refresh() {
         long pending = callId;
-        runCall(session.data::getActiveCall, active -> {
-            if (active != null) {
-                onCall(active);
-            } else if (pending != 0 && pending == callId) {
-                close();
+        if (pending == 0 || ending) return;
+        runCall(() -> session.data.callDetail(pending), detail -> {
+            if (callId != pending || ending) return;
+            onCall(detail);
+            if (callId != pending || ending) return;
+            if (!detail.optString("status").equals(callStatus)) return;
+            if (peer != null && (mediaConsentCall != pending || (caller
+                    ? ChatData.id(detail, "callerId") != session.user
+                    : ChatData.id(detail, "calleeId") != session.user || !wonAcceptance(detail)))) return;
+            main.removeCallbacks(controlTimeout);
+            // Replay only locally unsent frames, after REST confirms this session is still selected.
+            while (!unsent.isEmpty() && peer != null) {
+                if (!session.realtime.send(unsent.peekFirst())) {
+                    controlLost();
+                    break;
+                }
+                unsent.removeFirst();
             }
         }, () -> {
-            // If a decision and its reconciliation both failed, the dismissed ringing
-            // prompt must not leave an invisible recording behind a stale call ID.
-            if (pending != 0 && pending == callId && peer == null && callStatus == null
-                    && (callDialog == null || !callDialog.isShowing())) close();
+            if (pending == callId && peer == null && callStatus == null) close();
         });
+    }
+
+    private void checkDeadline() {
+        long pending = callId;
+        String phase = callStatus;
+        if (pending == 0 || phase == null || ending || deciding) return;
+        // The server decides MISSED/FAILED. Never leave a stale prompt open without WS.
+        runCall(() -> session.data.callDetail(pending), detail -> {
+            if (pending != callId || !phase.equals(callStatus)) return;
+            if (phase.equals(detail.optString("status"))) {
+                if ("ACCEPTED".equals(phase)) reportMedia(pending, false);
+                else close();
+            } else onCall(detail);
+        }, () -> {
+            if (pending == callId && phase.equals(callStatus)) close();
+        });
+    }
+
+    private void scheduleDeadline(JSONObject detail) {
+        main.removeCallbacks(deadline);
+        if ("CONNECTED".equals(callStatus)) return;
+        long delay = 30_000;
+        if ("RINGING".equals(callStatus)) {
+            try {
+                long remaining = Instant.parse(detail.optString("expiresAt")).toEpochMilli() - System.currentTimeMillis();
+                if (remaining > 0) delay = Math.min(delay, remaining);
+            } catch (java.time.format.DateTimeParseException ignored) {
+                // An absent timestamp still gets the server's maximum ringing interval.
+            }
+        }
+        main.postDelayed(deadline, delay + 500);
     }
 
     void history(String path, String cursor) {
@@ -217,12 +291,13 @@ public final class ChatCallController extends AndroidViewModel {
         }
     }
 
-    void start(String path) {
+    void start(long callee) {
         ChatActivity activity = screen();
-        if (activity == null || isActive()) {
+        if (activity == null || isActive() || callee <= 0 || callee == session.user) {
             return;
         }
-        if (outgoingId == null) {
+        if (outgoingId == null || outgoingCallee != callee) {
+            outgoingCallee = callee;
             outgoingId = java.util.UUID.randomUUID().toString();
         }
         String clientId = outgoingId;
@@ -233,30 +308,35 @@ public final class ChatCallController extends AndroidViewModel {
             }
             starting = true;
             audioChanged(false);
-            runCall(() -> session.data.post(path + "/calls", ChatData.object("clientCallId", clientId)), call -> {
+            ChatActivity.Session login = session;
+            runCall(() -> login.data.startCall(callee, clientId), call -> {
                 starting = false;
                 outgoingId = null;
-                if (call == null || call.optLong("callId") <= 0 || call.optLong("callerId") != session.user) {
+                if (ChatData.id(call, "callId") == 0 || ChatData.id(call, "callerId") != session.user) {
                     audioChanged(false);
                     callError();
                     return;
                 }
-                mediaConsentCall = call.optLong("callId");
+                mediaConsentCall = ChatData.id(call, "callId");
                 onCall(call);
                 if (!isActive()) audioChanged(false);
             }, () -> {
                 starting = false;
                 audioChanged(false);
                 callError();
+            }, false, call -> {
+                long id = ChatData.id(call, "callId");
+                if (id == 0 || ChatData.id(call, "callerId") != login.user) return;
+                String status = call.optString("status");
+                if ("RINGING".equals(status)) finishOnExit(login, id, true);
+                else if ("ACCEPTED".equals(status) || "CONNECTED".equals(status)) finishOnExit(login, id, false);
             });
         });
     }
 
     private void onCall(JSONObject call) {
-        if (!activeWindow() || call == null || call.optLong("callId") <= 0) {
-            return;
-        }
-        long id = call.optLong("callId");
+        long id = ChatData.id(call, "callId");
+        if (!activeWindow() || id == 0) return;
         String status = call.optString("status");
         if (callId != 0 && callId != id) {
             return;
@@ -273,7 +353,13 @@ public final class ChatCallController extends AndroidViewModel {
         if (ending || ("RINGING".equals(status) && (peer != null || pendingIce != null))) {
             return;
         }
-        if (!"RINGING".equals(status) && mediaConsentCall != id) {
+        long origin = ChatData.id(call, "callerId");
+        long destination = ChatData.id(call, "calleeId");
+        boolean outgoing = origin == session.user;
+        boolean incoming = destination == session.user;
+        if (origin == 0 || destination == 0 || outgoing == incoming || (outgoing && mediaConsentCall != id)) return;
+        if ("RINGING".equals(status) && !call.isNull("acceptedBySessionId")) return;
+        if (!"RINGING".equals(status) && (mediaConsentCall != id || (incoming && !wonAcceptance(call)))) {
             if (callId == id) {
                 close();
             }
@@ -283,12 +369,19 @@ public final class ChatCallController extends AndroidViewModel {
             return;
         }
         callId = id;
-        caller = call.optLong("callerId") == session.user;
+        caller = outgoing;
+        boolean changed = !status.equals(callStatus);
         callStatus = status;
+        if (changed) scheduleDeadline(call);
         render();
         if (peer == null && pendingIce == null && "ACCEPTED".equals(status)) {
             preparePeer(id, caller);
         }
+    }
+
+    private boolean wonAcceptance(JSONObject call) {
+        ChatSocketAccess access = ChatSocketAccess.read(session.data.accessToken(), session.user);
+        return access != null && access.session.toString().equals(call.optString("acceptedBySessionId"));
     }
 
     private void render() {
@@ -369,7 +462,7 @@ public final class ChatCallController extends AndroidViewModel {
 
     private void preparePeer(long id, boolean caller) {
         if (!microphoneGranted()) {
-            updateCall(id, "FAILED");
+            reportMedia(id, false);
             return;
         }
         ChatActivity.Session owner = session;
@@ -389,13 +482,13 @@ public final class ChatCallController extends AndroidViewModel {
                         || ending || id != callId || mediaConsentCall != id || peer != null) return;
                 pendingIce = null;
                 if (!microphoneGranted() || !CallIceServers.usable(servers, owner.user, Instant.now().getEpochSecond())) {
-                    updateCall(id, "FAILED");
+                    reportMedia(id, false);
                     return;
                 }
                 openPeer(id, caller, servers);
             }));
         } catch (IOException | RuntimeException unavailable) {
-            updateCall(id, "FAILED");
+            reportMedia(id, false);
         }
     }
 
@@ -420,18 +513,18 @@ public final class ChatCallController extends AndroidViewModel {
                 if (id == callId) {
                     try {
                         String frame = ChatCallEvents.encode(ChatData.object("callId", id, "kind", kind, "payload", payload));
-                        if (!activeWindow() || !session.realtime.send(frame)) {
-                            updateCall(id, "FAILED");
+                        if (!sendOrQueue(frame)) {
+                            reportMedia(id, false);
                         }
                     } catch (Exception failure) {
-                        updateCall(id, "FAILED");
+                        reportMedia(id, false);
                     }
                 }
             }
 
             @Override public void media(boolean connected) {
                 if (id == callId) {
-                    updateCall(id, connected ? "CONNECTED" : "FAILED");
+                    reportMedia(id, connected);
                 }
             }
         }, servers);
@@ -446,8 +539,16 @@ public final class ChatCallController extends AndroidViewModel {
             }
             pendingSignals.clear();
         } catch (RuntimeException failure) {
-            updateCall(id, "FAILED");
+            reportMedia(id, false);
         }
+    }
+
+    private void reportMedia(long id, boolean connected) {
+        if (id != callId || ending || !activeWindow()) return;
+        if (connected && sendOrQueue(ChatCallEvents.mediaState(id, true))) return;
+        if (session.realtime.send(ChatCallEvents.mediaState(id, false))) close();
+        else updateCall(id, "END");
+        callError();
     }
 
     private void updateCall(long id, String action) {
@@ -457,25 +558,25 @@ public final class ChatCallController extends AndroidViewModel {
         boolean decision = "ACCEPT".equals(action) || "REJECT".equals(action) || "CANCEL".equals(action);
         if (decision && deciding) return;
         if (decision) deciding = true;
-        ending = "END".equals(action) || "FAILED".equals(action);
+        // Consent precedes the request. A lost response may be reconciled by REST only
+        // when acceptedBySessionId proves this installation actually won.
+        if ("ACCEPT".equals(action)) mediaConsentCall = id;
+        ending = "END".equals(action);
         if (ending) cancelIce();
         if (ending && peer != null) {
             peer.close();
             peer = null;
         }
         ChatActivity.Session login = session;
-        runCall(() -> login.data.post("/calls/" + id, ChatData.object("action", action)), call -> {
+        runCall(() -> login.data.changeCall(id, action.toLowerCase(java.util.Locale.ROOT)), call -> {
             if (decision) deciding = false;
             if (id != callId) {
                 return;
             }
-            if (call == null || call.optLong("callId") != id) {
+            if (ChatData.id(call, "callId") != id) {
                 close();
                 callError();
                 return;
-            }
-            if ("ACCEPT".equals(action) && "ACCEPTED".equals(call.optString("status"))) {
-                mediaConsentCall = id;
             }
             onCall(call);
         }, () -> {
@@ -483,18 +584,27 @@ public final class ChatCallController extends AndroidViewModel {
             if (id != callId) {
                 return;
             }
-            if (ending) {
-                close();
+            if (ending) close();
+            else {
+                callStatus = null;
+                refresh();
             }
-            callStatus = null;
-            refresh();
             callError();
+        }, !"ACCEPT".equals(action), call -> {
+            if (!"ACCEPT".equals(action) || ChatData.id(call, "callId") != id
+                    || ChatData.id(call, "calleeId") != login.user) return;
+            ChatSocketAccess access = ChatSocketAccess.read(login.data.accessToken(), login.user);
+            if (access != null && access.session.toString().equals(call.optString("acceptedBySessionId"))
+                    && "ACCEPTED".equals(call.optString("status"))) finishOnExit(login, id, false);
         });
     }
 
     void close() {
         if (session.rotatingCall == this) session.rotatingCall = null;
         main.removeCallbacks(abandoned);
+        main.removeCallbacks(deadline);
+        main.removeCallbacks(controlTimeout);
+        unsent.clear();
         cancelIce();
         lifecycle++;
         starting = false;

@@ -6,12 +6,18 @@ import org.json.JSONObject;
 
 /** A single uploaded file. Never retain the picker, its URI or the host Activity in the outbox. */
 final class ChatAttachment {
-    final String fileId, type, originalName, mimeType;
+    final String fileId, type, originalName, mimeType, createdAt;
     final long sizeBytes;
     final boolean thumbnailAvailable;
 
     ChatAttachment(String fileId, String type, String originalName, String mimeType,
                    long sizeBytes, boolean thumbnailAvailable) {
+        this(fileId, type, originalName, mimeType, sizeBytes, thumbnailAvailable, "");
+    }
+
+    private ChatAttachment(String fileId, String type, String originalName, String mimeType,
+                           long sizeBytes, boolean thumbnailAvailable, String createdAt) {
+        this.createdAt = createdAt;
         if (!valid(fileId, type)) {
             throw new IllegalArgumentException("Invalid chat attachment");
         }
@@ -38,7 +44,7 @@ final class ChatAttachment {
         if (!valid(id, type)) return null;
         return new ChatAttachment(id, type, file.isNull("originalName") ? "" : file.optString("originalName"),
                 file.isNull("mimeType") ? "" : file.optString("mimeType"), file.optLong("sizeBytes", 0),
-                file.optBoolean("thumbnailAvailable", false));
+                file.optBoolean("thumbnailAvailable", false), message.optString("createdAt"));
     }
 
     @Override public boolean equals(Object other) {
@@ -46,10 +52,11 @@ final class ChatAttachment {
         ChatAttachment that = (ChatAttachment) other;
         return fileId.equals(that.fileId) && type.equals(that.type)
                 && Objects.equals(originalName, that.originalName) && Objects.equals(mimeType, that.mimeType)
-                && sizeBytes == that.sizeBytes && thumbnailAvailable == that.thumbnailAvailable;
+                && sizeBytes == that.sizeBytes && thumbnailAvailable == that.thumbnailAvailable
+                && createdAt.equals(that.createdAt);
     }
 
     @Override public int hashCode() {
-        return Objects.hash(fileId, type, originalName, mimeType, sizeBytes, thumbnailAvailable);
+        return Objects.hash(fileId, type, originalName, mimeType, sizeBytes, thumbnailAvailable, createdAt);
     }
 }

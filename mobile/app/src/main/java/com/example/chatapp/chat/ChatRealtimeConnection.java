@@ -26,6 +26,7 @@ final class ChatRealtimeConnection {
     private final long user;
     private final Runnable requestRefresh;
     private final Runnable connected;
+    private final Runnable disconnected;
     private final BiConsumer<String, JSONObject> events;
     private final ReconnectBackoff backoff = new ReconnectBackoff();
     private final LinkedHashSet<String> received = new LinkedHashSet<>();
@@ -39,12 +40,13 @@ final class ChatRealtimeConnection {
     private ChatSocketAccess active, pending;
 
     ChatRealtimeConnection(Scheduler main, ChatData data, long user, Runnable requestRefresh,
-                           Runnable connected, BiConsumer<String, JSONObject> events) {
+                           Runnable connected, Runnable disconnected, BiConsumer<String, JSONObject> events) {
         this.main = main;
         this.data = data;
         this.user = user;
         this.requestRefresh = requestRefresh;
         this.connected = connected;
+        this.disconnected = disconnected;
         this.events = events;
     }
 
@@ -227,6 +229,7 @@ final class ChatRealtimeConnection {
         ChatSocketAccess last = pending != null ? pending : active;
         clearSocket();
         if (!running) return;
+        disconnected.run();
         retry();
         if (unauthorized && last != null) {
             rejected = last.id;

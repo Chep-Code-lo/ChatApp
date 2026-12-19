@@ -68,7 +68,12 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
      */
     public static Runnable bind(FragmentActivity host, Object identity, long accountId, long conversationId,
                                 MediaFileSource files, Consumer<UploadedAttachment> onUploaded) {
-        Binding next = new Binding(host, identity, accountId, conversationId, files, onUploaded);
+        return bind(host, identity, accountId, conversationId, files, onUploaded, null);
+    }
+
+    public static Runnable bind(FragmentActivity host, Object identity, long accountId, long conversationId,
+                                MediaFileSource files, Consumer<UploadedAttachment> onUploaded, Runnable record) {
+        Binding next = new Binding(host, identity, accountId, conversationId, files, onUploaded, record);
         MediaPickerDialog restored = (MediaPickerDialog) next.manager.findFragmentByTag(TAG);
         if (restored != null) {
             if (next.active() && restored.model.matches(identity, accountId, conversationId)) {
@@ -87,9 +92,10 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
         final long account, conversation;
         final MediaFileSource files;
         final Consumer<UploadedAttachment> callback;
+        final Runnable record;
 
         Binding(FragmentActivity host, Object identity, long account, long conversation,
-                MediaFileSource files, Consumer<UploadedAttachment> callback) {
+                MediaFileSource files, Consumer<UploadedAttachment> callback, Runnable record) {
             this.host = host;
             manager = host.getSupportFragmentManager();
             this.identity = identity;
@@ -97,6 +103,7 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
             this.conversation = conversation;
             this.files = files;
             this.callback = callback;
+            this.record = record;
         }
 
         boolean active() {
@@ -136,6 +143,13 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
                 R.id.mediaPickerTabs}) {
             root.findViewById(id).setVisibility(View.GONE);
         }
+        root.findViewById(R.id.mediaRecordButton).setOnClickListener(view -> {
+            if (!active() || !isResumed() || model.phase.getValue() != Phase.CHOOSE) return;
+            Runnable record = binding.record;
+            if (record == null) return;
+            cancelPicker();
+            record.run();
+        });
         root.findViewById(R.id.backButton).setOnClickListener(view -> cancelPicker());
         root.findViewById(R.id.mediaGalleryButton).setOnClickListener(view -> pick(true));
         root.findViewById(R.id.mediaDocumentButton).setOnClickListener(view -> pick(false));
@@ -183,7 +197,11 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
     @Override public void onResume() {
         super.onResume();
         if (!active()) cancelPicker();
-        else if (model.phase.getValue() == Phase.COMPLETE) requireView().post(this::deliver);
+        else {
+            requireView().findViewById(R.id.mediaRecordButton)
+                    .setVisibility(binding.record == null ? View.GONE : View.VISIBLE);
+            if (model.phase.getValue() == Phase.COMPLETE) requireView().post(this::deliver);
+        }
     }
 
     private void pick(boolean isVisual) {

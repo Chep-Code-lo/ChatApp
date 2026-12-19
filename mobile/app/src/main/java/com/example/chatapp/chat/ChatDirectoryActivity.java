@@ -362,7 +362,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         });
     }
 
-    private void openConversation(long id, long anchor, ConversationRow.Type type) {
+    final void openConversation(long id, long anchor, ConversationRow.Type type) {
         openedId = id;
         if (type == ConversationRow.Type.GROUP) {
             // GroupActivity.groupId reads the decimal chat_id extra.

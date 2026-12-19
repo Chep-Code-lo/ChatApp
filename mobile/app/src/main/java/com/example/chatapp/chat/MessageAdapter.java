@@ -37,6 +37,11 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     private final Consumer<ChatReply> startReply;
     private final LongConsumer openOriginal;
     private ChatThumbnails thumbnails;
+    private Consumer<MessageRow> preview;
+
+    void onPreview(Consumer<MessageRow> action) {
+        preview = action;
+    }
     // Local rows follow all confirmed messages and never participate in server ID searches.
     private final List<MessageRow> local = new ArrayList<>();
     private long readThrough;
@@ -298,6 +303,15 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         ChatThumbnails.clear(holder.image);
         ChatAttachment file = row.attachment;
         holder.attachment.setVisibility(file == null ? View.GONE : View.VISIBLE);
+        boolean playable = file != null && row.draft == null && row.id > 0 && preview != null;
+        View.OnClickListener open = playable ? view -> preview.accept(row) : null;
+        View.OnLongClickListener reply = playable ? view -> holder.bubble.performLongClick() : null;
+        for (View control : new View[]{holder.attachment, holder.image}) {
+            control.setOnClickListener(open);
+            control.setClickable(playable);
+            control.setOnLongClickListener(reply);
+            control.setLongClickable(playable);
+        }
         if (file == null) {
             holder.name.setText(null);
             holder.details.setText(null);

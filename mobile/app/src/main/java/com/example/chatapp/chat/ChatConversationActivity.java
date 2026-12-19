@@ -23,6 +23,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
 import com.example.chatapp.media.MediaPickerDialog;
+import com.example.chatapp.media.MediaPreviewDialog;
 import java.util.List;
 import java.util.function.Consumer;
 import org.json.JSONArray;
@@ -39,6 +40,7 @@ public class ChatConversationActivity extends ChatActivity {
     private boolean checkingGroup;
     private ReplySelection selection;
     private MessageAdapter messageAdapter;
+    private MediaPreviewDialog preview;
     private ChatVoiceComposer voice;
     private boolean group, loaded, searchPaused, groupClosed;
     private int memberCount;
@@ -124,9 +126,7 @@ public class ChatConversationActivity extends ChatActivity {
                 findViewById(hidden).setVisibility(View.GONE);
             }
             findViewById(R.id.chatRecordButton).setOnClickListener(view -> voice.record());
-            findViewById(R.id.chatCallButton).setOnClickListener(view -> {
-                if (!voice.isUploading()) calls.start(path());
-            });
+            findViewById(R.id.chatCallButton).setEnabled(false);
             findViewById(R.id.chatMenuButton).setOnClickListener(view -> calls.history(path(), null));
         }
         list = findViewById(group ? R.id.groupMessagesRecycler : R.id.chatMessagesList);
@@ -135,6 +135,7 @@ public class ChatConversationActivity extends ChatActivity {
                 (message, file) -> voice.play(message, file, group), this::failedAction,
                 this::beginReply, this::openOriginal);
         messageAdapter.bindThumbnails(session.data, session::isActive);
+        messageAdapter.onPreview(this::previewAttachment);
         list.setAdapter(messageAdapter);
         composer = findViewById(group ? R.id.groupMessageInput : R.id.chatMessageInput);
         selection = new ViewModelProvider(this).get(ReplySelection.class);
@@ -152,7 +153,8 @@ public class ChatConversationActivity extends ChatActivity {
                 getString(R.string.chat_reply_original), (view, args) -> view.performClick());
         attachButton = findViewById(group ? R.id.groupAttachmentButton : R.id.chatAttachButton);
         Runnable picker = MediaPickerDialog.bind(this, session.identity, session.user, id,
-                session.files, this::onUploaded);
+                session.files, this::onUploaded, group && getResources().getBoolean(R.bool.chat_shared_voice_enabled)
+                        ? () -> openPicker(voice::record) : null);
         attachButton.setOnClickListener(view -> openPicker(picker));
         setReply(selection.target);
         findViewById(group ? R.id.groupSendButton : R.id.chatSendButton).setOnClickListener(view -> send());
@@ -362,6 +364,13 @@ public class ChatConversationActivity extends ChatActivity {
         ((TextView) findViewById(R.id.toolbarTitle)).setText(detail.name);
         history.confirmRead(detail.myRead);
         history.setPeer(detail.peerId, detail.peerRead);
+        if (!group) {
+            View button = findViewById(R.id.chatCallButton);
+            button.setEnabled(detail.peerId > 0);
+            button.setOnClickListener(view -> {
+                if (!voice.isUploading()) calls.start(detail.peerId);
+            });
+        }
         memberCount = detail.memberCount;
     }
 
@@ -475,6 +484,25 @@ public class ChatConversationActivity extends ChatActivity {
             updateAttachButton();
             if (foreground) loadError();
         });
+    }
+
+    private void previewAttachment(MessageRow row) {
+        if (!foreground || sessionIdentity() == null || calls.isActive() || isFinishing()) return;
+        closePreview();
+        ChatAttachment file = row.attachment;
+        try {
+            preview = MediaPreviewDialog.openMessage(this, session.files, row.id, file.fileId, file.type,
+                    file.originalName, file.mimeType, file.sizeBytes, file.createdAt);
+        } catch (IllegalArgumentException | java.time.DateTimeException invalid) {
+            loadError();
+        }
+    }
+
+    private void closePreview() {
+        if (preview != null) {
+            preview.close();
+            preview = null;
+        }
     }
 
     private void onUploaded(MediaPickerDialog.UploadedAttachment upload) {
@@ -660,6 +688,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     @Override
     protected void onCallAudioChanged(boolean needsMicrophone) {
+        if (calls.isActive()) closePreview();
         if (voice != null) {
             voice.onCallAudioChanged(needsMicrophone);
         }
@@ -667,6 +696,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     @Override
     protected void onStop() {
+        closePreview();
         main.removeCallbacks(reconcileMessages);
         if (voice != null) {
             voice.stop();

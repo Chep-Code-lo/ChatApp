@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -84,12 +85,28 @@ final class ChatData {
         return execute(request);
     }
 
-    JSONObject post(String path, JSONObject data) throws IOException, JSONException {
-        Request request = request(path)
-                .post(jsonBody(data))
-                .build();
+    JSONObject callDetail(long id) throws IOException, JSONException {
+        if (id <= 0) throw new IOException("Invalid call ID");
+        JSONObject detail = getShared("/calls/" + id);
+        if (ChatData.id(detail, "callId") != id) throw new IOException("Unexpected call ID");
+        return detail;
+    }
 
-        return execute(request);
+    JSONObject startCall(long callee, String clientId) throws IOException, JSONException {
+        JSONObject result = postShared("/calls", new JSONObject()
+                .put("calleeId", Long.toString(callee)).put("clientCallId", clientId));
+        // Start returns only callId/status. Resolve participants and the current state on replay.
+        JSONObject detail = callDetail(ChatData.id(result, "callId"));
+        if (ChatData.id(detail, "calleeId") != callee) throw new IOException("Unexpected callee");
+        return detail;
+    }
+
+    JSONObject changeCall(long id, String action) throws IOException, JSONException {
+        if (id <= 0 || !List.of("accept", "reject", "cancel", "end").contains(action)) {
+            throw new IOException("Invalid call action");
+        }
+        return execute(apiRequest("/calls/" + id + "/" + action)
+                .post(RequestBody.create(new byte[0], null)).build());
     }
 
     JSONObject getShared(String path) throws IOException, JSONException {
@@ -379,7 +396,7 @@ final class ChatData {
         if (fileId == null || fileId.isBlank() || ".".equals(fileId) || "..".equals(fileId)) {
             throw new IOException("Missing file ID");
         }
-        return HTTP.newCall(apiRequest("/files/" + Uri.encode(fileId) + "/content")
+        return jsonCalls.newCall(apiRequest("/files/" + Uri.encode(fileId) + "/content")
                 .header("Accept", "audio/*").header("Range", "bytes=0-").build());
     }
 
@@ -396,11 +413,7 @@ final class ChatData {
                 .header("Accept", "audio/*")
                 .build();
 
-        return HTTP.newCall(request);
-    }
-
-    JSONObject getActiveCall() throws IOException, JSONException {
-        return execute(request("/calls/active").build());
+        return jsonCalls.newCall(request);
     }
 
     Call iceServers() throws IOException {

@@ -52,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void openLogin() {
+        com.example.chatapp.core.push.PushCoordinator.get(this).clearTarget();
         startActivity(new Intent(this, LoginActivity.class));
         finish();
     }

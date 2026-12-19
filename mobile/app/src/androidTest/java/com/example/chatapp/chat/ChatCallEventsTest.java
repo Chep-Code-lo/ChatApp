@@ -16,6 +16,18 @@ public class ChatCallEventsTest {
     private final List<Long> changed = new ArrayList<>();
     private final List<JSONObject> received = new ArrayList<>();
 
+    @Test public void mediaReportsUseStringIdsAndOnlyTheTwoAllowedStates() throws Exception {
+        for (boolean connected : new boolean[]{true, false}) {
+            JSONObject event = new JSONObject(ChatCallEvents.mediaState(ID, connected));
+            assertEquals("call.media-state", event.getString("type"));
+            JSONObject data = event.getJSONObject("data");
+            assertEquals(2, data.length());
+            assertEquals(Long.toString(ID), data.get("callId"));
+            assertEquals(connected ? "CONNECTED" : "FAILED", data.get("state"));
+        }
+        assertNull(ChatCallEvents.mediaState(0, true));
+    }
+
     private JSONObject signal(String kind, String payload) throws JSONException {
         return new JSONObject().put("callId", ID).put("kind", kind).put("payload", payload);
     }

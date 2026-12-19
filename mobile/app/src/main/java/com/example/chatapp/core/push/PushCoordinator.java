@@ -2,6 +2,7 @@ package com.example.chatapp.core.push;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import com.example.chatapp.chat.ChatActivity;
@@ -25,7 +26,7 @@ import org.json.JSONObject;
 public final class PushCoordinator {
     interface Notices {
         void requestOnce(Activity activity);
-        void show(PushEvent event, long lifetime);
+        void show(PushEvent event, long lifetime, long accountId);
         void cancel(String key);
         void clear();
     }
@@ -48,6 +49,36 @@ public final class PushCoordinator {
     private final LinkedHashSet<String> handled = new LinkedHashSet<>();
     private SessionManager.Session bound;
     private volatile boolean signedOut;
+    private Target pending;
+
+    public static final class Target {
+        public final long conversation, id;
+        private final long owner, until;
+
+        private Target(Intent tap) {
+            owner = tap.getLongExtra("owner", 0);
+            conversation = tap.getLongExtra("conversation", -1);
+            id = tap.getLongExtra("resource", 0);
+            until = tap.getLongExtra("until", 0);
+        }
+    }
+
+    void tapped(Intent tap) {
+        Target target = new Target(tap);
+        pending = target.owner > 0 && target.id > 0 && target.conversation >= 0 ? target : null;
+    }
+
+    public void clearTarget() {
+        pending = null;
+    }
+
+    public Target takeTarget(Supplier<String> source) {
+        if (pending == null || bound == null || bound != source) return null;
+        Target target = pending;
+        pending = null;
+        return !signedOut && bound.get() != null && target.owner == bound.accountId
+                && target.until > System.currentTimeMillis() ? target : null;
+    }
 
     private PushCoordinator(Context app) {
         this(AndroidSessions.get(app), new PushApi(AndroidSessions.get(app)),
@@ -75,6 +106,7 @@ public final class PushCoordinator {
     public void signedOut(SessionManager.Session session) {
         if (bound != session) return;
         signedOut = true;
+        clearTarget();
         tokenVersion.incrementAndGet();
         bound = null;
         handled.clear();
@@ -142,7 +174,7 @@ public final class PushCoordinator {
         if (!remember(event.key())) return;
         if (bound != null && bound.get() != null && bound.accountId == owner.accountId
                 && ChatActivity.onVerifiedPush(bound, event.call ? event.id : 0, event.conversationId)) return;
-        notifications.show(event, lifetime);
+        notifications.show(event, lifetime, owner.accountId);
     }
 
     /** WS and REST can finish in either order. Never count a push as another message. */

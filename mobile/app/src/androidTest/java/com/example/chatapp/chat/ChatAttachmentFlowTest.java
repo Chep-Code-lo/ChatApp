@@ -158,6 +158,30 @@ public class ChatAttachmentFlowTest {
         assertTrue(payloads.isEmpty());
     }
 
+    @Test public void receivedFileOpensAuthenticatedRangePreviewFromBubble() throws Exception {
+        login(2);
+        JSONObject file = new JSONObject().put("fileId", FILE_ID).put("kind", "FILE")
+                .put("originalName", "note.txt").put("mimeType", "text/plain").put("sizeBytes", 5);
+        saved = new JSONObject().put("conversationId", "17").put("messageId", "61")
+                .put("sender", new JSONObject().put("userId", "3")).put("type", "FILE")
+                .put("attachments", new JSONArray().put(file)).put("createdAt", "2026-12-17T18:15:45Z");
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            await(screen, "open file", host -> {
+                View row = firstRow(host.findViewById(R.id.chatMessagesList));
+                return row != null && row.findViewById(R.id.chatMessageAttachment).performClick();
+            });
+            await(screen, "verified download", host -> {
+                for (View window : WindowInspector.getGlobalWindowViews()) {
+                    TextView text = window.findViewById(R.id.mediaPreviewHint);
+                    if (text != null && "hello".contentEquals(text.getText())) return true;
+                }
+                return false;
+            });
+        }
+        assertTrue(payloads.isEmpty());
+        assertEquals(0, uploads.get());
+    }
+
     @Test public void sameAccountNewLoginCannotReceivePreviousUpload() throws Exception {
         switchDuringUpload(2);
     }
@@ -184,6 +208,35 @@ public class ChatAttachmentFlowTest {
         }
         assertEquals(1, uploads.get());
         assertTrue(payloads.isEmpty());
+    }
+
+    @Test public void groupVoiceChecksMembershipAgainBeforeOpeningRecorder() throws Exception {
+        runner.getUiAutomation().grantRuntimePermission(context.getPackageName(), android.Manifest.permission.RECORD_AUDIO);
+        login(2);
+        groupDetail = group("ACTIVE", true);
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            await(screen, "group picker", host -> {
+                View button = host.findViewById(R.id.groupAttachmentButton);
+                return button.isEnabled() && button.performClick();
+            });
+            await(screen, "group voice", host -> {
+                if (host.getSupportFragmentManager().findFragmentByTag("media.picker") == null) return false;
+                View record = dialog(host).findViewById(R.id.mediaRecordButton);
+                return record.isShown() && record.performClick();
+            });
+            await(screen, "recording", host -> {
+                for (View window : WindowInspector.getGlobalWindowViews()) {
+                    TextView stop = window.findViewById(android.R.id.button1);
+                    if (stop != null && host.getString(R.string.chat_voice_stop).contentEquals(stop.getText())) {
+                        window.findViewById(android.R.id.button2).performClick();
+                        return true;
+                    }
+                }
+                return false;
+            });
+        }
+        assertEquals(2, groupChecks.get());
+        assertEquals(0, uploads.get());
     }
 
     @Test public void activeGroupMemberCanOpenPicker() throws Exception {
@@ -338,6 +391,12 @@ public class ChatAttachmentFlowTest {
             throw new IOException("Unexpected origin or session");
         }
         try {
+            if ("GET".equals(request.method()) && ("/api/v1/files/" + FILE_ID + "/content").equals(path)) {
+                assertEquals("bytes=0-", request.header("Range"));
+                return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("fixture")
+                        .header("Content-Range", "bytes 0-4/5").code(206)
+                        .body(ResponseBody.create("hello", MediaType.get("text/plain"))).build();
+            }
             if (thumbnail != null && "GET".equals(request.method())
                     && ("/api/v1/files/" + FILE_ID + "/thumbnail").equals(path)) {
                 return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("fixture")

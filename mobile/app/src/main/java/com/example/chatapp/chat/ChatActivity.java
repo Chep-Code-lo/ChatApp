@@ -62,11 +62,13 @@ public abstract class ChatActivity extends AppCompatActivity {
                 new ArrayBlockingQueue<>(32));
 
         Session(long user, URI backend, Supplier<String> accessToken, List<PeerConnection.IceServer> iceServers,
-                okhttp3.Call.Factory jsonCalls) {
+                okhttp3.Call.Factory jsonCalls, okhttp3.WebSocket.Factory sockets) {
             this.user = user;
             this.source = accessToken;
             this.guard = new ChatSessionGuard(() -> currentSession == this, accessToken);
-            this.data = jsonCalls == null ? new ChatData(backend, guard) : new ChatData(backend, guard, jsonCalls);
+            this.data = jsonCalls == null ? new ChatData(backend, guard)
+                    : sockets == null ? new ChatData(backend, guard, jsonCalls)
+                    : new ChatData(backend, guard, jsonCalls, sockets);
             this.files = data.mediaFiles(user, this::isActive);
             this.iceServers = List.copyOf(iceServers);
             this.realtime = new ChatRealtimeConnection(new ChatRealtimeConnection.Scheduler() {
@@ -79,7 +81,7 @@ public abstract class ChatActivity extends AppCompatActivity {
                 }
             }, data, user, () -> {
                 if (currentSession == this && refreshRequester != null) refreshRequester.accept(source);
-            }, this::connected, this::event);
+            }, this::connected, this::disconnected, this::event);
         }
 
         boolean isActive() {
@@ -92,7 +94,14 @@ public abstract class ChatActivity extends AppCompatActivity {
                     && !screen.isFinishing() && !screen.isDestroyed() ? screen : null;
         }
 
+        private void disconnected() {
+            ChatActivity screen = visibleScreen();
+            if (rotatingCall != null) rotatingCall.controlLost();
+            else if (screen != null && screen.usesDirectEvents()) screen.calls.controlLost();
+        }
+
         private void connected() {
+            if (rotatingCall != null) rotatingCall.refresh();
             ChatActivity screen = visibleScreen();
             if (screen == null || !screen.usesChatEvents()) return;
             screen.onChatConnected();
@@ -170,8 +179,14 @@ public abstract class ChatActivity extends AppCompatActivity {
 
     static void open(Context context, URI backend, long accountId, Supplier<String> accessToken,
                      List<PeerConnection.IceServer> iceServers, okhttp3.Call.Factory jsonCalls) {
+        open(context, backend, accountId, accessToken, iceServers, jsonCalls, null);
+    }
+
+    static void open(Context context, URI backend, long accountId, Supplier<String> accessToken,
+                     List<PeerConnection.IceServer> iceServers, okhttp3.Call.Factory jsonCalls,
+                     okhttp3.WebSocket.Factory sockets) {
         clearSession();
-        currentSession = new Session(accountId, backend, accessToken, iceServers, jsonCalls);
+        currentSession = new Session(accountId, backend, accessToken, iceServers, jsonCalls, sockets);
         context.startActivity(new Intent(context, ChatListActivity.class));
     }
 
