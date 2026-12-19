@@ -10,6 +10,7 @@ final class MessageRow {
     final String time;
     final boolean playable;
     final String fileId;
+    final ChatAttachment attachment;
     final ChatReply reply;
     final ChatOutbox.Draft draft;
     final Delivery delivery;
@@ -24,6 +25,12 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply) {
+        this(id, own, sender, body, time, playable, fileId, reply, null);
+    }
+
+    MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
+               ChatReply reply, ChatAttachment attachment) {
+        this.attachment = attachment;
         this.reply = reply;
         this.draft = null;
         this.delivery = Delivery.SENT;
@@ -38,21 +45,27 @@ final class MessageRow {
 
     MessageRow(ChatOutbox.Draft draft, String time) {
         this.draft = draft;
+        this.attachment = draft.attachment;
         this.reply = draft.reply;
         this.delivery = draft.failure == null ? Delivery.PENDING : Delivery.FAILED;
         this.id = draft.localId;
         this.own = true;
         this.sender = "";
-        this.body = draft.text;
+        this.body = draft.text == null ? "" : draft.text;
         this.time = time;
         this.playable = false;
         this.fileId = null;
+    }
+
+    String preview() {
+        return attachment != null && body.isBlank() && attachment.originalName != null ? attachment.originalName : body;
     }
 
     boolean sameContent(MessageRow other) {
         return draft == other.draft && own == other.own && playable == other.playable && sender.equals(other.sender)
                 && body.equals(other.body) && time.equals(other.time)
                 && java.util.Objects.equals(reply, other.reply)
+                && java.util.Objects.equals(attachment, other.attachment)
                 && java.util.Objects.equals(fileId, other.fileId);
     }
 

@@ -2,37 +2,43 @@ package com.example.chatapp.chat;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** Session-scoped. Acknowledged messages live only in the server timeline. */
 final class ChatOutbox {
-    enum Failure { RETRYABLE, CONFLICT, GROUP_CLOSED, REPLY_MISSING, REJECTED, UNAVAILABLE }
+    enum Failure { RETRYABLE, CONFLICT, GROUP_CLOSED, REPLY_MISSING, ATTACHMENT_MISSING, REJECTED, UNAVAILABLE }
     private static final int MAX_TEXT_LENGTH = 4000;
     private final Map<String, Draft> drafts = new LinkedHashMap<>();
+    // A pending upload can be attached only once, even if its callback is delivered again after ACK.
+    private final Set<String> acceptedUploads = new HashSet<>();
     private long nextLocalId = -2; // RecyclerView reserves -1. Server IDs are positive.
 
     static final class Draft {
         final long conversation, localId;
         final String id, text, createdAt;
         final ChatReply reply;
+        final ChatAttachment attachment;
         final Failure failure;
 
         private Draft(long conversation, long localId, String id, String text, String createdAt,
-                      ChatReply reply, Failure failure) {
+                      ChatReply reply, ChatAttachment attachment, Failure failure) {
             this.conversation = conversation;
             this.localId = localId;
             this.id = id;
             this.text = text;
             this.createdAt = createdAt;
             this.reply = reply;
+            this.attachment = attachment;
             this.failure = failure;
         }
 
         private Draft withFailure(Failure reason) {
-            return new Draft(conversation, localId, id, text, createdAt, reply, reason);
+            return new Draft(conversation, localId, id, text, createdAt, reply, attachment, reason);
         }
     }
 
@@ -51,7 +57,15 @@ final class ChatOutbox {
         Draft existing = matching(conversation, text, reply);
         if (existing != null) return existing;
         Draft draft = new Draft(conversation, nextLocalId--, UUID.randomUUID().toString(), text,
-                Instant.now().toString(), reply, null);
+                Instant.now().toString(), reply, null, null);
+        drafts.put(draft.id, draft);
+        return draft;
+    }
+
+    synchronized Draft queueAttachment(long conversation, ChatAttachment attachment) {
+        if (conversation <= 0 || attachment == null || !acceptedUploads.add(attachment.fileId)) return null;
+        Draft draft = new Draft(conversation, nextLocalId--, UUID.randomUUID().toString(), null,
+                Instant.now().toString(), null, attachment, null);
         drafts.put(draft.id, draft);
         return draft;
     }
@@ -62,7 +76,7 @@ final class ChatOutbox {
 
     synchronized Draft matching(long conversation, String text, ChatReply reply) {
         for (Draft draft : drafts.values()) {
-            if (draft.conversation != conversation || !draft.text.equals(text)) continue;
+            if (draft.conversation != conversation || draft.attachment != null || !draft.text.equals(text)) continue;
             // Only the target ID goes over the wire. The displayed preview may change.
             if (reply == null ? draft.reply == null
                     : draft.reply != null && draft.reply.messageId == reply.messageId) return draft;

@@ -1,0 +1,398 @@
+package com.example.chatapp.chat;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.net.Uri;
+import android.os.SystemClock;
+import android.provider.MediaStore;
+import android.view.View;
+import android.view.inspector.WindowInspector;
+import android.widget.ImageView;
+import android.widget.TextView;
+import androidx.lifecycle.Lifecycle;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import com.example.chatapp.R;
+import com.example.chatapp.group.GroupConversationActivity;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Predicate;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Protocol;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import okio.Buffer;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+public class ChatAttachmentFlowTest {
+    private static final String ROOM = "/api/v1/conversations/17";
+    private static final String FILE_ID = "9007199254740993";
+    private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
+    private final Context context = new ContextWrapper(runner.getTargetContext().getApplicationContext()) {
+        @Override public void startActivity(Intent intent) {} // Launch the room directly.
+    };
+    private final OkHttpClient offline = new OkHttpClient.Builder().followRedirects(false)
+            .dns(host -> { throw new AssertionError("Unexpected network call"); })
+            .addInterceptor(chain -> respond(chain.request())).build();
+    private final CountDownLatch returned = new CountDownLatch(1);
+    private final CountDownLatch uploading = new CountDownLatch(1);
+    private final CountDownLatch release = new CountDownLatch(1);
+    private final AtomicInteger groupChecks = new AtomicInteger();
+    private final AtomicInteger uploads = new AtomicInteger();
+    private final List<String> payloads = new CopyOnWriteArrayList<>();
+    private volatile JSONObject saved;
+    private byte[] thumbnail;
+    private volatile String groupDetail;
+    private Uri document;
+    private final Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
+        @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
+            if (!Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) return null;
+            return new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().setData(document));
+        }
+    };
+
+    @After public void cleanup() {
+        release.countDown();
+        if (document != null) runner.removeMonitor(picker);
+        runner.runOnMainSync(ChatActivity::clearSession);
+        if (document != null) runner.getTargetContext().getContentResolver().delete(document, null, null);
+    }
+
+    private void login(long user) {
+        runner.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                user, () -> "fixture", List.of(), offline));
+    }
+
+    private ActivityScenario<ChatConversationActivity> room() {
+        Intent launch = groupDetail == null ? ChatConversationActivity.intent(context, 17, 0)
+                : new Intent(context, GroupConversationActivity.class).putExtra("chat_id", "17");
+        return ActivityScenario.launch(launch);
+    }
+
+    private void beginUpload(ActivityScenario<ChatConversationActivity> screen) throws Exception {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, "chat-" + System.nanoTime() + ".txt");
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        document = context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        assertNotNull(document);
+        try (OutputStream out = context.getContentResolver().openOutputStream(document)) {
+            out.write("hello".getBytes(StandardCharsets.UTF_8));
+        }
+        runner.addMonitor(picker);
+        await(screen, "attachment button", host -> {
+            View attach = host.findViewById(groupDetail == null ? R.id.chatAttachButton : R.id.groupAttachmentButton);
+            if (!attach.isShown() || !attach.isEnabled()) return false;
+            assertTrue(attach.performClick());
+            attach.performClick();
+            return true;
+        });
+        await(screen, "picker", host -> host.getSupportFragmentManager().findFragmentByTag("media.picker") != null
+                && dialog(host).findViewById(R.id.mediaDocumentButton).performClick());
+        await(screen, "document preview", host -> {
+            View confirm = dialog(host).findViewById(R.id.mediaUploadConfirm);
+            if (!confirm.isShown() || !confirm.isEnabled()) return false;
+            assertTrue(confirm.performClick());
+            confirm.performClick();
+            return true;
+        });
+        assertTrue(uploading.await(15, TimeUnit.SECONDS));
+    }
+
+    @Test public void incomingVideoShowsAuthenticatedThumbnailAndCaption() throws Exception {
+        login(2);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        Bitmap preview = Bitmap.createBitmap(8, 4, Bitmap.Config.ARGB_8888);
+        assertTrue(preview.compress(Bitmap.CompressFormat.JPEG, 80, bytes));
+        thumbnail = bytes.toByteArray();
+        JSONObject video = new JSONObject().put("fileId", FILE_ID).put("kind", "VIDEO")
+                .put("originalName", "clip.mp4").put("mimeType", "video/mp4")
+                .put("sizeBytes", 4096).put("thumbnailAvailable", true);
+        saved = new JSONObject().put("conversationId", "17").put("messageId", "61")
+                .put("sender", new JSONObject().put("userId", "3").put("displayName", "Peer"))
+                .put("type", "VIDEO").put("text", "Caption").put("attachments", new JSONArray().put(video))
+                .put("createdAt", "2026-12-17T18:15:45Z");
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            await(screen, "video thumbnail", host -> {
+                View row = firstRow(host.findViewById(R.id.chatMessagesList));
+                if (row == null) return false;
+                ImageView image = row.findViewById(R.id.chatMessageImage);
+                if (!image.isShown() || image.getDrawable() == null) return false;
+                assertEquals("clip.mp4", row.<TextView>findViewById(R.id.chatMessageAttachmentName).getText().toString());
+                assertEquals("Caption", row.<TextView>findViewById(R.id.chatMessageText).getText().toString());
+                return true;
+            });
+        }
+        assertEquals(0, uploads.get());
+        assertTrue(payloads.isEmpty());
+    }
+
+    @Test public void sameAccountNewLoginCannotReceivePreviousUpload() throws Exception {
+        switchDuringUpload(2);
+    }
+
+    @Test public void differentAccountCannotReceivePreviousUpload() throws Exception {
+        switchDuringUpload(3);
+    }
+
+    private void switchDuringUpload(long nextUser) throws Exception {
+        login(2);
+        try (ActivityScenario<ChatConversationActivity> old = room()) {
+            beginUpload(old);
+            login(nextUser);
+            release.countDown();
+            assertTrue(returned.await(10, TimeUnit.SECONDS));
+        }
+        try (ActivityScenario<ChatConversationActivity> next = room()) {
+            await(next, "new session", host -> host.findViewById(R.id.chatAttachButton).isEnabled());
+            next.onActivity(host -> {
+                assertEquals(nextUser, host.session.user);
+                assertTrue(host.session.outbox.snapshot(17).isEmpty());
+                assertNull(host.getSupportFragmentManager().findFragmentByTag("media.picker"));
+            });
+        }
+        assertEquals(1, uploads.get());
+        assertTrue(payloads.isEmpty());
+    }
+
+    @Test public void activeGroupMemberCanOpenPicker() throws Exception {
+        checkGroup("ACTIVE", true);
+    }
+
+    @Test public void activeGroupSendsFileOnceAndShowsConflictWithoutReupload() throws Exception {
+        login(2);
+        groupDetail = group("ACTIVE", true);
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            beginUpload(screen);
+            release.countDown();
+            await(screen, "group conflict", host -> {
+                View row = firstRow(host.findViewById(R.id.groupMessagesRecycler));
+                if (row == null) return false;
+                TextView status = row.findViewById(R.id.chatMessageStatus);
+                return host.getString(R.string.chat_failed_details).contentEquals(status.getText())
+                        && row.findViewById(R.id.chatMessageBubble).performClick();
+            });
+            await(screen, "conflict dialog", host -> {
+                for (View window : WindowInspector.getGlobalWindowViews()) {
+                    TextView message = window.findViewById(android.R.id.message);
+                    if (message == null || !message.isShown()) continue;
+                    assertEquals(host.getString(R.string.chat_attachment_conflict), message.getText().toString());
+                    return window.findViewById(android.R.id.button2).performClick();
+                }
+                return false;
+            });
+        }
+        assertEquals(1, groupChecks.get());
+        assertEquals(1, uploads.get());
+        assertEquals(1, payloads.size());
+        assertEquals(FILE_ID, new JSONObject(payloads.get(0)).getJSONArray("attachmentIds").get(0));
+    }
+
+    @Test public void closedGroupDisablesPicker() throws Exception {
+        checkGroup("CLOSED", true);
+    }
+
+    @Test public void removedMemberCannotOpenPicker() throws Exception {
+        checkGroup("ACTIVE", false);
+    }
+
+    private static String group(String status, boolean member) throws JSONException {
+        return new JSONObject().put("conversationId", "17").put("status", status)
+                .put("members", new JSONArray().put(new JSONObject().put("userId", member ? "2" : "3"))).toString();
+    }
+
+    private void checkGroup(String status, boolean member) throws Exception {
+        login(2);
+        groupDetail = group(status, member);
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            await(screen, "group attachment button", host -> {
+                View button = host.findViewById(R.id.groupAttachmentButton);
+                return button.isShown() && button.isEnabled() && button.performClick();
+            });
+            if (!member) {
+                long deadline = SystemClock.uptimeMillis() + 15_000;
+                while (screen.getState() != Lifecycle.State.DESTROYED && SystemClock.uptimeMillis() < deadline) {
+                    SystemClock.sleep(40);
+                }
+                assertEquals(Lifecycle.State.DESTROYED, screen.getState());
+            } else if ("CLOSED".equals(status)) {
+                await(screen, "closed group", host -> !host.findViewById(R.id.groupAttachmentButton).isEnabled()
+                        && host.getString(R.string.group_members_closed).contentEquals(
+                                host.<TextView>findViewById(R.id.groupConversationStatus).getText()));
+                screen.onActivity(host -> assertNull(host.getSupportFragmentManager().findFragmentByTag("media.picker")));
+            } else {
+                await(screen, "active group picker", host ->
+                        host.getSupportFragmentManager().findFragmentByTag("media.picker") != null);
+            }
+        }
+        assertEquals(1, groupChecks.get());
+        assertEquals(0, uploads.get());
+        assertTrue(payloads.isEmpty());
+    }
+
+    @Test public void rotateDuringUploadThenRetryFailedMessageWithoutUploadingAgain() throws Exception {
+        login(2);
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            beginUpload(screen);
+            screen.recreate();
+            await(screen, "restored upload", host -> dialog(host).findViewById(R.id.mediaUploadDiscard).isShown());
+            assertTrue(payloads.isEmpty());
+            release.countDown();
+            await(screen, "failed message", host -> failedBubble(host) != null);
+            screen.recreate();
+            await(screen, "restored retry", host -> {
+                View retry = failedBubble(host);
+                if (retry == null || !host.findViewById(R.id.chatSendButton).isEnabled()) return false;
+                assertEquals(1, payloads.size());
+                assertTrue(retry.performClick());
+                retry.performClick();
+                return true;
+            });
+            await(screen, "server attachment", host -> {
+                RecyclerView list = host.findViewById(R.id.chatMessagesList);
+                View row = firstRow(list);
+                if (row == null || ((MessageAdapter) list.getAdapter()).messageIdAt(0) != 61) return false;
+                TextView name = row.findViewById(R.id.chatMessageAttachmentName);
+                assertTrue(name.isShown());
+                assertEquals("server-confirmed.txt", name.getText().toString());
+                assertEquals(1, list.getAdapter().getItemCount());
+                return true;
+            });
+        }
+        assertEquals(1, uploads.get());
+        assertEquals(2, payloads.size());
+        assertEquals(payloads.get(0), payloads.get(1));
+        JSONObject body = new JSONObject(payloads.get(0));
+        assertEquals(3, body.length());
+        assertEquals("FILE", body.getString("type"));
+        String uuid = body.getString("clientMessageId");
+        assertEquals(uuid, UUID.fromString(uuid).toString());
+        assertEquals(1, body.getJSONArray("attachmentIds").length());
+        assertEquals(FILE_ID, body.getJSONArray("attachmentIds").get(0));
+    }
+
+    private static View dialog(ChatConversationActivity host) {
+        return host.getSupportFragmentManager().findFragmentByTag("media.picker").requireView();
+    }
+
+    private static View firstRow(RecyclerView list) {
+        if (!list.isShown() || list.hasPendingAdapterUpdates()) return null;
+        RecyclerView.ViewHolder holder = list.findViewHolderForAdapterPosition(0);
+        return holder == null ? null : holder.itemView;
+    }
+
+    private static View failedBubble(ChatConversationActivity host) {
+        View row = firstRow(host.findViewById(R.id.chatMessagesList));
+        if (row == null) return null;
+        TextView status = row.findViewById(R.id.chatMessageStatus);
+        return host.getString(R.string.chat_failed_retry).contentEquals(status.getText())
+                ? row.findViewById(R.id.chatMessageBubble) : null;
+    }
+
+    private static void await(ActivityScenario<ChatConversationActivity> screen, String step,
+                              Predicate<ChatConversationActivity> ready) {
+        long deadline = SystemClock.uptimeMillis() + 30_000;
+        AtomicBoolean done = new AtomicBoolean();
+        while (SystemClock.uptimeMillis() < deadline) {
+            screen.onActivity(host -> done.set(ready.test(host)));
+            if (done.get()) return;
+            SystemClock.sleep(40);
+        }
+        fail("Timed out waiting for " + step);
+    }
+
+    private Response respond(Request request) throws IOException {
+        String path = request.url().encodedPath();
+        if (!"example.invalid".equals(request.url().host()) || !"Bearer fixture".equals(request.header("Authorization"))) {
+            throw new IOException("Unexpected origin or session");
+        }
+        try {
+            if (thumbnail != null && "GET".equals(request.method())
+                    && ("/api/v1/files/" + FILE_ID + "/thumbnail").equals(path)) {
+                return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("fixture")
+                        .code(200).body(ResponseBody.create(thumbnail, MediaType.get("image/jpeg"))).build();
+            }
+            if ("GET".equals(request.method()) && "/api/v1/groups/17".equals(path) && groupDetail != null) {
+                groupChecks.incrementAndGet();
+                return reply(request, 200, groupDetail);
+            }
+            if ("GET".equals(request.method()) && ROOM.equals(path)) {
+                String type = groupDetail == null ? "DIRECT" : "GROUP";
+                return reply(request, 200, "{\"conversationId\":\"17\",\"type\":\"" + type + "\",\"name\":\"Fixture\","
+                        + "\"members\":[{\"userId\":\"2\"},{\"userId\":\"3\"}]}");
+            }
+            if ("GET".equals(request.method()) && (ROOM + "/messages").equals(path)) {
+                JSONObject latest = saved;
+                JSONArray items = new JSONArray();
+                if (latest != null && request.url().queryParameter("after") == null) items.put(latest);
+                return reply(request, 200, new JSONObject().put("items", items).put("hasMore", false)
+                        .put("nextCursor", JSONObject.NULL).put("syncCursor", items.length() == 0 ? JSONObject.NULL : "sync61")
+                        .toString());
+            }
+            if ("PUT".equals(request.method()) && (ROOM + "/read").equals(path)) return reply(request, 204, "");
+            JSONObject file = new JSONObject().put("fileId", FILE_ID).put("kind", "FILE").put("sizeBytes", 5)
+                    .put("mimeType", "text/plain").put("thumbnailAvailable", false);
+            if ("POST".equals(request.method()) && "/api/v1/files".equals(path)) {
+                uploads.incrementAndGet();
+                request.body().writeTo(new Buffer());
+                uploading.countDown();
+                if (!release.await(45, TimeUnit.SECONDS)) throw new IOException("Upload not released");
+                returned.countDown();
+                return reply(request, 201, file.put("originalName", "uploaded.txt").toString());
+            }
+            if ("POST".equals(request.method()) && (ROOM + "/messages").equals(path)) {
+                Buffer buffer = new Buffer();
+                request.body().writeTo(buffer);
+                String payload = buffer.readUtf8();
+                payloads.add(payload);
+                if (groupDetail != null) return reply(request, 409, "{\"code\":\"CONFLICT\"}");
+                if (payloads.size() == 1) return reply(request, 503, "{}");
+                saved = new JSONObject().put("conversationId", "17").put("messageId", "61").put("type", "FILE")
+                        .put("clientMessageId", new JSONObject(payload).getString("clientMessageId"))
+                        .put("sender", new JSONObject().put("userId", "2").put("displayName", "Me"))
+                        .put("attachments", new JSONArray().put(file.put("originalName", "server-confirmed.txt")))
+                        .put("createdAt", "2026-12-17T18:15:45Z");
+                return reply(request, 200, saved.toString());
+            }
+        } catch (JSONException | InterruptedException error) {
+            throw new IOException(error);
+        }
+        throw new IOException("Unexpected route " + path);
+    }
+
+    private static Response reply(Request request, int status, String body) {
+        return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(status).message("fixture").body(ResponseBody.create(body, null)).build();
+    }
+}
