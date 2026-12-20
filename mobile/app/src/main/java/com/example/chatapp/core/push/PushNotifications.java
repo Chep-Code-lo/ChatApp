@@ -6,16 +6,20 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Person;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
 import com.example.chatapp.R;
 import org.json.JSONObject;
 
 final class PushNotifications implements PushCoordinator.Notices {
-    private static final String CALLS = "calls";
+    private static final String LEGACY_CALLS = "calls";
+    private static final String CALLS = "incoming_calls_ringtone";
     private static final String LEGACY_MESSAGES = "messages";
     private static final String MESSAGES = "messages_heads_up";
     private static final String PREFIX = "chatapp.push.";
@@ -23,13 +27,40 @@ final class PushNotifications implements PushCoordinator.Notices {
     private final Context app;
     private final NotificationManager manager;
     private final String messageChannel;
+    private final String callChannel;
 
     PushNotifications(Context app) {
         this.app = app;
         manager = app.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CALLS,
-                app.getString(R.string.core_push_calls), NotificationManager.IMPORTANCE_HIGH));
+        callChannel = ensureCallChannel();
         messageChannel = ensureMessageChannel();
+    }
+
+    private String ensureCallChannel() {
+        NotificationChannel legacy = manager.getNotificationChannel(LEGACY_CALLS);
+        if (manager.getNotificationChannel(CALLS) == null && !canMigrateCalls(legacy)) return LEGACY_CALLS;
+        manager.createNotificationChannel(newCallChannel(app));
+        if (legacy != null && canMigrateCalls(legacy)) {
+            for (StatusBarNotification active : manager.getActiveNotifications()) {
+                if (LEGACY_CALLS.equals(active.getNotification().getChannelId())) return CALLS;
+            }
+            manager.deleteNotificationChannel(LEGACY_CALLS);
+        }
+        return CALLS;
+    }
+
+    static NotificationChannel newCallChannel(Context context) {
+        NotificationChannel channel = new NotificationChannel(CALLS, context.getString(R.string.core_push_calls),
+                NotificationManager.IMPORTANCE_HIGH);
+        channel.setSound(Settings.System.DEFAULT_RINGTONE_URI, new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        channel.enableVibration(true);
+        return channel;
+    }
+
+    static boolean canMigrateCalls(NotificationChannel legacy) {
+        return unchanged(legacy, LEGACY_CALLS, NotificationManager.IMPORTANCE_HIGH);
     }
 
     private String ensureMessageChannel() {
@@ -55,9 +86,12 @@ final class PushNotifications implements PushCoordinator.Notices {
     }
 
     static boolean canUseHeadsUpChannel(NotificationChannel legacy) {
+        return unchanged(legacy, LEGACY_MESSAGES, NotificationManager.IMPORTANCE_DEFAULT);
+    }
+
+    private static boolean unchanged(NotificationChannel legacy, String id, int importance) {
         if (legacy == null) return true;
-        NotificationChannel defaults = new NotificationChannel(LEGACY_MESSAGES, legacy.getName(),
-                NotificationManager.IMPORTANCE_DEFAULT);
+        NotificationChannel defaults = new NotificationChannel(id, legacy.getName(), importance);
         return legacy.getImportance() == defaults.getImportance()
                 && !legacy.hasUserSetImportance() && !legacy.hasUserSetSound()
                 && java.util.Objects.equals(legacy.getSound(), defaults.getSound())
@@ -81,19 +115,47 @@ final class PushNotifications implements PushCoordinator.Notices {
         return build(event, lifetime, accountId, null);
     }
 
+    private PendingIntent response(Intent open, PushCoordinator.CallAction action) {
+        Intent intent = new Intent(open).setIdentifier(open.getIdentifier() + "/" + action.name())
+                .putExtra("response", action.name());
+        return PendingIntent.getActivity(app, 0, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
     Notification build(PushEvent event, long lifetime, long accountId, JSONObject verified) {
+        return build(event, lifetime, accountId, verified, true);
+    }
+
+    private Notification build(PushEvent event, long lifetime, long accountId, JSONObject verified, boolean callStyle) {
         Intent open = PushEntryActivity.intent(app, event, accountId, lifetime);
         PendingIntent tap = PendingIntent.getActivity(app, 0, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         String generic = app.getString(event.reaction() ? R.string.core_push_reaction : R.string.core_push_message);
-        Notification.Builder builder = new Notification.Builder(app, event.call ? CALLS : messageChannel)
+        String caller = compact(event.room && verified != null ? verified.opt("title") : event.callerName, 50);
+        Notification.Builder builder = new Notification.Builder(app, event.call ? callChannel : messageChannel)
                 .setSmallIcon(event.call ? R.drawable.lucide_phone_incoming : R.drawable.lucide_message_circle)
                 .setContentTitle(app.getString(event.call ? R.string.chat_call_incoming : R.string.app_name))
-                .setContentText(event.call ? event.callerName : generic)
+                .setContentText(event.call ? caller : generic)
                 .setCategory(event.call ? Notification.CATEGORY_CALL : Notification.CATEGORY_MESSAGE)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
-                .setTimeoutAfter(lifetime).setOnlyAlertOnce(true).setAutoCancel(true)
+                .setTimeoutAfter(lifetime).setOnlyAlertOnce(true).setAutoCancel(!event.call)
+                .setOngoing(event.call)
                 .setContentIntent(tap);
+        if (event.call) {
+            Person person = new Person.Builder().setName(caller.isBlank() ? app.getString(R.string.app_name) : caller).build();
+            boolean video = event.room && verified != null && "VIDEO".equals(verified.optString("media"));
+            PendingIntent decline = response(open, PushCoordinator.CallAction.DECLINE);
+            PendingIntent answer = response(open, PushCoordinator.CallAction.ANSWER);
+            if (callStyle) {
+                // Android controls lock-screen presentation and downgrades denied access to a heads-up.
+                // The full-screen intent may open the call sheet, but must never answer the call.
+                builder.setFullScreenIntent(tap, true)
+                        .setStyle(Notification.CallStyle.forIncomingCall(person, decline, answer).setIsVideo(video));
+            } else {
+                builder.addAction(new Notification.Action.Builder(null, app.getString(R.string.media_decline_call), decline).build());
+                builder.addAction(new Notification.Action.Builder(null, app.getString(R.string.media_accept_call), answer).build());
+            }
+        }
         if (!event.call && verified != null && NotificationPreviews.enabled(app, accountId)) {
             JSONObject person = event.reaction() ? verified : verified.optJSONObject("sender");
             String name = person == null ? "" : compact(person.opt("displayName"), 50);
@@ -105,7 +167,10 @@ final class PushNotifications implements PushCoordinator.Notices {
                     .setContentTitle(app.getString(R.string.app_name)).setContentText(generic).build());
             builder.getExtras().putLong(NotificationPreviews.OWNER, accountId);
         }
-        return builder.build();
+        Notification result = builder.build();
+        // Android owns the ringtone, even if the FCM process exits. Cancellation or timeout stops it.
+        if (event.call) result.flags |= Notification.FLAG_INSISTENT;
+        return result;
     }
 
     private String preview(PushEvent event, JSONObject data) {
@@ -135,7 +200,12 @@ final class PushNotifications implements PushCoordinator.Notices {
         if (lifetime <= 0 || app.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 != PackageManager.PERMISSION_GRANTED || !manager.areNotificationsEnabled()) return;
         try {
-            manager.notify(PREFIX + event.key(), NOTICE, build(event, lifetime, accountId, verified));
+            try {
+                manager.notify(PREFIX + event.key(), NOTICE, build(event, lifetime, accountId, verified));
+            } catch (IllegalArgumentException | SecurityException unsupported) {
+                if (event.call) manager.notify(PREFIX + event.key(), NOTICE,
+                        build(event, lifetime, accountId, verified, false));
+            }
         } catch (SecurityException permissionChanged) {
             // Notification access may have been revoked between checking and posting.
         }

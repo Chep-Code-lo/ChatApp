@@ -3,6 +3,7 @@
     <string name="profile_add_cover">カバーを追加</string>
     <string name="profile_edit_cover">カバーを変更</string>
     <string name="profile_remove_cover">カバー写真を削除しますか？</string>
+    <string name="profile_add_friend">友だち追加</string>
     <string name="profile_message">メッセージ</string>
     <string name="profile_share">連絡先を共有</string>
     <string name="profile_block">メッセージと通話をブロック</string>

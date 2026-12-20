@@ -8,7 +8,6 @@ import com.example.chatapp.ai.provider.AiProvider;
 import com.example.chatapp.ai.repository.AiContextRepository;
 import com.example.chatapp.ai.repository.AiContextRepository.*;
 import com.example.chatapp.common.exception.ApiException;
-import com.example.chatapp.translation.dto.TranslationDto.Translation;
 import com.example.chatapp.user.repository.LanguageRepository;
 import java.time.*;
 import java.util.*;
@@ -23,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 @RequiredArgsConstructor
 public class AiService {
-    private static final List<String> FEATURES = List.of("SUMMARY", "RAG", "SMART_REPLY", "WRITING", "SAFETY", "TRANSLATION");
+    private static final List<String> FEATURES = List.of("SUMMARY", "RAG", "SMART_REPLY", "WRITING", "SAFETY");
     private static final Set<String> TONES = Set.of("POSITIVE", "DECLINE", "ALTERNATIVE", "NEUTRAL",
             "QUESTION", "FRIENDLY", "POLITE", "SUPPORTIVE");
     private static final Pattern LOOKUP = Pattern.compile("(?iu)^(tìm( lại)?|tra cứu|find|show|search)\\s+.*");
@@ -111,12 +110,10 @@ public class AiService {
 
     public Written rewrite(long user, Rewrite request) {
         Prefs prefs = permission(user, "WRITING");
-        String target = request.mode() == Mode.TRANSLATE ? language(request.targetLanguage(), false)
-                : language(request.targetLanguage(), true);
         var protectedText = protect(request.text());
         return infer(user, prefs, "WRITING", 0, new AiEvidence(List.of(), List.of(), false), "draft",
-                "Edit this draft per mode. Only TRANSLATE changes language. JSON {result:string}. " + PRESERVE,
-                Map.of("mode", request.mode(), "target", target, "draft", protectedText.masked()), Boolean.TRUE.equals(request.refresh()),
+                "Edit this draft per mode. Keep the original language. Never translate. JSON {result:string}. " + PRESERVE,
+                Map.of("mode", request.mode(), "draft", protectedText.masked()), Boolean.TRUE.equals(request.refresh()),
                 (node, cached) -> new Written(protectedText.restore(string(node, "result", 5000)), request.mode(), cached));
     }
 
@@ -147,42 +144,6 @@ public class AiService {
             suggestions.add(new Suggestion(text, tone));
         }
         return new Suggestions(List.copyOf(suggestions), cached);
-    }
-
-    public Translation translate(long user, long message, String target, boolean refresh) {
-        positive(message);
-        language(target, false);
-        Prefs prefs = permission(user, "TRANSLATION");
-        Line source = repository.message(user, message, true);
-        var protectedText = protect(source.text());
-        long chat = source.conversationId();
-        Window window = repository.recent(user, chat, message, config.translationContextMessages());
-        if (window.lines().isEmpty() || !window.lines().getLast().equals(source)) throw empty();
-        var previous = window.lines().subList(0, window.lines().size() - 1);
-        var context = AiEvidence.select(json, user, new Window(previous, false),
-                config.maxInputTokens() - 1200 - json.writeValueAsBytes(protectedText.masked()).length, false);
-        var lines = new ArrayList<>(context.lines());
-        lines.add(source);
-        var evidence = new AiEvidence(List.copyOf(lines), context.messages(), context.truncated());
-        return infer(user, prefs, "TRANSLATION", chat, evidence, target, """
-                Detect the source BCP-47 code. Translate only the final text, using previous messages only
-                to resolve slang or ambiguity. Return unchanged if same language. JSON {sourceLanguage,translatedText}.
-                """ + PRESERVE, Map.of("target", target, "previous", context.messages(), "text", protectedText.masked()),
-                refresh, (node, cached) -> {
-                    String detected = string(node, "sourceLanguage", 35);
-                    if (!detected.matches("[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*")) throw invalid();
-                    String translated = protectedText.restore(string(node, "translatedText", 5000));
-                    return new Translation(Long.toString(message), target, detected,
-                            target.equalsIgnoreCase(detected) ? source.text() : translated, "AI", cached);
-                });
-    }
-
-    /** AUTO may outlive a change to the account's settings on another device. */
-    public Runnable fallbackGuard(long user, long message) {
-        Prefs prefs = repository.preferences(user);
-        if (!prefs.enabled()) throw consent();
-        Line line = repository.message(user, message, true);
-        return () -> repository.recheck(user, line.conversationId(), List.of(line), prefs.revision());
     }
 
     public Summary summary(long user, long chat, Summarize request) {

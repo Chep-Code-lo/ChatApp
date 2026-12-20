@@ -3,6 +3,7 @@
     <string name="profile_add_cover">Ajouter une couverture</string>
     <string name="profile_edit_cover">Modifier la couverture</string>
     <string name="profile_remove_cover">Supprimer la couverture ?</string>
+    <string name="profile_add_friend">Ajouter</string>
     <string name="profile_message">Message</string>
     <string name="profile_share">Partager la fiche contact</string>
     <string name="profile_block">Bloquer les messages et les appels</string>

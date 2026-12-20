@@ -1,6 +1,5 @@
 package com.example.chatapp.chat;
 
-import com.example.chatapp.translation.TranslationPolicy;
 import java.util.HashSet;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -36,36 +35,9 @@ public class ChatAiStateTest {
         assertNull(state.unreadToken);
     }
 
-    @Test public void boundedBatchDedupesAndDoesNotFollowAccountChanges() {
-        ChatAiState state = new ChatAiState();
-        state.bind(new Object(), 17);
-        assertTrue(state.queue(1));
-        assertFalse(state.queue(1));
-        assertFalse(state.queue(-2));
-        assertTrue(state.queue(2));
-        assertTrue(state.queue(3));
-        assertFalse(state.queue(4));
-        assertEquals(1L, state.auto.remove().longValue());
-        state.bind(new Object(), 17);
-        assertTrue(state.auto.isEmpty());
-    }
-
-    @Test public void recognizesForeignScriptsConservativelyOnDevice() {
-        assertTrue(TranslationPolicy.suggest("Hello there!", "vi"));
-        assertTrue(TranslationPolicy.suggest("Xin chào bạn", "en"));
-        assertTrue(TranslationPolicy.suggest("こんにちは", "vi"));
-        assertTrue(TranslationPolicy.suggest("안녕하세요", "vi"));
-        assertTrue(TranslationPolicy.suggest("สวัสดี", "vi"));
-        assertTrue(TranslationPolicy.suggest("Merci beaucoup", "vi"));
-        assertFalse(TranslationPolicy.suggest("早上好", "zh-Hant"));
-        assertFalse(TranslationPolicy.suggest("https://example.invalid/hello", "vi"));
-        assertFalse(TranslationPolicy.suggest("hi", "vi"));
-        assertFalse(TranslationPolicy.suggest("123456", "vi"));
-    }
-
     @Test public void modesCoverEachDraftOperationExactlyOnce() {
-        assertEquals(10, new HashSet<>(ChatAiState.MODES).size());
-        assertTrue(ChatAiState.MODES.contains("TRANSLATE"));
+        assertEquals(9, new HashSet<>(ChatAiState.MODES).size());
+        assertFalse(ChatAiState.MODES.contains("TRANSLATE"));
         assertTrue(ChatAiState.MODES.contains("REMOVE_EMOJI"));
     }
 }

@@ -8,8 +8,6 @@
     <string name="ai_summary">Resumir el chat</string>
     <string name="ai_ask">Preguntar sobre este chat</string>
     <string name="ai_ask_message">Preguntar sobre este mensaje</string>
-    <string name="ai_translate">Traducir con IA</string>
-    <string name="ai_standard">Traducción estándar</string>
     <string name="ai_settings">Ajustes de IA</string>
     <string name="ai_safety">Comprobar la seguridad</string>
     <string name="ai_banner">Resumir %1$d mensajes sin leer</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">Permitir que la IA use mis mensajes como contexto, incluso en las solicitudes de otros participantes</string>
     <string name="ai_this_chat">Este chat en este dispositivo</string>
     <string name="ai_context">Permitir que la IA use el contexto del chat</string>
-    <string name="ai_auto">Traducir los mensajes nuevos mientras este chat esté abierto</string>
-    <string name="ai_fallback">Permitir la traducción estándar si la IA no está disponible</string>
-    <string name="ai_auto_note">La traducción automática puede enviar mensajes y su contexto al proveedor sin pedirte permiso cada vez. La traducción estándar solo envía el mensaje seleccionado.</string>
-    <string name="ai_language">Idioma de la IA y de la traducción automática</string>
-    <string name="ai_target">Elegir el idioma de destino</string>
+    <string name="ai_language">Idioma de las respuestas de la IA</string>
     <string name="ai_save">Guardar ajustes</string>
     <string name="ai_saved">Ajustes de IA guardados</string>
     <string name="ai_replies">Sugerir respuestas</string>
-    <string name="ai_draft_empty">Escribe un borrador en el campo de mensaje para editarlo o traducirlo antes de enviarlo.</string>
+    <string name="ai_draft_empty">Escribe un borrador para editarlo con IA.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Solo se procesará este borrador. Tú decides cuándo enviarlo.</string>
     <string name="ai_length">Acorta el borrador a un máximo de 4000 caracteres.</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">Borrador actualizado</string>
     <string name="ai_undo">Deshacer</string>
     <string name="ai_draft_changed">El borrador ha cambiado. Se han conservado tus últimas modificaciones.</string>
-    <string name="ai_offer">¿Traducir el último mensaje?</string>
     <string name="ai_high">Riesgo alto</string>
     <string name="ai_medium">Riesgo medio</string>
     <string name="ai_low">Pocas señales de riesgo</string>
@@ -100,7 +93,6 @@
         <item>Ampliar</item>
         <item>Añadir emojis</item>
         <item>Quitar emojis</item>
-        <item>Traducir antes de enviar</item>
     </string-array>
     <string-array name="ai_questions">
         <item>¿Cuál es la fecha límite de entrega?</item>

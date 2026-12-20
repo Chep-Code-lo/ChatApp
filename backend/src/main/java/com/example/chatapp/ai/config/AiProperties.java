@@ -32,7 +32,6 @@ public record AiProperties(
         boolean ragEnabled,
         boolean writingEnabled,
         boolean smartReplyEnabled,
-        boolean translationEnabled,
         boolean safetyEnabled,
         boolean cacheEnabled,
         @Min(1) @Max(10000) int cacheMaxEntries,
@@ -43,7 +42,6 @@ public record AiProperties(
         @Min(1) @Max(200) int summaryMaxMessages,
         @Min(1) @Max(30) int ragTopK,
         @Min(1) @Max(10) int smartReplyContextMessages,
-        @Min(1) @Max(12) int translationContextMessages,
         @NotEmpty List<@Pattern(regexp = "[a-zA-Z]{2,8}(-[a-zA-Z0-9]{1,8})*") String> languages) {
 
     public enum ApiMode { CHAT_COMPLETIONS, RESPONSES }
@@ -56,7 +54,6 @@ public record AiProperties(
             case "RAG" -> ragEnabled;
             case "WRITING" -> writingEnabled;
             case "SMART_REPLY" -> smartReplyEnabled;
-            case "TRANSLATION" -> translationEnabled;
             case "SAFETY" -> safetyEnabled;
             default -> false;
         };

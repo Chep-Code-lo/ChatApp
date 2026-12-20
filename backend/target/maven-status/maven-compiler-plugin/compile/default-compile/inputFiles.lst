@@ -1,3 +1,16 @@
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\config\AiProperties.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\controller\AiController.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\dto\AiDto.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\provider\AiHttpClient.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\provider\AiProvider.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\provider\AiQuota.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\provider\OpenAiCompatibleProvider.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\repository\AiContextRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\repository\ChatSearch.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\service\AiEvidence.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\service\AiService.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\service\AiText.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\ai\service\ScamSignals.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\auth\controller\AuthController.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\auth\dto\AuthDto.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\auth\dto\OtpDto.java
@@ -22,9 +35,12 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\auth\validation\PasswordPol
 E:\ChatApp\backend\src\main\java\com\example\chatapp\auth\validation\PhoneNumberNormalizer.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\call\controller\CallController.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\call\controller\IceController.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\call\controller\RoomController.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\call\repository\CallRepository.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\call\repository\RoomRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\call\service\CallService.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\call\service\IncomingPush.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\call\service\RoomService.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\controller\ChatMessageController.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\controller\ConversationController.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\controller\DirectCallController.java
@@ -38,6 +54,7 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\dto\MessageInteraction
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\entity\DirectConversation.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\realtime\DirectChatSocket.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\realtime\DirectChatWebSocketConfig.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\ConversationListRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\ConversationRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\DirectCallRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\repository\DirectChatRepository.java
@@ -56,6 +73,7 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\MessagePush.ja
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\MessageSendService.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\chat\service\VoiceRecording.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\ChatAppApplication.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\common\dto\ActivityCursor.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\dto\ApiError.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\dto\AttachmentDto.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\dto\CursorPage.java
@@ -72,6 +90,7 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\common\security\CurrentUser
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\security\RestAccessDeniedHandler.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\security\RestAuthenticationEntryPoint.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\common\security\SecurityErrorWriter.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\common\util\SensitiveText.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\AvatarMediaBinder.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\InternalHealthController.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\config\RealtimeConfig.java
@@ -129,6 +148,7 @@ E:\ChatApp\backend\src\main\java\com\example\chatapp\user\entity\Theme.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\user\entity\User.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\user\entity\UserSettings.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\user\entity\UserStatus.java
+E:\ChatApp\backend\src\main\java\com\example\chatapp\user\repository\DirectContactPolicy.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\user\repository\LanguageRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\user\repository\UserRepository.java
 E:\ChatApp\backend\src\main\java\com\example\chatapp\user\repository\UserSettingsRepository.java

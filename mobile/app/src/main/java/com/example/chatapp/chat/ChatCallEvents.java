@@ -48,7 +48,8 @@ final class ChatCallEvents {
     }
 
     static void dispatch(ChatCallController calls, String type, JSONObject data) {
-        dispatch(type, data, calls::changed, calls::receive);
+        dispatch(type, data, id -> calls.changed(id, "call.incoming".equals(type)
+                ? data.optJSONObject("caller") : null), calls::receive);
     }
 
     static void dispatch(String type, JSONObject data, LongConsumer changed, Consumer<JSONObject> receive) {

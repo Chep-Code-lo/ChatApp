@@ -3,6 +3,7 @@
     <string name="profile_add_cover">Titelbild hinzufügen</string>
     <string name="profile_edit_cover">Titelbild ändern</string>
     <string name="profile_remove_cover">Titelbild entfernen?</string>
+    <string name="profile_add_friend">Hinzufügen</string>
     <string name="profile_message">Nachricht</string>
     <string name="profile_share">Kontakt teilen</string>
     <string name="profile_block">Nachrichten und Anrufe blockieren</string>

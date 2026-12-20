@@ -11,6 +11,8 @@ final class PushEvent {
     private static final int NAME_LIMIT = 50;
 
     final boolean call;
+    final boolean room;
+    final boolean dismiss;
     final long id;
     final long conversationId;
     final String callerName;
@@ -18,11 +20,14 @@ final class PushEvent {
     final String eventId;
 
     private PushEvent(boolean call, long id, long conversationId, String callerName) {
-        this(call, id, conversationId, callerName, 0, null);
+        this(call, id, conversationId, callerName, 0, null, false, false);
     }
 
-    private PushEvent(boolean call, long id, long conversationId, String callerName, long actor, String eventId) {
+    private PushEvent(boolean call, long id, long conversationId, String callerName, long actor, String eventId,
+                      boolean room, boolean dismiss) {
         this.call = call;
+        this.room = room;
+        this.dismiss = dismiss;
         this.id = id;
         this.conversationId = conversationId;
         this.callerName = callerName;
@@ -32,6 +37,10 @@ final class PushEvent {
 
     boolean reaction() { return actor != 0; }
 
+    static PushEvent incoming(boolean room, long id, String name) {
+        return new PushEvent(true, id, 0, name, 0, null, room, false);
+    }
+
     static PushEvent reaction(String eventId, long conversation, long message, long actor) {
         if (eventId == null || eventId.length() != 36 || conversation <= 0 || message <= 0 || actor <= 0) return null;
         try {
@@ -39,12 +48,20 @@ final class PushEvent {
         } catch (IllegalArgumentException invalid) {
             return null;
         }
-        return new PushEvent(false, message, conversation, "", actor, eventId);
+        return new PushEvent(false, message, conversation, "", actor, eventId, false, false);
     }
 
     static PushEvent parse(Map<String, String> data) {
         if (data == null) return null;
         String type = data.get("type");
+        if (data.containsKey("roomId") || "call.dismissed".equals(type)) {
+            boolean room = "room.incoming".equals(type) || "room.dismissed".equals(type);
+            if ((!room && !"call.dismissed".equals(type)) || data.containsKey("messageId")
+                    || data.containsKey("conversationId") || data.containsKey("callerName")
+                    || data.containsKey(room ? "callId" : "roomId")) return null;
+            long id = id(data.get(room ? "roomId" : "callId"));
+            return id == 0 ? null : new PushEvent(true, id, 0, "", 0, null, room, !"room.incoming".equals(type));
+        }
         if ("message.reaction.updated".equals(type)) {
             if (data.containsKey("callId") || data.containsKey("callerName")) return null;
             return reaction(data.get("eventId"), id(data.get("conversationId")), id(data.get("messageId")),
@@ -71,6 +88,7 @@ final class PushEvent {
     }
 
     String key() {
+        if (room) return "room:" + id;
         if (reaction()) return "r:" + conversationId + ":" + id + ":" + actor;
         return call ? "c:" + id : "m:" + conversationId + ":" + id;
     }
@@ -78,7 +96,14 @@ final class PushEvent {
     /** Returns the remaining notification lifetime in milliseconds, or zero for an unusable hint. */
     long verifiedLifetime(JSONObject detail, long accountId, Instant now) {
         if (detail == null || accountId <= 0 || now == null) return 0;
-        if (call) {
+        if (room) {
+            long caller = id(detail.opt("callerId"));
+            if (id(detail.opt("roomId")) != id || caller == 0 || caller == accountId
+                    || id(detail.opt("conversationId")) == 0 || !"INVITED".equals(detail.opt("membership"))
+                    || !Boolean.FALSE.equals(detail.opt("selected"))
+                    || !("RINGING".equals(detail.opt("status")) || "CONNECTED".equals(detail.opt("status")))
+                    || !("VIDEO".equals(detail.opt("media")) || "AUDIO".equals(detail.opt("media")))) return 0;
+        } else if (call) {
             long caller = id(detail.opt("callerId"));
             if (id(detail.opt("callId")) != id || id(detail.opt("calleeId")) != accountId
                     || caller == 0 || caller == accountId || !"RINGING".equals(detail.opt("status"))
@@ -92,11 +117,11 @@ final class PushEvent {
             if (reaction()) return senderId == accountId && actor != accountId ? 3_600_000L : 0;
             if (senderId == accountId) return 0;
         }
-        Object timestamp = detail.opt(call ? "expiresAt" : "createdAt");
+        Object timestamp = detail.opt(call && !room ? "expiresAt" : "createdAt");
         if (!(timestamp instanceof String)) return 0;
         try {
             Instant time = Instant.parse((String) timestamp);
-            Instant expires = call ? time : time.plusSeconds(3600);
+            Instant expires = room ? time.plusSeconds(30) : call ? time : time.plusSeconds(3600);
             long remaining = Duration.between(now, expires).toMillis();
             return Math.max(0, Math.min(remaining, call ? 30_000L : 3_600_000L));
         } catch (DateTimeException | ArithmeticException invalid) {

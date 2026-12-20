@@ -3,6 +3,7 @@
     <string name="profile_add_cover">新增封面</string>
     <string name="profile_edit_cover">更換封面</string>
     <string name="profile_remove_cover">刪除封面相片？</string>
+    <string name="profile_add_friend">新增好友</string>
     <string name="profile_message">傳訊息</string>
     <string name="profile_share">分享名片</string>
     <string name="profile_block">封鎖私訊和通話</string>

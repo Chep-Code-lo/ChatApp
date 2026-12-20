@@ -53,6 +53,13 @@ final class PushApi {
         return data;
     }
 
+    JSONObject room(AuthSessionManager.Handle owner, long roomId) throws IOException, JSONException {
+        if (roomId <= 0) throw new IOException();
+        JSONObject data = execute(owner, "/call-rooms/" + roomId, null);
+        if (!Long.toString(roomId).equals(data.opt("roomId"))) throw new IOException();
+        return data;
+    }
+
     JSONObject message(AuthSessionManager.Handle owner, long messageId) throws IOException, JSONException {
         if (messageId <= 0) throw new IOException();
         JSONObject data = execute(owner, "/messages/" + messageId, null);

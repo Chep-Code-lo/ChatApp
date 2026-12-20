@@ -185,7 +185,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
     }
 
     private boolean readyForTap() {
-        return foreground && !isFinishing() && sessionIdentity() != null && !calls.isActive()
+        return foreground && !isFinishing() && sessionIdentity() != null
                 && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
     }
 
@@ -195,10 +195,31 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         PushCoordinator.Target target = push.peekTarget(session.source);
         if (target == null) return;
         if (target.conversation == 0) {
-            // A call tap only requests the current state. The user must still accept it.
-            if (push.takeTarget(session.source) == target) calls.changed(target.id);
+            // Never answer from the notification body. Even explicit actions need a fresh snapshot.
+            checkingTap = true;
+            run(() -> target.room ? session.data.getShared("/call-rooms/" + target.id)
+                    : session.data.callDetail(target.id), detail -> {
+                checkingTap = false;
+                if (!readyForTap()) return;
+                if (push.peekTarget(session.source) != target) { openNotification(); return; }
+                if (push.takeTarget(session.source) != target) return;
+                if (!target.stillRinging(detail)) {
+                    if (target.room) push.roomHandled(session.source, target.id);
+                    else push.callHandled(session.source, target.id);
+                    return;
+                }
+                if (target.room) rooms.notification(detail, target.action);
+                else calls.notification(detail, target.action);
+            }, () -> {
+                checkingTap = false;
+                if (push.peekTarget(session.source) == target) {
+                    push.takeTarget(session.source);
+                    loadError();
+                } else openNotification();
+            });
             return;
         }
+        if (calls.isActive() || rooms.active()) return;
         // Leave the tap pending across rotation until both REST checks have completed.
         checkingTap = true;
         run(() -> {
@@ -216,7 +237,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
 
     private void finishNotification(PushCoordinator.Target target, ConversationRow.Type type) {
         checkingTap = false;
-        if (!readyForTap()) return;
+        if (!readyForTap() || calls.isActive() || rooms.active()) return;
         PushCoordinator push = PushCoordinator.get(this);
         // An old request cannot open a stale room or steal the next tap.
         if (push.peekTarget(session.source) != target) {
@@ -245,7 +266,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         findViewById(R.id.socialBell).setOnClickListener(v -> startActivity(
                 new Intent(this, GroupFriendRequestsActivity.class).putExtra(GroupFriendRequestsActivity.ACTIVITY, true)));
         findViewById(R.id.chatMore).setOnClickListener(this::more);
-        findViewById(R.id.chatNew).setOnClickListener(v -> startActivity(ChatSearchActivity.people(this)));
+        findViewById(R.id.chatNew).setOnClickListener(v -> startActivity(new Intent(this, GroupAddFriendActivity.class)));
         ImageView search = findViewById(R.id.actionButton);
         search.setVisibility(View.VISIBLE);
         search.setContentDescription(getString(R.string.chat_search));

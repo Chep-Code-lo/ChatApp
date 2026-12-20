@@ -4,7 +4,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import com.example.chatapp.R;
-import com.example.chatapp.translation.TranslationPolicy;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.snackbar.Snackbar;
@@ -20,7 +19,6 @@ final class ChatAiWriting {
     private final EditText draft;
     private final HorizontalScrollView strip;
     private final ChipGroup chips;
-    private boolean replies;
     private Snackbar undo;
     private long undoVersion;
 
@@ -44,21 +42,17 @@ final class ChatAiWriting {
             String[] names = ai.host.getResources().getStringArray(R.array.ai_modes);
             for (int i = 0; i < ChatAiState.MODES.size(); i++) {
                 String mode = ChatAiState.MODES.get(i);
-                ai.sheet.action(names[i], () -> {
-                    if ("TRANSLATE".equals(mode)) {
-                        ai.settings.chooseLanguage(code -> rewrite(text, mode, code, false));
-                    } else rewrite(text, mode, "AUTO", false);
-                });
+                ai.sheet.action(names[i], () -> rewrite(text, mode, false));
             }
         }
         ai.sheet.action(R.string.ai_settings, ai.settings::open);
     }
 
-    private void rewrite(String text, String mode, String target, boolean refresh) {
+    private void rewrite(String text, String mode, boolean refresh) {
         if (text.length() > 4000) { ai.error(R.string.ai_write, R.string.ai_length, null); return; }
-        Runnable retry = () -> rewrite(text, mode, target, true);
+        Runnable retry = () -> rewrite(text, mode, true);
         ai.fetch(R.string.ai_write, "/ai/rewrite", "POST",
-                Map.of("text", text, "mode", mode, "targetLanguage", target, "refresh", refresh), retry, result -> {
+                Map.of("text", text, "mode", mode, "refresh", refresh), retry, result -> {
             String answer = result.optString("result", "");
             if (!mode.equals(result.optString("mode")) || answer.isBlank()) {
                 ai.error(R.string.ai_write, R.string.ai_invalid, retry);
@@ -123,7 +117,6 @@ final class ChatAiWriting {
             if (answers.size() != 3) { ai.error(R.string.ai_replies, R.string.ai_invalid, retry); return; }
             ai.sheet.close();
             clear();
-            replies = true;
             for (String answer : answers) chip(answer, () -> {
                 String current = draft.getText().toString();
                 String prefix = current.isEmpty() || Character.isWhitespace(current.charAt(current.length() - 1))
@@ -133,19 +126,6 @@ final class ChatAiWriting {
             chip(ai.host.getString(R.string.ai_regenerate), retry);
             chip(ai.host.getString(R.string.chat_close), this::clear);
         });
-    }
-
-    void invalidateReplies() { if (replies) clear(); }
-
-    void offerTranslation(MessageRow row) {
-        if (row == null || replies) return;
-        clear();
-        if (!TranslationPolicy.suggest(row.body, ai.settings.displayLanguage())) return;
-        chip(ai.host.getString(R.string.ai_offer), () -> {
-            clear();
-            ai.translate(row.id);
-        });
-        chip(ai.host.getString(R.string.chat_close), this::clear);
     }
 
     private void chip(String text, Runnable action) {
@@ -165,8 +145,9 @@ final class ChatAiWriting {
         clear();
     }
 
-    void clear() {
-        replies = false;
+    void invalidateReplies() { if (chips.getChildCount() > 0) clear(); }
+
+    private void clear() {
         strip.setVisibility(View.GONE);
         chips.removeAllViews();
         strip.scrollTo(0, 0);

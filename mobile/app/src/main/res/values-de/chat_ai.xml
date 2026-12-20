@@ -8,8 +8,6 @@
     <string name="ai_summary">Chat zusammenfassen</string>
     <string name="ai_ask">Fragen zum Chat stellen</string>
     <string name="ai_ask_message">Frage zu dieser Nachricht stellen</string>
-    <string name="ai_translate">Mit KI übersetzen</string>
-    <string name="ai_standard">Standardübersetzung</string>
     <string name="ai_settings">KI-Einstellungen</string>
     <string name="ai_safety">Sicherheit prüfen</string>
     <string name="ai_banner">%1$d ungelesene Nachrichten zusammenfassen</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">Meine Nachrichten als Kontext für die KI freigeben, auch bei Anfragen anderer Chatmitglieder</string>
     <string name="ai_this_chat">Dieser Chat auf diesem Gerät</string>
     <string name="ai_context">Der KI erlauben, den Chatverlauf als Kontext zu nutzen</string>
-    <string name="ai_auto">Neue Nachrichten übersetzen, solange dieser Chat geöffnet ist</string>
-    <string name="ai_fallback">Standardübersetzung erlauben, wenn die KI nicht verfügbar ist</string>
-    <string name="ai_auto_note">Bei der automatischen Übersetzung können Nachrichten und Kontext ohne erneute Nachfrage an den Anbieter gesendet werden. Bei der Standardübersetzung wird nur die ausgewählte Nachricht übermittelt.</string>
-    <string name="ai_language">Sprache für KI und automatische Übersetzung</string>
-    <string name="ai_target">Zielsprache wählen</string>
+    <string name="ai_language">Sprache der KI-Antworten</string>
     <string name="ai_save">Einstellungen speichern</string>
     <string name="ai_saved">KI-Einstellungen gespeichert</string>
     <string name="ai_replies">Antworten vorschlagen</string>
-    <string name="ai_draft_empty">Gib einen Entwurf ins Nachrichtenfeld ein, um ihn vor dem Senden zu bearbeiten oder zu übersetzen.</string>
+    <string name="ai_draft_empty">Gib einen Entwurf ein, um ihn mit KI zu bearbeiten.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Nur dieser Entwurf wird verarbeitet. Du entscheidest, wann du ihn sendest.</string>
     <string name="ai_length">Kürze deinen Entwurf auf höchstens 4.000 Zeichen.</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">Entwurf aktualisiert</string>
     <string name="ai_undo">Rückgängig</string>
     <string name="ai_draft_changed">Der Entwurf wurde geändert. Deine letzten Änderungen bleiben erhalten.</string>
-    <string name="ai_offer">Letzte Nachricht übersetzen?</string>
     <string name="ai_high">Hohes Risiko</string>
     <string name="ai_medium">Mittleres Risiko</string>
     <string name="ai_low">Wenige Risikohinweise</string>
@@ -100,7 +93,6 @@
         <item>Ausführlicher formulieren</item>
         <item>Emojis hinzufügen</item>
         <item>Emojis entfernen</item>
-        <item>Vor dem Senden übersetzen</item>
     </string-array>
     <string-array name="ai_questions">
         <item>Wann ist der Abgabetermin?</item>

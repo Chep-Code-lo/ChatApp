@@ -8,8 +8,6 @@
     <string name="ai_summary">摘要聊天內容</string>
     <string name="ai_ask">詢問聊天內容</string>
     <string name="ai_ask_message">詢問這則訊息的內容</string>
-    <string name="ai_translate">AI 翻譯</string>
-    <string name="ai_standard">標準翻譯</string>
     <string name="ai_settings">AI 設定</string>
     <string name="ai_safety">檢查安全性</string>
     <string name="ai_banner">摘要 %1$d 則未讀訊息</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">允許 AI 將我的訊息用作上下文，包括其他成員提出的請求</string>
     <string name="ai_this_chat">此裝置上的這個聊天室</string>
     <string name="ai_context">允許 AI 使用聊天上下文</string>
-    <string name="ai_auto">開啟此聊天室時自動翻譯新訊息</string>
-    <string name="ai_fallback">AI 無法使用時允許使用標準翻譯</string>
-    <string name="ai_auto_note">自動翻譯可能會將訊息和上下文傳送給服務供應商，無須每次確認。標準翻譯只會收到選取的訊息。</string>
-    <string name="ai_language">AI 與自動翻譯的語言</string>
-    <string name="ai_target">選擇目標語言</string>
+    <string name="ai_language">AI 回覆語言</string>
     <string name="ai_save">儲存設定</string>
     <string name="ai_saved">已儲存 AI 設定</string>
     <string name="ai_replies">產生回覆建議</string>
-    <string name="ai_draft_empty">請先在輸入框中輸入草稿，即可在傳送前編輯或翻譯。</string>
+    <string name="ai_draft_empty">在輸入框中輸入草稿，即可使用 AI 編輯。</string>
     <string name="ai_original">原文</string>
     <string name="ai_draft_only">只會處理這份草稿。由你決定何時傳送。</string>
     <string name="ai_length">請將草稿縮短至 4,000 個字元以內。</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">已更新草稿</string>
     <string name="ai_undo">復原</string>
     <string name="ai_draft_changed">草稿已變更。已保留你最新的編輯內容。</string>
-    <string name="ai_offer">要翻譯最新訊息嗎？</string>
     <string name="ai_high">高風險</string>
     <string name="ai_medium">中度風險</string>
     <string name="ai_low">風險跡象較少</string>
@@ -100,7 +93,6 @@
         <item>擴寫</item>
         <item>加入表情符號</item>
         <item>移除表情符號</item>
-        <item>傳送前翻譯</item>
     </string-array>
     <string-array name="ai_questions">
         <item>繳交期限是什麼時候？</item>

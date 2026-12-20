@@ -168,7 +168,7 @@ public class ChatConversationActivity extends ChatActivity {
         messageAdapter.onPreview(this::previewAttachment);
         list.setAdapter(messageAdapter);
         composer = findViewById(R.id.chatMessageInput);
-        ai = new ChatAi(this, id, composer, messageAdapter, translation, this::openOriginal);
+        ai = new ChatAi(this, id, composer, messageAdapter, this::openOriginal);
         selection = new ViewModelProvider(this).get(ReplySelection.class);
         if (selection.owner != session.identity || selection.conversation != id) {
             selection.owner = session.identity;
@@ -333,7 +333,7 @@ public class ChatConversationActivity extends ChatActivity {
             // Commit cursors only after the validated page is in the adapter.
             reactions.remember(page.messages, before, after, reactionVersion);
             messageAdapter.merge(this, page.messages, history.peerRead());
-            if (!older) ai.received(page.messages, initial);
+            if (!older) ai.received(page.messages);
             boolean more = history.applyPage(older, page.newest, page.next, page.sync);
             loaded = true;
             long target = history.target();
@@ -663,7 +663,6 @@ public class ChatConversationActivity extends ChatActivity {
         if (row.textMessage) {
             options.add(R.string.chat_translate_message);
             options.add(R.string.chat_translation_language);
-            options.add(R.string.ai_translate);
             options.add(R.string.ai_safety);
             options.add(R.string.ai_ask_message);
         }
@@ -686,8 +685,6 @@ public class ChatConversationActivity extends ChatActivity {
                         translation.show(row.id, false);
                     } else if (action == R.string.chat_translation_language) {
                         translation.show(row.id, true);
-                    } else if (action == R.string.ai_translate) {
-                        ai.translate(row.id);
                     } else if (action == R.string.ai_safety) {
                         ai.safety(row, false);
                     } else if (action == R.string.ai_ask_message) {
@@ -837,7 +834,7 @@ public class ChatConversationActivity extends ChatActivity {
                 if (loaded && history.target() == 0 && ChatData.isTimelineMessage(data)) {
                     boolean follow = highlighted == 0 && !list.canScrollVertically(1);
                     messageAdapter.merge(this, List.of(data), history.peerRead());
-                    ai.received(List.of(data), false);
+                    ai.received(List.of(data));
                     findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
                     if (follow) list.scrollToPosition(messageAdapter.getItemCount() - 1);
                 }

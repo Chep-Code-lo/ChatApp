@@ -8,8 +8,6 @@
     <string name="ai_summary">Summarize chat</string>
     <string name="ai_ask">Ask this chat</string>
     <string name="ai_ask_message">Ask about this message</string>
-    <string name="ai_translate">Translate with AI</string>
-    <string name="ai_standard">Standard translation</string>
     <string name="ai_settings">AI settings</string>
     <string name="ai_safety">Check safety</string>
     <string name="ai_banner">Summarize %1$d unread messages</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">Allow my messages in AI context, including requests from other participants</string>
     <string name="ai_this_chat">This chat on this device</string>
     <string name="ai_context">Allow AI to use chat context</string>
-    <string name="ai_auto">Translate new messages while this chat is open</string>
-    <string name="ai_fallback">Allow standard translation when AI is unavailable</string>
-    <string name="ai_auto_note">Auto-translation may send messages and context to the provider without asking each time. Standard translation only receives the selected message.</string>
-    <string name="ai_language">AI and auto-translation language</string>
-    <string name="ai_target">Choose target language</string>
+    <string name="ai_language">AI response language</string>
     <string name="ai_save">Save settings</string>
     <string name="ai_saved">AI settings saved</string>
     <string name="ai_replies">Suggest replies</string>
-    <string name="ai_draft_empty">Type a draft in the composer to edit or translate it before sending.</string>
+    <string name="ai_draft_empty">Type a draft in the composer to edit it with AI.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Only this draft will be processed. You decide when to send it.</string>
     <string name="ai_length">Shorten your draft to at most 4,000 characters.</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">Draft updated</string>
     <string name="ai_undo">Undo</string>
     <string name="ai_draft_changed">Draft changed. Your latest edits were preserved.</string>
-    <string name="ai_offer">Translate latest message?</string>
     <string name="ai_high">High risk</string>
     <string name="ai_medium">Medium risk</string>
     <string name="ai_low">Few risk indicators</string>
@@ -100,7 +93,6 @@
         <item>Expand</item>
         <item>Add emoji</item>
         <item>Remove emoji</item>
-        <item>Translate before sending</item>
     </string-array>
     <string-array name="ai_questions">
         <item>When is the submission deadline?</item>

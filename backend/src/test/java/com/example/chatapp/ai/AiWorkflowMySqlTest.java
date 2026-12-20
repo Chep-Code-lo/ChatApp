@@ -94,7 +94,10 @@ class AiWorkflowMySqlTest {
             String settings = "ai/settings";
             Map<String,Object> optIn = Map.of("enabled",true,"shareContent",true,"language","vi");
             api(null,"GET",settings,null,401);
-            assertFalse(api(mine,"GET",settings,null,200).path("enabled").asBoolean());
+            var defaults = api(mine,"GET",settings,null,200);
+            assertFalse(defaults.path("enabled").asBoolean());
+            assertEquals(5, defaults.path("features").size());
+            assertFalse(defaults.path("features").toString().contains("TRANSLATION"));
             api(mine,"POST","ai/rewrite",Map.of("text","Xin chào","mode","POLITE"),403);
             for (String token : List.of(mine,theirs,other)) api(token,"PUT",settings,optIn,200);
             api(other,"POST",room+"/ai/summary", Map.of(),403);
@@ -103,7 +106,7 @@ class AiWorkflowMySqlTest {
             assertEquals(0,calls.get());
 
             output.set("{\"result\":\"Dạ chào bạn\"}");
-            assertEquals("Dạ chào bạn", api(mine,"POST","ai/rewrite",Map.of("mode","POLITE","text","chào"),200)
+            assertEquals("Dạ chào bạn", api(mine,"POST","ai/rewrite",Map.of("mode","POLITE","text","chào","targetLanguage","AUTO"),200)
                     .path("result").asString());
             output.set("""
                     {"suggestions":[{"text":"Cảm ơn bạn","tone":"FRIENDLY"},{"text":"Cần hỗ trợ gì không?","tone":"QUESTION"},
@@ -143,11 +146,12 @@ class AiWorkflowMySqlTest {
             var focus = Map.of("question","Tin nhắn này nói gì?", "messageId",mid);
             assertEquals("LLM",api(mine,"POST",room+"/ai/ask",focus,200).path("mode").asString());
             api(other,"POST",room+"/ai/ask",focus,403);
-            output.set("{\"sourceLanguage\":\"vi\",\"translatedText\":\"Backend deadline is [[X1]].\"}");
-            var translation = Map.of("mode","AI","targetLanguage","en");
-            assertEquals("Backend deadline is 25/12.",api(mine,"POST",message+"/translations",translation,200)
-                    .path("translatedText").asString());
-            assertTrue(api(mine,"POST",message+"/translations",translation,200).path("cached").asBoolean());
+            int beforeRemovedModes = calls.get();
+            for (String mode : List.of("AI", "AUTO")) {
+                api(mine,"POST",message+"/translations",Map.of("mode",mode,"targetLanguage","en"),400);
+            }
+            api(mine,"POST","ai/rewrite",Map.of("mode","TRANSLATE","text","Xin chào","targetLanguage","en"),400);
+            assertEquals(beforeRemovedModes,calls.get());
             api(mine,"GET",message+"/translations?targetLanguage=en",null,404);
             output.set("{\"signals\":[]}");
             assertEquals("LOCAL",api(mine,"POST",message+"/ai/safety-check",Map.of(),200).path("analysisMode").asString());

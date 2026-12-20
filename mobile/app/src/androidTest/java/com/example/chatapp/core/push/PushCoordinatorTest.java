@@ -50,6 +50,7 @@ public class PushCoordinatorTest {
     private int status = 204;
     private int reads;
     private String state = "RINGING";
+    private String membership = "INVITED";
     private volatile boolean ownMessage, removed;
     private final java.util.concurrent.CountDownLatch posted = new java.util.concurrent.CountDownLatch(1);
 
@@ -78,6 +79,9 @@ public class PushCoordinatorTest {
                         return reply.code(status).body(ResponseBody.create("", null)).build();
                     }
                     reads++;
+                    if (path.equals("/api/v1/call-rooms/" + ID)) {
+                        return reply.code(200).body(ResponseBody.create(roomDetail().toString(), null)).build();
+                    }
                     if (path.equals("/api/v1/messages/" + ID + "/reactions")) {
                         String item = removed ? "" : "{\"userId\":\"3\",\"displayName\":\"Lan\",\"emoji\":\"👍\"}";
                         return reply.code(200).body(ResponseBody.create("{\"items\":[" + item + "],\"hasMore\":false}", null)).build();
@@ -106,6 +110,136 @@ public class PushCoordinatorTest {
     private void receive(PushEvent event) {
         coordinator.receive(event);
         runner.waitForIdleSync();
+    }
+
+    private JSONObject roomDetail() {
+        try {
+            return new JSONObject().put("roomId", ID).put("conversationId", "15").put("callerId", "3")
+                    .put("title", "Team").put("media", "VIDEO").put("status", state)
+                    .put("membership", membership).put("selected", false).put("createdAt", Instant.now().toString());
+        } catch (org.json.JSONException e) { throw new AssertionError(e); }
+    }
+
+    @Test public void coldVideoAndVoiceUseSeparateIdsAndDismissOnlyAfterVerification() throws Exception {
+        sessions.login(sessions.beginLogin(), 42, "access", "refresh");
+        PushEvent video = PushEvent.parse(Map.of("type", "room.incoming", "roomId", ID));
+        PushEvent dismiss = PushEvent.parse(Map.of("type", "room.dismissed", "roomId", ID));
+        receive(video);
+        receive(video);
+        receive(call);
+        receive(dismiss);
+        assertEquals(List.of(video.key(), call.key()), shown);
+        membership = "JOINED";
+        receive(dismiss);
+        assertEquals(List.of(call.key()), shown);
+        state = "CANCELLED";
+        receive(PushEvent.parse(Map.of("type", "call.dismissed", "callId", ID)));
+        assertTrue(shown.isEmpty());
+        assertEquals(6, reads);
+    }
+
+    @Test public void roomNeedsFreshInvitationAndMatchingPeerAndMedia() throws Exception {
+        PushEvent room = PushEvent.parse(Map.of("type", "room.incoming", "roomId", ID));
+        Instant now = Instant.now();
+        JSONObject detail = roomDetail().put("media", "AUDIO").put("status", "CONNECTED")
+                .put("createdAt", now.minusSeconds(12).toString());
+        assertEquals(18000, room.verifiedLifetime(detail, 42, now));
+        assertEquals(0, room.verifiedLifetime(detail, 3, now));
+        assertEquals(0, room.verifiedLifetime(detail, 42, now.plusSeconds(18)));
+        assertEquals(0, room.verifiedLifetime(roomDetail().put("selected", true), 42, now));
+        assertEquals(0, room.verifiedLifetime(roomDetail().put("membership", "DECLINED"), 42, now));
+        assertEquals(0, room.verifiedLifetime(roomDetail().put("roomId", "123"), 42, now));
+        assertEquals(0, room.verifiedLifetime(roomDetail().put("status", "ENDED"), 42, now));
+        assertNull(PushEvent.parse(Map.of("type", "room.incoming", "roomId", ID, "callId", ID)));
+    }
+
+    @Test public void socketFirstRingsOnceAndRoomTapKeepsItsResourceType() throws Exception {
+        login(42);
+        PushEvent room = PushEvent.parse(Map.of("type", "room.incoming", "roomId", ID));
+        runner.runOnMainSync(() -> {
+            coordinator.ringing(bound, roomDetail(), true, "");
+            coordinator.ringing(bound, roomDetail(), true, "");
+        });
+        receive(room);
+        assertEquals(List.of(room.key()), shown);
+        coordinator.tapped(PushEntryActivity.intent(runner.getTargetContext(), room, 42, 20000));
+        assertTrue(coordinator.takeTarget(bound).room);
+        runner.runOnMainSync(() -> coordinator.roomHandled(bound, room.id));
+        receive(room);
+        assertTrue(shown.isEmpty());
+    }
+
+    @Test public void restoreDoesNotClearOrReplayAnAlreadyRingingCall() throws Exception {
+        AuthSessionManager.Handle handle = sessions.login(sessions.beginLogin(), 42, "access", "refresh");
+        receive(call);
+        runner.runOnMainSync(() -> {
+            bound = navigation.bind(42, handle);
+            coordinator.signedIn(bound, handle);
+        });
+        assertEquals(List.of(call.key()), shown);
+        receive(call);
+        assertEquals(List.of(call.key()), shown);
+    }
+
+    @Test public void openNeverAnswersAndResponsesRequireSameUnexpiredRoom() throws Exception {
+        login(42);
+        PushEvent room = PushEvent.parse(Map.of("type", "room.incoming", "roomId", ID));
+        android.content.Intent open = PushEntryActivity.intent(runner.getTargetContext(), room, 42, 20000);
+        coordinator.tapped(open);
+        assertEquals(PushCoordinator.CallAction.OPEN, coordinator.takeTarget(bound).action);
+        coordinator.tapped(open.putExtra("response", "ANSWER"));
+        PushCoordinator.Target target = coordinator.takeTarget(bound);
+        assertEquals(PushCoordinator.CallAction.ANSWER, target.action);
+        assertTrue(target.stillRinging(roomDetail()));
+        assertFalse(target.stillRinging(roomDetail().put("membership", "JOINED")));
+        assertFalse(target.stillRinging(roomDetail().put("roomId", "7")));
+        assertFalse(target.stillRinging(roomDetail().put("createdAt", Instant.now().minusSeconds(32).toString())));
+    }
+
+    @Test public void isolatedSystemNotification() throws Exception {
+        org.junit.Assume.assumeTrue("yes".equals(InstrumentationRegistry.getArguments().getString("isolatedRinging")));
+        Context context = runner.getTargetContext();
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel("calls", "Calls", NotificationManager.IMPORTANCE_HIGH));
+        PushNotifications real = new PushNotifications(context);
+        sessions.login(sessions.beginLogin(), 42, "access", "refresh");
+        coordinator = new PushCoordinator(sessions, api, real, directory);
+        try {
+            receive(call);
+            long deadline = android.os.SystemClock.elapsedRealtime() + 5000;
+            while (android.os.SystemClock.elapsedRealtime() < deadline && java.util.Arrays.stream(manager.getActiveNotifications())
+                    .noneMatch(n -> ("chatapp.push." + call.key()).equals(n.getTag()))) android.os.SystemClock.sleep(50);
+            var notice = java.util.Arrays.stream(manager.getActiveNotifications())
+                    .filter(n -> ("chatapp.push." + call.key()).equals(n.getTag())).findFirst().orElseThrow();
+            NotificationChannel channel = manager.getNotificationChannel(notice.getNotification().getChannelId());
+            assertEquals(android.provider.Settings.System.DEFAULT_RINGTONE_URI, channel.getSound());
+            assertEquals(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE, channel.getAudioAttributes().getUsage());
+            assertTrue((notice.getNotification().flags & Notification.FLAG_INSISTENT) != 0);
+            assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
+            assertTrue(channel.shouldVibrate());
+            assertEquals(Notification.CallStyle.class.getName(),
+                    notice.getNotification().extras.getString(Notification.EXTRA_TEMPLATE));
+            state = "CANCELLED";
+            receive(PushEvent.parse(Map.of("type", "call.dismissed", "callId", ID)));
+            deadline = android.os.SystemClock.elapsedRealtime() + 5000;
+            while (android.os.SystemClock.elapsedRealtime() < deadline && java.util.Arrays.stream(manager.getActiveNotifications())
+                    .anyMatch(n -> ("chatapp.push." + call.key()).equals(n.getTag()))) android.os.SystemClock.sleep(50);
+            assertFalse(java.util.Arrays.stream(manager.getActiveNotifications())
+                    .anyMatch(n -> ("chatapp.push." + call.key()).equals(n.getTag())));
+        } finally { real.cancel(call.key()); }
+    }
+
+    @Test public void callsUseRingtoneAndRespectCustomizedOrDisabledChannels() {
+        NotificationChannel channel = PushNotifications.newCallChannel(runner.getTargetContext());
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
+        assertEquals(android.provider.Settings.System.DEFAULT_RINGTONE_URI, channel.getSound());
+        assertEquals(android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE, channel.getAudioAttributes().getUsage());
+        assertTrue(channel.shouldVibrate());
+        NotificationChannel old = new NotificationChannel("calls", "Calls", NotificationManager.IMPORTANCE_HIGH);
+        assertTrue(PushNotifications.canMigrateCalls(old));
+        old.setSound(null, null);
+        assertFalse(PushNotifications.canMigrateCalls(old));
+        assertFalse(PushNotifications.canMigrateCalls(new NotificationChannel("calls", "Calls", 0)));
     }
 
     @After public void cleanUp() throws Exception {
@@ -374,8 +508,14 @@ public class PushCoordinatorTest {
         assertEquals(Notification.CATEGORY_CALL, ring.category);
         assertEquals(Notification.CATEGORY_MESSAGE, chat.category);
         assertEquals(12000, ring.getTimeoutAfter());
+        assertTrue((ring.flags & Notification.FLAG_INSISTENT) != 0);
+        assertEquals(0, chat.flags & Notification.FLAG_INSISTENT);
         assertTrue(ring.contentIntent.isImmutable());
-        assertNull(ring.fullScreenIntent);
-        assertNull(ring.actions);
+        assertEquals(ring.contentIntent, ring.fullScreenIntent);
+        assertEquals(Notification.CallStyle.class.getName(), ring.extras.getString(Notification.EXTRA_TEMPLATE));
+        assertEquals(2, ring.actions.length);
+        assertNotEquals(ring.contentIntent, ring.actions[0].actionIntent);
+        assertNotEquals(ring.actions[0].actionIntent, ring.actions[1].actionIntent);
+        for (Notification.Action action : ring.actions) assertTrue(action.actionIntent.isImmutable());
     }
 }

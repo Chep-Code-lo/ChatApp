@@ -101,6 +101,23 @@ public class RoomRepository {
                 """).param(id).query(Member.class).list();
     }
 
+    /** Recheck membership, current login and the invitation window after commit, in one query. */
+    public List<String> alertTokens(long room, long target, boolean dismiss) {
+        return db.sql("""
+                SELECT DISTINCT d.fcm_token
+                FROM call_rooms r JOIN call_room_members p ON p.room_id=r.id
+                JOIN conversation_members m ON m.conversation_id=r.conversation_id AND m.user_id=p.user_id
+                JOIN users u ON u.id=p.user_id AND u.status='ACTIVE'
+                JOIN user_devices d ON d.user_id=p.user_id
+                JOIN auth_sessions s ON s.id=d.session_id AND s.user_id=d.user_id
+                WHERE r.id=? AND p.user_id<>r.caller_id AND m.left_at IS NULL
+                  AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP(3)
+                  AND r.created_at>UTC_TIMESTAMP(3)-INTERVAL 30 SECOND
+                  AND (?=0 OR p.user_id=?)
+                  AND (? OR (p.state='INVITED' AND r.ended_at IS NULL))
+                """).params(room, target, target, dismiss).query(String.class).list();
+    }
+
     public void join(long id, CurrentUser me) {
         db.sql("""
                 UPDATE call_room_members SET state='JOINED',session_id=?,last_seen=UTC_TIMESTAMP(3),media_ready=FALSE

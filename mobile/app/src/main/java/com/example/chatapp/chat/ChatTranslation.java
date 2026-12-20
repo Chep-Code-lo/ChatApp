@@ -11,6 +11,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -24,18 +25,13 @@ import org.json.JSONObject;
 final class ChatTranslation {
     private final ChatActivity host;
     private final LongConsumer changed;
-    private final ChatAiRequests contextual;
-    private long inProgress;
-    private Runnable after;
-    private final Map<Long, Panel> panels = new LinkedHashMap<>();
+    private final Map<Long, Panel> panels = new HashMap<>();
     private Map<String, String> languages;
     private AlertDialog dialog;
 
     private static final class Panel {
         final String target;
         String label, text, status;
-        boolean assistant;
-        String sourceMode;
         boolean loading = true;
 
         Panel(String target) {
@@ -45,7 +41,6 @@ final class ChatTranslation {
 
     ChatTranslation(ChatActivity host, LongConsumer changed) {
         this.host = host;
-        this.contextual = new ChatAiRequests(host);
         this.changed = changed;
     }
 
@@ -175,72 +170,6 @@ final class ChatTranslation {
         });
     }
 
-    boolean processing() { return inProgress != 0; }
-
-    void contextual(long id, String target, String mode, boolean fallback, Runnable finished) {
-        if (!active() || id <= 0 || processing() || (panels.containsKey(id) && panels.get(id).loading)) {
-            if (processing()) Toast.makeText(host, R.string.ai_busy, Toast.LENGTH_SHORT).show();
-            finished.run();
-            return;
-        }
-        // Automatic translations must not grow the room's UI state without bound.
-        if (panels.size() >= 48) {
-            var entries = panels.entrySet().iterator();
-            while (entries.hasNext()) {
-                var entry = entries.next();
-                if (!entry.getValue().assistant || entry.getValue().loading) continue;
-                long old = entry.getKey();
-                entries.remove();
-                changed.accept(old);
-                break;
-            }
-        }
-        inProgress = id;
-        after = finished;
-        Panel panel = new Panel(target);
-        panel.assistant = true;
-        panel.label = host.getString(R.string.chat_translation_target, target);
-        panel.status = host.getString(R.string.chat_translation_loading);
-        panels.put(id, panel);
-        changed.accept(id);
-        contextual.send("/messages/" + id + "/translations", "POST",
-                Map.of("targetLanguage", target, "mode", mode, "allowStandardFallback", fallback), (result, error) -> {
-            inProgress = 0;
-            after = null;
-            if (panels.get(id) == panel) {
-                panel.loading = false;
-                if (error != null) {
-                    panel.status = host.getString(ChatAiRequests.message(error));
-                } else if (ChatData.id(result, "messageId") != id || !target.equals(result.optString("targetLanguage"))
-                        || result.optString("translatedText", "").isBlank()
-                        || !("AI".equals(result.optString("mode"))
-                            || (fallback && "STANDARD".equals(result.optString("mode"))))) {
-                    panel.status = host.getString(R.string.ai_invalid);
-                } else {
-                    panel.sourceMode = result.optString("mode");
-                    panel.status = null;
-                    panel.text = result.optString("translatedText");
-                    String source = result.optString("sourceLanguage", "");
-                    if (!source.isBlank()) panel.label = host.getString(R.string.chat_translation_pair, source, target);
-                }
-                changed.accept(id);
-            }
-            finished.run();
-        });
-    }
-
-    void cancelContextual() {
-        contextual.cancel();
-        inProgress = 0;
-        after = null;
-        for (long id : new ArrayList<>(panels.keySet())) {
-            if (panels.get(id).assistant) {
-                panels.remove(id);
-                changed.accept(id);
-            }
-        }
-    }
-
     private String error(Exception failure) {
         switch (ChatActivity.httpStatus(failure)) {
             case 400: return host.getString(R.string.chat_translation_invalid);
@@ -281,21 +210,12 @@ final class ChatTranslation {
         translated.setText(panel.text);
         translated.setVisibility(panel.text == null ? View.GONE : View.VISIBLE);
         attribution.setTextColor(metadata);
-        attribution.setText("AI".equals(panel.sourceMode) ? R.string.ai_translate
-                : panel.assistant ? R.string.ai_standard : R.string.chat_translation_attribution);
         attribution.setVisibility(translated.getVisibility());
         int action = host.getColor(own ? R.color.chat_outgoing_text : R.color.chat_translation_action);
         button.setTextColor(action);
         button.setIconTint(ColorStateList.valueOf(action));
         button.setText(panel.text == null ? R.string.chat_close : R.string.chat_translation_hide);
         button.setOnClickListener(view -> {
-            if (id == inProgress) {
-                contextual.cancel();
-                inProgress = 0;
-                Runnable resume = after;
-                after = null;
-                if (resume != null) resume.run();
-            }
             if (panels.remove(id, panel)) changed.accept(id);
         });
     }

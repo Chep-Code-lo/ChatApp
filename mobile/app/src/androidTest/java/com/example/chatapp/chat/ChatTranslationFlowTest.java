@@ -1,9 +1,5 @@
 package com.example.chatapp.chat;
 
-import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.matcher.RootMatchers.isDialog;
-import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -15,11 +11,13 @@ import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.inspector.WindowInspector;
+import android.widget.ListView;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.R;
+import com.example.chatapp.group.GroupConversationActivity;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
@@ -43,11 +41,13 @@ public class ChatTranslationFlowTest {
     private static final String TRANSLATION = "/api/v1/messages/42/translations";
     private static final String LANGUAGES = "/api/v1/translation/languages";
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
+    private final List<String> aiRequests = new CopyOnWriteArrayList<>();
     private final List<Request> requests = new CopyOnWriteArrayList<>();
     private volatile int getStatus = 200;
     private volatile int postStatus = 200;
     private volatile String returnedId = "42";
     private boolean useSettings;
+    private boolean group;
 
     @Test public void savedLanguageTranslatesOnExplicitRequestWithoutPickingAgain() {
         useSettings = true;
@@ -57,15 +57,33 @@ public class ChatTranslationFlowTest {
                 return bubble != null && bubble.isShown() && bubble.performLongClick();
             });
             assertEquals(0, requests.size());
-            onView(withText(R.string.chat_translate_message)).inRoot(isDialog()).perform(click());
+            choose(screen, runner.getTargetContext().getString(R.string.chat_translate_message));
             verifyAndHide(screen, R.id.chatTranslationText, "Xin chào");
             assertEquals(1, requests.size());
             assertEquals("vi", requests.get(0).url().queryParameter("targetLanguage"));
         }
     }
 
+    @Test public void groupUsesTheSameManualTranslationWithoutReadingAiSettings() throws Exception {
+        group = true;
+        getStatus = 404;
+        try (var screen = launch()) {
+            translate(screen, 0);
+            verifyAndHide(screen, R.id.chatTranslationText, "Xin chào");
+            assertEquals(2, requests.size());
+            assertEquals("GET", requests.get(0).method());
+            assertEquals("POST", requests.get(1).method());
+            Buffer body = new Buffer();
+            requests.get(1).body().writeTo(body);
+            JSONObject payload = new JSONObject(body.readUtf8());
+            assertEquals(1, payload.length());
+            assertEquals("vi", payload.getString("targetLanguage"));
+        }
+    }
+
     @After public void clearSession() {
         runner.runOnMainSync(ChatActivity::clearSession);
+        assertTrue(aiRequests.isEmpty());
     }
 
     @Test public void translatesOnlyByRequestAndUsesPostOnlyOnCacheMiss() throws Exception {
@@ -122,15 +140,18 @@ public class ChatTranslationFlowTest {
         OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> fixture(chain.request())).build();
         runner.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
                 2, () -> "fixture", List.of(), offline));
-        return ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0));
+        return ActivityScenario.launch(group
+                ? new Intent(context, GroupConversationActivity.class).putExtra("chat_id", "17")
+                : ChatConversationActivity.intent(context, 17, 0));
     }
 
     private Response fixture(Request request) {
         String path = request.url().encodedPath();
+        if (path.contains("/ai/")) aiRequests.add(path);
         int status = 200;
         String body;
         if (ROOM.equals(path)) {
-            body = "{\"conversationId\":\"17\",\"type\":\"DIRECT\",\"name\":\"Lan\","
+            body = "{\"conversationId\":\"17\",\"type\":\"" + (group ? "GROUP" : "DIRECT") + "\",\"name\":\"Lan\","
                     + "\"members\":[{\"userId\":\"2\",\"lastReadMessageId\":\"42\"},{\"userId\":\"3\"}]}";
         } else if ((ROOM + "/messages").equals(path)) {
             body = "{\"items\":[{\"conversationId\":\"17\",\"messageId\":\"42\",\"sender\":{\"userId\":\"3\","
@@ -160,7 +181,7 @@ public class ChatTranslationFlowTest {
             View bubble = host.findViewById(R.id.chatMessageBubble);
             return bubble != null && bubble.isShown() && bubble.performLongClick();
         });
-        onView(withText(R.string.chat_translate_message)).inRoot(isDialog()).perform(click());
+        choose(screen, runner.getTargetContext().getString(R.string.chat_translate_message));
         await(screen, "second language page", host -> {
             ArrayList<View> matches = new ArrayList<>();
             for (View window : WindowInspector.getGlobalWindowViews()) {
@@ -169,7 +190,27 @@ public class ChatTranslationFlowTest {
             return !matches.isEmpty();
         });
         assertEquals(previousRequests, requests.size());
-        onView(withText("Tiếng Việt")).inRoot(isDialog()).perform(click());
+        choose(screen, "Tiếng Việt");
+    }
+
+    // Use the visible list item, as in ChatAiFlowTest. Window animations move touch coordinates.
+    private void choose(ActivityScenario<ChatConversationActivity> screen, String label) {
+        await(screen, label, host -> {
+            for (View window : WindowInspector.getGlobalWindowViews()) {
+                if (!window.hasWindowFocus()) continue;
+                ArrayList<View> matches = new ArrayList<>();
+                window.findViewsWithText(matches, label, View.FIND_VIEWS_WITH_TEXT);
+                for (View item : matches) {
+                    if (!item.isShown() || !item.isEnabled() || !(item instanceof TextView)
+                            || !label.contentEquals(((TextView) item).getText())
+                            || !(item.getParent() instanceof ListView)) continue;
+                    ListView list = (ListView) item.getParent();
+                    int index = list.getPositionForView(item);
+                    if (index >= 0) return list.performItemClick(item, index, list.getItemIdAtPosition(index));
+                }
+            }
+            return false;
+        });
     }
 
     private void verifyAndHide(ActivityScenario<ChatConversationActivity> screen, int id, String expected) {

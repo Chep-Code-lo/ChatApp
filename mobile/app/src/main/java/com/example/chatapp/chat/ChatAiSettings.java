@@ -62,9 +62,6 @@ public final class ChatAiSettings {
                 : preferred;
     }
     boolean context() { return prefix != null && prefs.getBoolean(prefix + "context", false); }
-    boolean auto() { return context() && prefs.getBoolean(prefix + "auto", false); }
-    boolean fallback() { return prefix != null && prefs.getBoolean(prefix + "fallback", false); }
-    String mode() { return fallback() ? "AUTO" : "AI"; }
 
     void stop() { if (picker != null) picker.dismiss(); }
 
@@ -95,15 +92,6 @@ public final class ChatAiSettings {
         return options;
     }
 
-    void chooseLanguage(Consumer<String> picked) {
-        fetch(R.string.ai_target, PATH, "GET", null, () -> chooseLanguage(picked), settings -> {
-            Map<String, String> choices = languages(settings);
-            sheet.page(R.string.ai_target);
-            if (choices.isEmpty()) sheet.text(host.getString(R.string.ai_language_error));
-            choices.forEach((code, name) -> sheet.action(name, () -> picked.accept(code)));
-        });
-    }
-
     private void render(JSONObject data) {
         sheet.page(R.string.ai_settings);
         sheet.text(host.getString(R.string.ai_privacy));
@@ -112,24 +100,13 @@ public final class ChatAiSettings {
         MaterialSwitch share = sheet.toggle(R.string.ai_share, data.optBoolean("shareContent"));
         if (prefix != null) sheet.label(R.string.ai_this_chat);
         MaterialSwitch allow = sheet.toggle(R.string.ai_context, context() && enabled.isChecked());
-        MaterialSwitch auto = sheet.toggle(R.string.ai_auto, auto() && allow.isChecked());
-        MaterialSwitch fallback = sheet.toggle(R.string.ai_fallback, fallback() && allow.isChecked());
-        if (prefix == null) {
-            allow.setVisibility(View.GONE);
-            auto.setVisibility(View.GONE);
-            fallback.setVisibility(View.GONE);
-        }
+        if (prefix == null) allow.setVisibility(View.GONE);
         Runnable update = () -> {
             allow.setEnabled(enabled.isChecked());
             if (!allow.isEnabled()) allow.setChecked(false);
-            if (!allow.isChecked()) { auto.setChecked(false); fallback.setChecked(false); }
-            auto.setEnabled(allow.isChecked());
-            fallback.setEnabled(allow.isChecked());
         };
         enabled.setOnCheckedChangeListener((v, checked) -> update.run());
-        allow.setOnCheckedChangeListener((v, checked) -> update.run());
         update.run();
-        if (prefix != null) sheet.text(host.getString(R.string.ai_auto_note));
         Map<String, String> languages = languages(data);
         String[] codes = languages.keySet().toArray(new String[0]);
         String[] language = {data.optString("language", "vi")};
@@ -139,32 +116,27 @@ public final class ChatAiSettings {
         MaterialButton select = sheet.button(languages.getOrDefault(language[0], language[0]));
         select.setEnabled(codes.length > 0);
         select.setOnClickListener(v -> picker = new MaterialAlertDialogBuilder(host)
-                .setTitle(R.string.ai_target).setItems(languages.values().toArray(new String[0]), (dialog, index) -> {
+                .setTitle(R.string.ai_language).setItems(languages.values().toArray(new String[0]), (dialog, index) -> {
                     language[0] = codes[index];
                     select.setText(languages.get(language[0]));
                 }).setNegativeButton(android.R.string.cancel, null).show());
         sheet.action(R.string.ai_save, () -> {
             boolean use = enabled.isChecked();
             boolean room = use && allow.isChecked();
-            boolean translate = room && auto.isChecked();
-            boolean standard = room && fallback.isChecked();
             // A failed revocation must still stop local processing immediately.
             stopSuggestions.run();
             SharedPreferences.Editor local = prefs.edit();
             if (!use) {
                 for (String key : prefs.getAll().keySet()) if (key.startsWith(account)) local.remove(key);
             } else if (prefix != null) {
-                local.remove(prefix + "auto").remove(prefix + "context");
+                local.remove(prefix + "context");
             }
             local.apply();
             fetch(R.string.ai_settings, PATH, "PUT", Map.of("enabled", use, "shareContent", share.isChecked(),
                     "language", language[0]), this::open, saved -> {
                 boolean active = room && saved.optBoolean("enabled");
                 SharedPreferences.Editor updatePrefs = prefs.edit();
-                if (prefix != null) {
-                    updatePrefs.putBoolean(prefix + "context", active).putBoolean(prefix + "auto", active && translate)
-                            .putBoolean(prefix + "fallback", active && standard);
-                }
+                if (prefix != null) updatePrefs.putBoolean(prefix + "context", active);
                 updatePrefs.putString(account + "language", saved.optString("language", language[0])).apply();
                 sheet.close();
                 Toast.makeText(host, R.string.ai_saved, Toast.LENGTH_SHORT).show();

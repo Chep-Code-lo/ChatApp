@@ -10,10 +10,6 @@ import com.example.chatapp.ai.provider.AiProvider;
 import com.example.chatapp.ai.repository.AiContextRepository;
 import com.example.chatapp.ai.repository.AiContextRepository.*;
 import com.example.chatapp.common.exception.ApiException;
-import com.example.chatapp.translation.dto.TranslationDto.*;
-import com.example.chatapp.translation.repository.TranslationRepository;
-import com.example.chatapp.translation.service.TranslationProvider;
-import com.example.chatapp.translation.service.TranslationService;
 import com.example.chatapp.user.repository.LanguageRepository;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +18,6 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.http.HttpStatus;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -69,7 +64,7 @@ class AiServiceTest {
     void writingOnlyUsesDraftAndPreservesFormatting(com.example.chatapp.ai.dto.AiDto.Mode mode) {
         answerWith("WRITING","{\"result\":\"Hi [[X1]] [[X2]] [[X3]] [[X4]]\"}",false);
         String draft = "Hi @An https://example.test/a?x=1 CODE 25/12".replace("CODE", Character.toString(96)+"x()"+(char)96);
-        assertEquals(draft, ai.rewrite(7,new Rewrite(draft,mode,"en",null)).result());
+        assertEquals(draft, ai.rewrite(7,new Rewrite(draft,mode,null)).result());
         verify(repo,times(3)).preferences(7);
         verifyNoMoreInteractions(repo);
     }
@@ -79,7 +74,7 @@ class AiServiceTest {
             "password=demo","gửi mã xác thực","Your code is 123456","refresh_token: abc","Mã đăng nhập của em"})
     void sensitiveInputsNeverReachModel(String text) {
         assertThrows(ApiException.class,() -> ai.rewrite(7,new Rewrite(text,
-                com.example.chatapp.ai.dto.AiDto.Mode.POLITE,"vi",false)));
+                com.example.chatapp.ai.dto.AiDto.Mode.POLITE,false)));
         assertEquals("",AiText.context(text));
         verify(provider,never()).call(anyLong(),any(),any(),any(),any(),anyBoolean(),any(Runnable.class),any());
     }
@@ -172,25 +167,4 @@ class AiServiceTest {
         verifyNoInteractions(provider);
     }
 
-    @Test
-    void standardFallbackOnlyWithExplicitAutoOptIn() {
-        var service = mock(AiService.class);
-        var translations = mock(TranslationRepository.class);
-        var standard = mock(TranslationProvider.class);
-        var route = new TranslationService(languages,translations,standard,service);
-        var failure = new ApiException(HttpStatus.SERVICE_UNAVAILABLE,"AI_PROVIDER_TIMEOUT","unavailable");
-        when(service.translate(7,52,"vi",false)).thenThrow(failure);
-        Runnable guard = mock(Runnable.class);
-        when(service.fallbackGuard(7,52)).thenReturn(guard);
-        when(translations.findVisible(7,52,"vi")).thenReturn(java.util.Optional.of(
-                new TranslationRepository.Source("TEXT","hello",true,new Translation("52","vi","en","chào"))));
-        var auto = com.example.chatapp.translation.dto.TranslationDto.Mode.AUTO;
-        assertThrows(ApiException.class,() -> route.translateRequest(7,52,new Request("vi",auto,false,false)));
-        assertEquals("STANDARD",route.translateRequest(7,52,new Request("vi",auto,true,false)).mode());
-        doThrow(AiText.consent()).when(service).translate(7,52,"vi",false);
-        assertThrows(ApiException.class,() -> route.translateRequest(7,52,new Request("vi",auto,true,false)));
-        verify(translations,times(1)).findVisible(7,52,"vi");
-        verify(guard).run();
-        verifyNoInteractions(standard);
-    }
 }

@@ -77,6 +77,24 @@ class TranslationControllerTest {
     }
 
     @Test
+    void removedModesCannotSilentlySendTextToLibreTranslate() throws Exception {
+        for (String mode : List.of("AI", "AUTO")) {
+            mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"targetLanguage\":\"vi\",\"mode\":\"" + mode + "\"}"))
+                    .andExpect(status().isBadRequest());
+        }
+        verifyNoInteractions(repository, provider);
+    }
+
+    @Test
+    void credentialsAreStillBlockedBeforeCallingLibreTranslate() throws Exception {
+        when(repository.findVisible(7, 42, "vi")).thenReturn(Optional.of(new Source("TEXT", "OTP 123456", true, null)));
+        mvc.perform(post(PATH).contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error.code").value("SENSITIVE_CONTENT"));
+        verifyNoInteractions(provider);
+    }
+
+    @Test
     void cachedResultsRequireMembershipAndAreSharedByGetAndPost() throws Exception {
         Translation cached = new Translation("42", "vi", "en", "Xin chào");
         when(repository.findVisible(7, 42, "vi")).thenReturn(Optional.empty())

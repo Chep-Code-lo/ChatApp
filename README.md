@@ -2,7 +2,7 @@
 
 ## Trợ lý AI NexaChat
 
-Sáu chức năng gồm soạn thảo, gợi ý trả lời, dịch theo ngữ cảnh, tóm tắt, hỏi lịch sử chat và kiểm tra an toàn. Dịch chuẩn vẫn dùng cấu hình hiện tại. AI mặc định tắt và khóa provider chỉ nằm ở backend. Với MySQL đang có dữ liệu, áp dụng [migration tùy chọn riêng tư](database/migrations/20261221_ai_preferences.sql) trước khi dùng bản mới.
+Năm chức năng AI gồm soạn thảo, gợi ý trả lời, tóm tắt, hỏi lịch sử chat và kiểm tra an toàn. Dịch tin nhắn dùng LibreTranslate riêng, chỉ chạy khi người dùng yêu cầu. AI mặc định tắt và khóa provider chỉ nằm ở backend. Với MySQL đang có dữ liệu, áp dụng [migration tùy chọn riêng tư](database/migrations/20261221_ai_preferences.sql) trước khi dùng bản mới.
 
 Xem [kiến trúc](docs/ai/02-architecture.md), [REST API](docs/ai/03-api-contract.md), [quyền riêng tư](docs/ai/08-security-and-privacy.md), [kiểm thử](docs/ai/09-testing.md), [cấu hình và rollback](docs/ai/11-deployment.md) và [kịch bản demo](docs/ai/12-demo-scenarios.md).
 

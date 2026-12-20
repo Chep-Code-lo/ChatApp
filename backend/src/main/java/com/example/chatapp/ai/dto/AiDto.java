@@ -8,7 +8,7 @@ public final class AiDto {
     private AiDto() {}
 
     public enum Mode {
-        CORRECT_GRAMMAR, REWRITE, PROFESSIONAL, POLITE, FRIENDLY, SHORTEN, EXPAND, ADD_EMOJI, TRANSLATE, REMOVE_EMOJI
+        CORRECT_GRAMMAR, REWRITE, PROFESSIONAL, POLITE, FRIENDLY, SHORTEN, EXPAND, ADD_EMOJI, REMOVE_EMOJI
     }
     public enum Scope { UNREAD, LAST_N, TODAY, DATE_RANGE, RELATED_TO_ME }
 
@@ -16,8 +16,9 @@ public final class AiDto {
                                  @NotBlank @Size(max = 35) String language) {}
     public record Settings(boolean enabled, boolean shareContent, String language, long revision,
                            boolean available, List<String> languages, List<String> features) {}
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties("targetLanguage") // Older clients sent AUTO for every edit.
     public record Rewrite(@NotBlank @Size(max = 4000) String text, @NotNull Mode mode,
-                          @Size(max = 35) String targetLanguage, Boolean refresh) {}
+                          Boolean refresh) {}
     public record Written(String result, Mode mode, boolean cached) {}
     public record Replies(@Positive Long messageId, @Size(max = 35) String language, Boolean refresh) {}
     public record Suggestion(String text, String tone) {}

@@ -8,8 +8,6 @@
     <string name="ai_summary">Résumer la discussion</string>
     <string name="ai_ask">Poser une question sur la discussion</string>
     <string name="ai_ask_message">Poser une question sur ce message</string>
-    <string name="ai_translate">Traduire avec l’IA</string>
-    <string name="ai_standard">Traduction standard</string>
     <string name="ai_settings">Paramètres de l’IA</string>
     <string name="ai_safety">Vérifier la sécurité</string>
     <string name="ai_banner">Résumer les %1$d messages non lus</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">Permettre à l’IA d’utiliser mes messages comme contexte, y compris pour les demandes des autres participants</string>
     <string name="ai_this_chat">Cette discussion sur cet appareil</string>
     <string name="ai_context">Autoriser l’IA à utiliser le contexte de la discussion</string>
-    <string name="ai_auto">Traduire les nouveaux messages tant que cette discussion est ouverte</string>
-    <string name="ai_fallback">Autoriser la traduction standard si l’IA est indisponible</string>
-    <string name="ai_auto_note">La traduction automatique peut transmettre des messages et leur contexte au prestataire sans demander votre accord à chaque fois. La traduction standard transmet uniquement le message sélectionné.</string>
-    <string name="ai_language">Langue de l’IA et de la traduction automatique</string>
-    <string name="ai_target">Choisir la langue cible</string>
+    <string name="ai_language">Langue des réponses de l’IA</string>
     <string name="ai_save">Enregistrer les paramètres</string>
     <string name="ai_saved">Paramètres de l’IA enregistrés</string>
     <string name="ai_replies">Suggérer des réponses</string>
-    <string name="ai_draft_empty">Saisissez un brouillon dans le champ de message pour le modifier ou le traduire avant l’envoi.</string>
+    <string name="ai_draft_empty">Saisissez un brouillon pour le modifier avec l’IA.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Seul ce brouillon sera traité. Vous décidez quand l’envoyer.</string>
     <string name="ai_length">Limitez votre brouillon à 4 000 caractères.</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">Brouillon mis à jour</string>
     <string name="ai_undo">Annuler</string>
     <string name="ai_draft_changed">Le brouillon a changé. Vos dernières modifications ont été conservées.</string>
-    <string name="ai_offer">Traduire le dernier message ?</string>
     <string name="ai_high">Risque élevé</string>
     <string name="ai_medium">Risque modéré</string>
     <string name="ai_low">Peu de signes de risque</string>
@@ -100,7 +93,6 @@
         <item>Développer</item>
         <item>Ajouter des émojis</item>
         <item>Retirer les émojis</item>
-        <item>Traduire avant l’envoi</item>
     </string-array>
     <string-array name="ai_questions">
         <item>Quelle est la date limite de remise ?</item>

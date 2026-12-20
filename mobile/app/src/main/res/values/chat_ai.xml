@@ -8,8 +8,6 @@
     <string name="ai_summary">Tóm tắt hội thoại</string>
     <string name="ai_ask">Hỏi AI về đoạn chat</string>
     <string name="ai_ask_message">Hỏi AI về tin nhắn này</string>
-    <string name="ai_translate">Dịch bằng AI</string>
-    <string name="ai_standard">Dịch thông thường</string>
     <string name="ai_settings">Cài đặt AI</string>
     <string name="ai_safety">Kiểm tra an toàn</string>
     <string name="ai_banner">Tóm tắt %1$d tin nhắn chưa đọc</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">Cho phép dùng tin tôi gửi làm ngữ cảnh AI, kể cả khi thành viên khác yêu cầu</string>
     <string name="ai_this_chat">Riêng cuộc trò chuyện này trên thiết bị</string>
     <string name="ai_context">Cho phép AI dùng ngữ cảnh hội thoại</string>
-    <string name="ai_auto">Tự dịch tin mới khi đang mở chat</string>
-    <string name="ai_fallback">Cho phép dịch thông thường nếu AI không khả dụng</string>
-    <string name="ai_auto_note">Tự dịch có thể gửi tin nhắn và ngữ cảnh tới nhà cung cấp mà không hỏi lại. Nhà cung cấp dịch thông thường chỉ nhận tin cần dịch.</string>
-    <string name="ai_language">Ngôn ngữ AI và dịch tự động</string>
-    <string name="ai_target">Chọn ngôn ngữ đích</string>
+    <string name="ai_language">Ngôn ngữ phản hồi AI</string>
     <string name="ai_save">Lưu cài đặt</string>
     <string name="ai_saved">Đã lưu cài đặt AI</string>
     <string name="ai_replies">Gợi ý trả lời</string>
-    <string name="ai_draft_empty">Nhập bản nháp trong ô soạn tin để chỉnh sửa hoặc dịch trước khi gửi.</string>
+    <string name="ai_draft_empty">Nhập bản nháp vào ô soạn tin để AI chỉnh sửa.</string>
     <string name="ai_original">Bản gốc</string>
     <string name="ai_draft_only">Chỉ bản nháp này sẽ được gửi để xử lý. Bạn tự quyết định khi nào gửi tin.</string>
     <string name="ai_length">Hãy rút ngắn bản nháp còn tối đa 4.000 ký tự.</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">Đã cập nhật bản nháp</string>
     <string name="ai_undo">Hoàn tác</string>
     <string name="ai_draft_changed">Bản nháp đã thay đổi. Nội dung mới được giữ nguyên.</string>
-    <string name="ai_offer">Dịch tin nhắn mới?</string>
     <string name="ai_high">Rủi ro cao</string>
     <string name="ai_medium">Rủi ro trung bình</string>
     <string name="ai_low">Ít dấu hiệu rủi ro</string>
@@ -100,7 +93,6 @@
         <item>Chi tiết</item>
         <item>Thêm emoji</item>
         <item>Bỏ emoji</item>
-        <item>Dịch trước khi gửi</item>
     </string-array>
     <string-array name="ai_questions">
         <item>Thời hạn nộp bài là khi nào?</item>

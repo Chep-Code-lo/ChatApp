@@ -6,6 +6,7 @@ import android.os.SystemClock;
 import android.widget.Toast;
 import androidx.lifecycle.ViewModel;
 import com.example.chatapp.R;
+import com.example.chatapp.core.push.PushCoordinator;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.RejectedExecutionException;
@@ -79,11 +80,28 @@ public final class RoomController extends ViewModel {
         });
     }
 
+    void notification(JSONObject detail, PushCoordinator.CallAction action) {
+        if (!available() || joining || consent || host().calls.isActive()) return;
+        apply(detail);
+        if (id == 0 || id != detail.optLong("roomId") || sheet == null) return;
+        if (action == PushCoordinator.CallAction.ANSWER) accept();
+        if (action == PushCoordinator.CallAction.DECLINE) hangUp();
+    }
+
+    private void hangUp() {
+        if (!consent && !joining && host() != null) {
+            PushCoordinator.get(host()).roomHandled(login.source, id);
+            leave(login,id,"decline");
+        }
+        finish(true);
+    }
+
     private void accept() {
         long room = id;
         if (joining || consent || room == 0 || !available()) return;
         host().withMedia(video, () -> {
             if (!available() || joining || consent || room != id) return;
+            PushCoordinator.get(host()).roomHandled(login.source, room);
             join(snapshot.optLong("conversationId"),() -> login.data.postShared(ROOT+"/"+room+"/join",new JSONObject()));
         });
     }
@@ -163,6 +181,12 @@ public final class RoomController extends ViewModel {
         return "RINGING".equals(value.optString("status")) || "CONNECTED".equals(value.optString("status"));
     }
 
+    void incoming(long room) {
+        if (room > 0 && available() && !joining && !host().calls.isActive() && (id == 0 || id == room)) {
+            detail(room);
+        }
+    }
+
     private void detail(long room) {
         execute(() -> login.data.getShared(ROOT+"/"+room), result -> {
             if (!joining && result != null && result.optLong("roomId") == room) apply(result);
@@ -175,6 +199,9 @@ public final class RoomController extends ViewModel {
         if (result == null || !login.isActive() || result.optLong("roomId") <= 0) return;
         long room = result.optLong("roomId");
         if (id != 0 && room != id) return;
+        if (host() != null && (!live(result) || !"INVITED".equals(result.optString("membership")))) {
+            PushCoordinator.get(host()).roomHandled(login.source, room);
+        }
         if (!live(result)) { if (room == id) finish(false); return; }
         if (!consent) {
             // A session owned by the same account on another device is not permission to capture here.
@@ -190,6 +217,7 @@ public final class RoomController extends ViewModel {
                 } catch (Exception invalid) { return; }
                 if (remaining <= 0) return;
                 main.postDelayed(timeout, Math.min(remaining,30_000));
+                PushCoordinator.get(host()).ringing(login.source, result, true, "");
             }
         } else if (!result.optBoolean("selected") || !"JOINED".equals(result.optString("membership"))) {
             finish(false);
@@ -361,10 +389,7 @@ public final class RoomController extends ViewModel {
         }
         sheet.state(video,!consent,media != null,!consent ? R.string.chat_call_incoming
                 : connectedSince > 0 ? 0 : alone ? R.string.chat_call_outgoing : R.string.chat_call_connecting,
-                connectedSince,this::accept,() -> {
-                    if (!consent && !joining) leave(login,id,"decline");
-                    finish(true);
-                });
+                connectedSince,this::accept,this::hangUp);
         if (fresh || changed) redrawTiles();
         controls();
     }

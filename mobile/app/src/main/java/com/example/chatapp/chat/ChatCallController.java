@@ -177,10 +177,14 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     void changed(long id) {
+        changed(id, null);
+    }
+
+    void changed(long id, JSONObject callerInfo) {
         if (id <= 0 || !activeWindow() || (callId != 0 && callId != id)) {
             return;
         }
-        runCall(() -> session.data.callDetail(id), this::onCall, () -> {});
+        runCall(() -> session.data.callDetail(id), detail -> onCall(detail, callerInfo), () -> {});
     }
 
     void receive(JSONObject signal) {
@@ -358,9 +362,14 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     private void onCall(JSONObject call) {
+        onCall(call, null);
+    }
+
+    private void onCall(JSONObject call, JSONObject callerInfo) {
         long id = ChatData.id(call, "callId");
         if (!activeWindow() || id == 0) return;
         String status = call.optString("status");
+        if (!"RINGING".equals(status)) PushCoordinator.get(getApplication()).callHandled(session.source, id);
         if (callId != 0 && callId != id) {
             return;
         }
@@ -383,6 +392,11 @@ public final class ChatCallController extends AndroidViewModel {
         boolean incoming = destination == session.user;
         if (origin == 0 || destination == 0 || outgoing == incoming || (outgoing && mediaConsentCall != id)) return;
         if ("RINGING".equals(status) && !call.isNull("acceptedBySessionId")) return;
+        if (incoming && "RINGING".equals(status) && !deciding) {
+            String name = ChatData.id(callerInfo, "userId") == origin ? callerInfo.optString("displayName") : "";
+            PushCoordinator.get(getApplication()).ringing(session.source, call, false,
+                    name.isBlank() ? getApplication().getString(R.string.app_name) : name);
+        }
         if (!"RINGING".equals(status) && (mediaConsentCall != id || (incoming && !wonAcceptance(call)))) {
             if (callId == id) {
                 close();
@@ -410,6 +424,28 @@ public final class ChatCallController extends AndroidViewModel {
         return access != null && access.session.toString().equals(call.optString("acceptedBySessionId"));
     }
 
+    void notification(JSONObject detail, PushCoordinator.CallAction action) {
+        long id = ChatData.id(detail, "callId");
+        if (id == 0 || screen() == null || ending || deciding || starting || screen().rooms.active()) return;
+        onCall(detail);
+        if (incomingId() != id || callDialog == null) return;
+        if (action == PushCoordinator.CallAction.ANSWER) answer(id);
+        if (action == PushCoordinator.CallAction.DECLINE) {
+            dismiss();
+            updateCall(id, "REJECT");
+        }
+    }
+
+    private void answer(long id) {
+        ChatActivity activity = screen();
+        if (activity == null || incomingId() != id) return;
+        activity.withMicrophone(() -> {
+            if (incomingId() != id || screen() != activity) return;
+            dismiss();
+            updateCall(id, "ACCEPT");
+        });
+    }
+
     private void render() {
         ChatActivity activity = screen();
         if (activity == null || ending || deciding) return;
@@ -429,14 +465,9 @@ public final class ChatCallController extends AndroidViewModel {
                 controls.identity(person.optString("displayName"),person.optLong("avatarFileId"));
             }
         }, () -> {});
-        if (incoming) PushCoordinator.get(activity).callHandled(session.source, id);
         controls.state(false, incoming, !ringing, incoming ? R.string.chat_call_incoming
                 : ringing ? R.string.chat_call_outgoing : connectedSince > 0 ? 0 : R.string.chat_call_connecting,
-                connectedSince, () -> activity.withMicrophone(() -> {
-                    if (id != callId || !"RINGING".equals(callStatus)) return;
-                    dismiss();
-                    updateCall(id, "ACCEPT");
-                }), () -> {
+                connectedSince, () -> answer(id), () -> {
                     if (id != callId || controls != callDialog) return;
                     dismiss();
                     updateCall(id, ringing ? caller ? "CANCEL" : "REJECT" : "END");
@@ -582,6 +613,7 @@ public final class ChatCallController extends AndroidViewModel {
         }
         boolean decision = "ACCEPT".equals(action) || "REJECT".equals(action) || "CANCEL".equals(action);
         if (decision && deciding) return;
+        if (incomingId() == id) PushCoordinator.get(getApplication()).callHandled(session.source, id);
         if (decision) deciding = true;
         // Consent precedes the request. A lost response may be reconciled by REST only
         // when acceptedBySessionId proves this installation actually won.

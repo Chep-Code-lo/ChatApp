@@ -37,6 +37,6 @@ public class TranslationController {
     @PostMapping("/messages/{messageId}/translations")
     public Translation translate(@AuthenticatedUser CurrentUser user, @PathVariable long messageId,
                                  @RequestBody Request request) {
-        return translations.translateRequest(user.userId(), messageId, request);
+        return translations.translate(user.userId(), messageId, request.targetLanguage());
     }
 }

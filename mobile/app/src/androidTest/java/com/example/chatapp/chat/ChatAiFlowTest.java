@@ -47,7 +47,8 @@ public class ChatAiFlowTest {
 
     @Before public void launch() {
         context.getSharedPreferences("assistant_options", Context.MODE_PRIVATE).edit()
-                .putBoolean("870021.88107.context", true).apply();
+                .putBoolean("870021.88107.context", true)
+                .putBoolean("870021.88107.auto", true).putBoolean("870021.88107.fallback", true).apply();
         OkHttpClient client = new OkHttpClient.Builder().addInterceptor(chain -> fixture(chain.request())).build();
         runner.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
                 870021, () -> "fixture", List.of(), client));
@@ -137,22 +138,17 @@ public class ChatAiFlowTest {
         assertFalse(request.contains("Meeting"));
     }
 
-    @Test public void longPressSafetyRunsLocalFirstThenTranslationIsInlineAndCollapsible() {
+    @Test public void longPressSafetyRunsLocalAndOldTranslationPreferencesDoNotSendMessages() {
         await(host -> host.findViewById(R.id.chatMessageBubble).performLongClick());
         text(context.getString(R.string.ai_safety), true);
         text("Local fixture", false);
         assertTrue(log.stream().anyMatch(r -> r.contains("/safety-check") && r.contains("\"useAi\":false")));
         text(context.getString(R.string.chat_close), true);
         await(host -> host.findViewById(R.id.chatMessageBubble).performLongClick());
-        text(context.getString(R.string.ai_translate), true);
-        text(java.util.Locale.ENGLISH.getDisplayName(context.getResources().getConfiguration().getLocales().get(0)), true);
-        await(host -> {
-            TextView translated = host.findViewById(R.id.chatTranslationText);
-            return translated != null && "Inline fixture".contentEquals(translated.getText());
-        });
-        button(R.id.chatTranslateMessage);
-        await(host -> !host.findViewById(R.id.chatTranslationPanel).isShown());
-        assertTrue(log.stream().anyMatch(r -> r.contains("/translations") && r.contains("\"mode\":\"AI\"")));
+        text(context.getString(R.string.chat_translate_message), false);
+        text(context.getString(R.string.chat_translation_language), false);
+        assertEquals(ChatAiState.MODES.size(), context.getResources().getStringArray(R.array.ai_modes).length);
+        assertFalse(log.stream().anyMatch(r -> r.contains("/translations")));
     }
 
     private static EditText draft(ChatConversationActivity host) { return host.findViewById(R.id.chatMessageInput); }
@@ -245,9 +241,6 @@ public class ChatAiFlowTest {
                 json = "{\"riskLevel\":\"HIGH\",\"analysisMode\":\"LOCAL\",\"explanation\":\"Local fixture\"}";
                 break;
             case "/ai/settings": json = "{\"languages\":[\"en\"],\"enabled\":true}"; break;
-            case "/messages/42/translations":
-                json = "{\"messageId\":\"42\",\"mode\":\"AI\",\"targetLanguage\":\"en\",\"translatedText\":\"Inline fixture\"}";
-                break;
             default: status = 404; json = "{}";
         }
         return new Response.Builder().request(request).code(status).protocol(Protocol.HTTP_1_1)

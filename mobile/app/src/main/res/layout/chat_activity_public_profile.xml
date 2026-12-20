@@ -68,6 +68,12 @@
                         android:layout_marginEnd="10dp" android:text="@string/chat_call"
                         android:paddingHorizontal="10dp" app:iconGravity="textStart" app:icon="@drawable/lucide_phone"/>
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/profileAddFriend" style="@style/Widget.Luma.OutlinedButton"
+                        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                        android:layout_marginEnd="10dp" android:visibility="gone"
+                        android:minHeight="48dp" android:text="@string/profile_add_friend"
+                        android:paddingHorizontal="10dp" app:iconGravity="textStart" app:icon="@drawable/chat_ic_friend_request"/>
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/profileMessage" style="@style/Widget.Luma.PrimaryButton"
                         android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                         android:minHeight="48dp" android:text="@string/profile_message"

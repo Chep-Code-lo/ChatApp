@@ -8,8 +8,6 @@
     <string name="ai_summary">สรุปแชต</string>
     <string name="ai_ask">ถามเกี่ยวกับแชตนี้</string>
     <string name="ai_ask_message">ถามเกี่ยวกับข้อความนี้</string>
-    <string name="ai_translate">แปลด้วย AI</string>
-    <string name="ai_standard">การแปลแบบปกติ</string>
     <string name="ai_settings">การตั้งค่า AI</string>
     <string name="ai_safety">ตรวจสอบความปลอดภัย</string>
     <string name="ai_banner">สรุปข้อความที่ยังไม่ได้อ่าน %1$d ข้อความ</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">อนุญาตให้ AI ใช้ข้อความของฉันเป็นบริบท รวมถึงเมื่อผู้ร่วมแชตคนอื่นส่งคำขอ</string>
     <string name="ai_this_chat">เฉพาะแชตนี้บนอุปกรณ์นี้</string>
     <string name="ai_context">อนุญาตให้ AI ใช้บริบทของแชต</string>
-    <string name="ai_auto">แปลข้อความใหม่อัตโนมัติขณะเปิดแชตนี้</string>
-    <string name="ai_fallback">อนุญาตให้ใช้การแปลแบบปกติเมื่อ AI ไม่พร้อมใช้งาน</string>
-    <string name="ai_auto_note">การแปลอัตโนมัติอาจส่งข้อความและบริบทไปยังผู้ให้บริการโดยไม่ถามทุกครั้ง ส่วนการแปลแบบปกติจะส่งเฉพาะข้อความที่เลือก</string>
-    <string name="ai_language">ภาษาสำหรับ AI และการแปลอัตโนมัติ</string>
-    <string name="ai_target">เลือกภาษาปลายทาง</string>
+    <string name="ai_language">ภาษาที่ AI ใช้ตอบ</string>
     <string name="ai_save">บันทึกการตั้งค่า</string>
     <string name="ai_saved">บันทึกการตั้งค่า AI แล้ว</string>
     <string name="ai_replies">แนะนำคำตอบ</string>
-    <string name="ai_draft_empty">พิมพ์ข้อความร่างในช่องข้อความเพื่อแก้ไขหรือแปลก่อนส่ง</string>
+    <string name="ai_draft_empty">พิมพ์ข้อความร่างเพื่อให้ AI ช่วยแก้ไข</string>
     <string name="ai_original">ต้นฉบับ</string>
     <string name="ai_draft_only">ระบบจะประมวลผลเฉพาะข้อความร่างนี้ คุณเลือกเองว่าจะส่งเมื่อใด</string>
     <string name="ai_length">โปรดย่อข้อความร่างให้เหลือไม่เกิน 4,000 ตัวอักษร</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">อัปเดตข้อความร่างแล้ว</string>
     <string name="ai_undo">เลิกทำ</string>
     <string name="ai_draft_changed">ข้อความร่างเปลี่ยนไปแล้ว ระบบจึงเก็บข้อความล่าสุดของคุณไว้</string>
-    <string name="ai_offer">แปลข้อความล่าสุดไหม</string>
     <string name="ai_high">ความเสี่ยงสูง</string>
     <string name="ai_medium">ความเสี่ยงปานกลาง</string>
     <string name="ai_low">พบสัญญาณเสี่ยงน้อย</string>
@@ -100,7 +93,6 @@
         <item>ขยายความ</item>
         <item>เพิ่มอีโมจิ</item>
         <item>ลบอีโมจิ</item>
-        <item>แปลก่อนส่ง</item>
     </string-array>
     <string-array name="ai_questions">
         <item>กำหนดส่งงานคือเมื่อไร</item>

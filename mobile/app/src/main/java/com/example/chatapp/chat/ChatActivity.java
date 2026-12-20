@@ -233,7 +233,12 @@ public abstract class ChatActivity extends AppCompatActivity {
         return screen != null && screen.showsConversation(conversationId);
     }
 
-    /** The return value controls whether the system notification can be suppressed. */
+    public static void onVerifiedRoom(Supplier<String> source, long roomId) {
+        ChatActivity screen = visibleChat(source);
+        if (screen != null) screen.rooms.incoming(roomId);
+    }
+
+    /** The return value controls whether a message notification can be suppressed. */
     public static boolean onVerifiedPush(Supplier<String> source, long callId, long conversationId) {
         ChatActivity screen = visibleChat(source);
         if (screen == null) return false;

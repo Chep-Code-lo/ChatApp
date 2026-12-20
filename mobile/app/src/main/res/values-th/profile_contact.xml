@@ -3,6 +3,7 @@
     <string name="profile_add_cover">เพิ่มรูปหน้าปก</string>
     <string name="profile_edit_cover">เปลี่ยนรูปหน้าปก</string>
     <string name="profile_remove_cover">ลบรูปหน้าปกไหม</string>
+    <string name="profile_add_friend">เพิ่มเพื่อน</string>
     <string name="profile_message">ส่งข้อความ</string>
     <string name="profile_share">แชร์นามบัตร</string>
     <string name="profile_block">บล็อกข้อความและการโทร</string>

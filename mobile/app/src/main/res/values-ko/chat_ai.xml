@@ -8,8 +8,6 @@
     <string name="ai_summary">대화 요약</string>
     <string name="ai_ask">이 대화에 대해 질문하기</string>
     <string name="ai_ask_message">이 메시지에 대해 질문하기</string>
-    <string name="ai_translate">AI로 번역</string>
-    <string name="ai_standard">일반 번역</string>
     <string name="ai_settings">AI 설정</string>
     <string name="ai_safety">안전 확인</string>
     <string name="ai_banner">읽지 않은 메시지 %1$d개 요약</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">다른 참여자가 요청할 때도 내 메시지를 AI가 대화 맥락으로 사용하도록 허용</string>
     <string name="ai_this_chat">이 기기의 현재 채팅</string>
     <string name="ai_context">AI의 대화 맥락 사용 허용</string>
-    <string name="ai_auto">이 채팅을 열어 둔 동안 새 메시지 자동 번역</string>
-    <string name="ai_fallback">AI를 사용할 수 없을 때 일반 번역 허용</string>
-    <string name="ai_auto_note">자동 번역을 켜면 매번 확인하지 않고 메시지와 대화 맥락을 서비스 제공업체에 보낼 수 있어요. 일반 번역에는 선택한 메시지만 전송돼요.</string>
-    <string name="ai_language">AI 및 자동 번역 언어</string>
-    <string name="ai_target">번역할 언어 선택</string>
+    <string name="ai_language">AI 응답 언어</string>
     <string name="ai_save">설정 저장</string>
     <string name="ai_saved">AI 설정을 저장했어요.</string>
     <string name="ai_replies">답장 추천</string>
-    <string name="ai_draft_empty">입력창에 메시지를 작성하면 보내기 전에 수정하거나 번역할 수 있어요.</string>
+    <string name="ai_draft_empty">AI로 편집할 초안을 입력하세요.</string>
     <string name="ai_original">원문</string>
     <string name="ai_draft_only">작성 중인 이 메시지만 처리해요. 전송 여부는 직접 결정할 수 있어요.</string>
     <string name="ai_length">메시지를 4,000자 이내로 줄여 주세요.</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">작성 중인 메시지를 수정했어요.</string>
     <string name="ai_undo">실행 취소</string>
     <string name="ai_draft_changed">작성 중인 메시지가 변경되어 최근 수정 내용을 유지했어요.</string>
-    <string name="ai_offer">최근 메시지를 번역할까요?</string>
     <string name="ai_high">위험도 높음</string>
     <string name="ai_medium">위험도 보통</string>
     <string name="ai_low">위험 징후가 적음</string>
@@ -100,7 +93,6 @@
         <item>자세하게</item>
         <item>이모지 추가</item>
         <item>이모지 삭제</item>
-        <item>보내기 전에 번역</item>
     </string-array>
     <string-array name="ai_questions">
         <item>제출 기한이 언제인가요?</item>

@@ -38,6 +38,8 @@ public class RoomService {
                            String status, String membership, boolean selected, Instant createdAt,
                            Instant connectedAt, List<Participant> participants) {}
     public record Signal(long target, String kind, String payload) {}
+    // A zero target addresses all invitees. A join/decline silences only that account's devices.
+    public record RoomAlert(long roomId, long target, boolean dismiss) {}
 
     public Snapshot start(CurrentUser me, long chat, String media, UUID key) {
         if (key == null || media == null || !Set.of("VIDEO","AUDIO").contains(media)) throw CallService.invalid();
@@ -68,6 +70,7 @@ public class RoomService {
         var members = rooms.members(id);
         if (members.size()<2) throw conflict("NO_PARTICIPANTS");
         notifyRoom(room,members,"room.incoming");
+        events.publishEvent(new RoomAlert(id, 0, false));
         return snapshot(me,room,members);
     }
 
@@ -122,6 +125,10 @@ public class RoomService {
                     "decline".equals(action) ? "REJECTED" : "CANCELLED");
         }
         Room updated = require(id,false);
+        if (updated.endedAt() != null) events.publishEvent(new RoomAlert(id, 0, true));
+        else if ("join".equals(action) || "decline".equals(action)) {
+            events.publishEvent(new RoomAlert(id, me.userId(), true));
+        }
         notifyRoom(updated,before,"room.changed");
         return snapshot(me,updated,rooms.members(id));
     }

@@ -25,16 +25,13 @@ final class ChatAi {
     private final ChatAiWriting writing;
     private final ChatAiRequests requests;
     private final MessageAdapter adapter;
-    private final ChatTranslation translation;
-    private final Runnable translateNext = this::translateNext;
 
     ChatAi(ChatConversationActivity host, long room, EditText composer, MessageAdapter adapter,
-           ChatTranslation translation, LongConsumer locate) {
+           LongConsumer locate) {
         this.host = host;
         this.room = room;
         this.path = "/conversations/" + room + "/ai/";
         this.adapter = adapter;
-        this.translation = translation;
         requests = new ChatAiRequests(host);
         state = new ViewModelProvider(host).get(ChatAiState.class);
         state.bind(host.sessionIdentity(), room);
@@ -109,41 +106,13 @@ final class ChatAi {
         if (retry != null) sheet.action(R.string.chat_retry, retry);
     }
 
-    void received(List<JSONObject> data, boolean initial) {
-        if (!host.foreground || host.sessionIdentity() == null || data.isEmpty()) return;
+    void received(List<JSONObject> data) {
+        if (!host.foreground || host.sessionIdentity() == null) return;
         long previous = state.newest;
-        long candidate = 0;
         for (JSONObject message : data) {
-            long id = ChatData.id(message, "messageId");
-            if (id <= previous) continue;
-            state.newest = Math.max(state.newest, id);
-            if (!"TEXT".equals(message.optString("type"))) continue;
-            MessageRow row = adapter.message(id);
-            if (row == null || !row.textMessage || row.own) continue;
-            candidate = Math.max(candidate, id);
-            if (!initial && settings.auto()) state.queue(id);
+            state.newest = Math.max(state.newest, ChatData.id(message, "messageId"));
         }
         if (state.newest > previous) writing.invalidateReplies();
-        if (!state.auto.isEmpty() && !translation.processing() && !host.main.hasCallbacks(translateNext)) {
-            host.main.postDelayed(translateNext, 300);
-        }
-        if (candidate > 0 && !settings.auto()) writing.offerTranslation(adapter.message(candidate));
-    }
-
-    void translate(long id) {
-        if (!context()) return;
-        settings.chooseLanguage(code -> {
-            sheet.close();
-            translation.contextual(id, code, settings.mode(), settings.fallback(),
-                    () -> host.main.postDelayed(translateNext, 300));
-        });
-    }
-
-    private void translateNext() {
-        if (!host.foreground || !settings.auto() || state.auto.isEmpty() || translation.processing()) return;
-        long id = state.auto.remove();
-        translation.contextual(id, settings.language(), settings.mode(), settings.fallback(),
-                () -> host.main.postDelayed(translateNext, 300));
     }
 
     void safety(MessageRow row, boolean semantic) {
@@ -182,9 +151,6 @@ final class ChatAi {
     }
 
     void stopSuggestions() {
-        host.main.removeCallbacks(translateNext);
-        state.auto.clear();
-        translation.cancelContextual();
         writing.stop();
     }
 

@@ -8,8 +8,6 @@
     <string name="ai_summary">チャットを要約</string>
     <string name="ai_ask">チャットの内容について質問</string>
     <string name="ai_ask_message">このメッセージについて質問</string>
-    <string name="ai_translate">AI で翻訳</string>
-    <string name="ai_standard">標準翻訳</string>
     <string name="ai_settings">AI 設定</string>
     <string name="ai_safety">安全性を確認</string>
     <string name="ai_banner">未読メッセージ %1$d 件を要約</string>
@@ -32,15 +30,11 @@
     <string name="ai_share">他の参加者からのリクエストも含め、AI が自分のメッセージを文脈として使うことを許可する</string>
     <string name="ai_this_chat">この端末でのこのチャットの設定</string>
     <string name="ai_context">チャットの文脈を AI が使用することを許可する</string>
-    <string name="ai_auto">このチャットを開いている間、新着メッセージを翻訳する</string>
-    <string name="ai_fallback">AI が利用できないときは標準翻訳を許可する</string>
-    <string name="ai_auto_note">自動翻訳では、その都度確認せずにメッセージと文脈をサービス提供元に送信する場合があります。標準翻訳では選択したメッセージのみを送信します。</string>
-    <string name="ai_language">AI と自動翻訳の言語</string>
-    <string name="ai_target">翻訳先の言語を選択</string>
+    <string name="ai_language">AI の応答言語</string>
     <string name="ai_save">設定を保存</string>
     <string name="ai_saved">AI 設定を保存しました</string>
     <string name="ai_replies">返信候補を表示</string>
-    <string name="ai_draft_empty">入力欄に下書きを入力すると、送信前に編集や翻訳ができます。</string>
+    <string name="ai_draft_empty">入力欄に下書きを入力すると、AI で編集できます。</string>
     <string name="ai_original">原文</string>
     <string name="ai_draft_only">この下書きのみを処理します。送信するタイミングは自分で決められます。</string>
     <string name="ai_length">下書きを 4,000 文字以内に短くしてください。</string>
@@ -50,7 +44,6 @@
     <string name="ai_inserted">下書きを更新しました</string>
     <string name="ai_undo">元に戻す</string>
     <string name="ai_draft_changed">下書きが変更されたため、最新の編集内容を保持しました。</string>
-    <string name="ai_offer">最新のメッセージを翻訳しますか？</string>
     <string name="ai_high">リスクが高い</string>
     <string name="ai_medium">リスクは中程度</string>
     <string name="ai_low">リスクを示す兆候は少なめです</string>
@@ -100,7 +93,6 @@
         <item>詳しくする</item>
         <item>絵文字を追加</item>
         <item>絵文字を削除</item>
-        <item>送信前に翻訳</item>
     </string-array>
     <string-array name="ai_questions">
         <item>提出期限はいつですか？</item>

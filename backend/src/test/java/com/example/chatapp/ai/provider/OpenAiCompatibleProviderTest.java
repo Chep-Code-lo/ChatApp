@@ -245,7 +245,7 @@ class OpenAiCompatibleProviderTest {
         env.setProperty("AI_FALLBACK_MODEL", "approved");
         var checks = new AtomicInteger();
         try (var client = provider()) {
-            error("AI_SOURCE_CHANGED", () -> client.call(12, "TRANSLATION", SCOPE, "Translate.",
+            error("AI_SOURCE_CHANGED", () -> client.call(12, "WRITING", SCOPE, "Rewrite.",
                     Map.of("text", "Hello"), false, () -> {
                         if (checks.incrementAndGet() == 2) {
                             throw new ApiException(org.springframework.http.HttpStatus.CONFLICT,

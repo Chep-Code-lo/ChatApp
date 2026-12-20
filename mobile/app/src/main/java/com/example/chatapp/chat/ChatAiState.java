@@ -1,20 +1,18 @@
 package com.example.chatapp.chat;
 
 import androidx.lifecycle.ViewModel;
-import java.util.ArrayDeque;
 import java.util.List;
 
 /** Room-scoped transient state. No drafts, questions or generated text go to preferences or saved state. */
 public final class ChatAiState extends ViewModel {
     static final List<String> MODES = List.of("CORRECT_GRAMMAR", "REWRITE", "PROFESSIONAL", "POLITE",
-            "FRIENDLY", "SHORTEN", "EXPAND", "ADD_EMOJI", "REMOVE_EMOJI", "TRANSLATE");
+            "FRIENDLY", "SHORTEN", "EXPAND", "ADD_EMOJI", "REMOVE_EMOJI");
     private Object owner;
     private long room;
     private boolean captured;
     String unreadToken;
     long unread, newest;
     String question = "";
-    final ArrayDeque<Long> auto = new ArrayDeque<>();
     private String before, applied;
 
     void bind(Object identity, long conversation) {
@@ -25,7 +23,6 @@ public final class ChatAiState extends ViewModel {
             unreadToken = before = applied = null;
             unread = newest = 0;
             question = "";
-            auto.clear();
         }
     }
 
@@ -49,10 +46,5 @@ public final class ChatAiState extends ViewModel {
         String restore = current.equals(applied) ? before : null;
         applied = before = null;
         return restore;
-    }
-
-    boolean queue(long id) {
-        if (id <= 0 || auto.contains(id) || auto.size() >= 3) return false;
-        return auto.offer(id);
     }
 }

@@ -16,6 +16,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 import com.example.chatapp.R;
+import com.example.chatapp.group.GroupAddFriendActivity;
 import com.example.chatapp.group.GroupConversationActivity;
 import com.example.chatapp.group.GroupDetailActivity;
 import java.net.URI;
@@ -41,6 +42,8 @@ public class AvatarNavigationTest {
     private volatile boolean wrongUser;
     private volatile boolean friend = true;
     private volatile boolean blocked;
+    private volatile String pendingView;
+    private volatile boolean failInvitations;
     private volatile String sentCard;
     private volatile boolean historyCard;
 
@@ -81,6 +84,31 @@ public class AvatarNavigationTest {
                 body = "{\"userId\":\"" + (wrongUser ? "4" : "3") + "\",\"displayName\":\"Lan\",\"bio\":\"Hello\","
                         + (historyCard ? "\"coverFileId\":\"25\",\"avatarFileId\":\"26\"," : "")
                         + "\"friend\":" + friend + ",\"blockedByMe\":" + blocked + ",\"canContact\":" + !blocked + "}";
+            } else if (path.equals("/api/v1/friend-activity") && "3".equals(chain.request().url().queryParameter("peer"))) {
+                String view = chain.request().url().queryParameter("view");
+                if (failInvitations) status = 503;
+                else if (view != null && view.equals(pendingView)) {
+                    body = "{\"items\":[" + invitation("sent".equals(view), "PENDING") + "],\"hasMore\":false}";
+                }
+            } else if (path.equals("/api/v1/friend-requests") && chain.request().method().equals("POST")) {
+                okio.Buffer buffer = new okio.Buffer();
+                chain.request().body().writeTo(buffer);
+                if (pendingView != null || !"{\"receiverId\":3}".equals(buffer.readUtf8())) status = 409;
+                else {
+                    pendingView = "sent";
+                    status = 201;
+                    body = invitation(true, "PENDING");
+                }
+            } else if (path.equals("/api/v1/friend-requests/81") && chain.request().method().equals("DELETE")
+                    && "sent".equals(pendingView)) {
+                pendingView = null;
+                status = 204;
+                body = "";
+            } else if (path.equals("/api/v1/friend-requests/81/accept") && chain.request().method().equals("POST")
+                    && "received".equals(pendingView)) {
+                pendingView = null;
+                friend = true;
+                body = invitation(false, "ACCEPTED");
             } else if (path.equals("/api/v1/users/me/blocks/3")) {
                 blocked = chain.request().method().equals("PUT");
                 status = 204;
@@ -110,6 +138,67 @@ public class AvatarNavigationTest {
 
     @After public void close() {
         runner.runOnMainSync(ChatActivity::clearSession);
+    }
+
+    private static String invitation(boolean sent, String status) {
+        return "{\"requestId\":81,\"senderId\":" + (sent ? 2 : 3) + ",\"receiverId\":" + (sent ? 3 : 2)
+                + ",\"status\":\"" + status + "\",\"otherUser\":{\"userId\":3,\"displayName\":\"Lan\"}}";
+    }
+
+    @Test public void toolbarOpensFriendSearchWithRequestControls() {
+        try (ActivityScenario<ChatListActivity> ignored =
+                     ActivityScenario.launch(new Intent(app, ChatListActivity.class))) {
+            await(ChatListActivity.class, a -> a.getString(R.string.group_ui_find_title)
+                    .contentEquals(a.findViewById(R.id.chatNew).getContentDescription()));
+            click(ChatListActivity.class, R.id.chatNew);
+            await(GroupAddFriendActivity.class, a -> a.findViewById(R.id.groupSearchFriendInput).isShown()
+                    && a.findViewById(R.id.groupSearchFriendButton).isShown());
+            runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
+            await(ChatListActivity.class, a -> true);
+        }
+    }
+
+    private void awaitInvitation(int label) {
+        await(PublicProfileActivity.class, a -> text(a, R.id.profileAddFriend, a.getString(label))
+                && a.findViewById(R.id.profileAddFriend).isEnabled()
+                && a.findViewById(R.id.profileMessage).isShown() && !a.findViewById(R.id.profileCall).isShown());
+    }
+
+    @Test public void profileSendsOnceAndCanWithdrawAfterRecreation() {
+        friend = false;
+        try (ActivityScenario<PublicProfileActivity> screen =
+                     ActivityScenario.launch(PublicProfileActivity.forUser(app, 3))) {
+            awaitInvitation(R.string.profile_add_friend);
+            screen.onActivity(a -> {
+                a.findViewById(R.id.profileAddFriend).performClick();
+                a.findViewById(R.id.profileAddFriend).performClick();
+            });
+            awaitInvitation(R.string.group_requests_sent);
+            screen.recreate();
+            awaitInvitation(R.string.group_requests_sent);
+            click(PublicProfileActivity.class, R.id.profileAddFriend);
+            confirmDialog();
+            awaitInvitation(R.string.profile_add_friend);
+            assertNull(pendingView);
+            assertEquals(1, java.util.Collections.frequency(paths, "/api/v1/friend-requests"));
+        }
+    }
+
+    @Test public void failedLookupRetriesBeforeAcceptingIncomingInvitation() {
+        friend = false;
+        pendingView = "received";
+        failInvitations = true;
+        try (ActivityScenario<PublicProfileActivity> ignored =
+                     ActivityScenario.launch(PublicProfileActivity.forUser(app, 3))) {
+            awaitInvitation(R.string.group_requests_retry);
+            failInvitations = false;
+            click(PublicProfileActivity.class, R.id.profileAddFriend);
+            awaitInvitation(R.string.group_request_accept);
+            click(PublicProfileActivity.class, R.id.profileAddFriend);
+            await(PublicProfileActivity.class, a -> friend && a.findViewById(R.id.profileCall).isShown()
+                    && !a.findViewById(R.id.profileAddFriend).isShown());
+            assertFalse(paths.contains("/api/v1/friend-requests"));
+        }
     }
 
     @Test public void groupHeaderOpensDetailsThenMemberOpensReadOnlyProfile() {
@@ -168,6 +257,7 @@ public class AvatarNavigationTest {
             click(PublicProfileActivity.class, R.id.profileBlock);
             confirmDialog();
             await(PublicProfileActivity.class, a -> blocked && a.findViewById(R.id.profileBlock).isShown()
+                    && !a.findViewById(R.id.profileAddFriend).isShown()
                     && !a.findViewById(R.id.profileCommunication).isShown());
             click(PublicProfileActivity.class, R.id.profileBlock);
             confirmDialog();
@@ -176,6 +266,7 @@ public class AvatarNavigationTest {
             confirmDialog();
             await(PublicProfileActivity.class, a -> !friend && a.findViewById(R.id.profileMessage).isShown()
                     && !a.findViewById(R.id.profileUnfriend).isShown() && !a.findViewById(R.id.profileCall).isShown());
+            awaitInvitation(R.string.profile_add_friend);
         }
     }
 

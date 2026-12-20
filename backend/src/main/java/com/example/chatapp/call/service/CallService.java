@@ -34,6 +34,7 @@ public class CallService {
     public record Started(Call call, boolean created) {}
     public record Delivery(List<Long> recipients, CurrentUser target, RealtimeEvent<?> event) {}
     public record Incoming(long callee, String id, String name) {}
+    public record StopRinging(long callee, long id) {}
     public record StateChanged(long caller, long callee, long callId) {}
     public interface ControlChannel {
         boolean online(CurrentUser user);
@@ -225,6 +226,9 @@ public class CallService {
     }
 
     private void broadcast(Call call, String type, Object data) {
+        if ("RINGING".equals(call.status())) {
+            events.publishEvent(new StopRinging(call.calleeId(), call.id()));
+        }
         changed(call);
         events.publishEvent(new Delivery(List.of(call.callerId(), call.calleeId()), null, RealtimeEvent.of(type, data)));
     }
