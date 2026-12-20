@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_push_messages">ข้อความใหม่</string>
+    <string name="core_push_calls">สายเรียกเข้า</string>
+    <string name="core_push_message">คุณมีข้อความใหม่</string>
+</resources>

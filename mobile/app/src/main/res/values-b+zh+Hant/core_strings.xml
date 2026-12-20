@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_session_checking">正在驗證登入狀態…</string>
+    <string name="core_session_unavailable">無法驗證已儲存的登入狀態。請再試一次或重新登入。</string>
+    <string name="core_retry">再試一次</string>
+</resources>

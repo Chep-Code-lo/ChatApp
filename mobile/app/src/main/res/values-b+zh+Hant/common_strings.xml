@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_back">返回</string>
+    <string name="common_more">更多選項</string>
+    <string name="common_chat">訊息</string>
+    <string name="common_groups">群組</string>
+    <string name="common_media">媒體</string>
+    <string name="common_profile">個人檔案</string>
+    <string name="common_saved">已儲存</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_confirm">確認</string>
+</resources>

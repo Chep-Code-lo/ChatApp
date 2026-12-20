@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">选择附件</string>
+    <string name="media_upload_limits">JPEG、PNG 或 WebP 图片最大 10 MB。MP4 视频最大 50 MB。PDF、TXT、ZIP 或 Office 文件最大 25 MB。</string>
+    <string name="media_upload_confirm">上传</string>
+    <string name="media_upload_discard">取消选择</string>
+    <string name="media_upload_cancel">取消上传</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">正在上传… %1$d%%</string>
+    <string name="media_upload_invalid">文件为空、无效或格式不受支持。请选择其他文件。</string>
+    <string name="media_upload_too_large">文件过大，请选择较小的文件。</string>
+    <string name="media_upload_failed">无法确认上传是否完成。请检查网络连接后再试。</string>
+    <string name="media_upload_denied">你无权上传此文件。</string>
+    <string name="media_upload_busy">上传请求过多，请稍后重试。</string>
+    <string name="media_upload_no_picker">此设备上没有可用于选择文件的应用。</string>
+</resources>

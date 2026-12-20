@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_push_messages">새 메시지</string>
+    <string name="core_push_calls">수신 전화</string>
+    <string name="core_push_message">새 메시지가 도착했습니다.</string>
+</resources>

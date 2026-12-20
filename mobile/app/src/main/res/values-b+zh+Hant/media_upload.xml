@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">選取附件</string>
+    <string name="media_upload_limits">JPEG、PNG 或 WebP 圖片上限為 10 MB。MP4 影片上限為 50 MB。PDF、TXT、ZIP 或 Office 檔案上限為 25 MB。</string>
+    <string name="media_upload_confirm">上傳</string>
+    <string name="media_upload_discard">取消選取</string>
+    <string name="media_upload_cancel">取消上傳</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">正在上傳… %1$d%%</string>
+    <string name="media_upload_invalid">檔案空白、無效或格式不受支援。請選取其他檔案。</string>
+    <string name="media_upload_too_large">檔案過大，請選取較小的檔案。</string>
+    <string name="media_upload_failed">無法確認上傳是否完成。請檢查網路連線後再試一次。</string>
+    <string name="media_upload_denied">你沒有上傳此檔案的權限。</string>
+    <string name="media_upload_busy">上傳要求過多，請稍後再試。</string>
+    <string name="media_upload_no_picker">此裝置上沒有可供選取檔案的應用程式。</string>
+</resources>

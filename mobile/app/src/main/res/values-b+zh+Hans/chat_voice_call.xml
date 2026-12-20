@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_voice_message">语音消息</string>
+    <string name="chat_voice_play">播放</string>
+    <string name="chat_voice_pause">暂停</string>
+    <string name="chat_voice_recording">正在录音 %1$s</string>
+    <string name="chat_voice_stop">停止录音</string>
+    <string name="chat_voice_permission">请允许使用麦克风，以便录制语音消息或拨打电话。</string>
+    <string name="chat_voice_progress">正在发送语音消息… %1$d%%</string>
+    <string name="chat_voice_retry">重新发送</string>
+    <string name="chat_call_connecting">正在连接…</string>
+    <string name="chat_call_connected">通话中</string>
+    <string name="chat_call_accept">接听</string>
+    <string name="chat_call_reject">拒绝</string>
+    <string name="chat_call_end">挂断</string>
+    <string name="chat_call_failed">无法接通。</string>
+    <string name="chat_call_history">通话记录</string>
+    <string name="chat_call_history_empty">暂无通话记录</string>
+    <string name="chat_call_rejected">已拒绝</string>
+    <string name="chat_call_cancelled">已取消</string>
+    <string name="chat_call_unavailable">无法发起通话，请重试。</string>
+    <string name="chat_call_incoming">来电</string>
+    <string name="chat_call_outgoing">正在呼叫…</string>
+    <string name="chat_call_missed">未接来电</string>
+    <string name="chat_call_declined">通话已被拒绝。</string>
+    <string name="chat_call_ended">通话已结束。</string>
+</resources>

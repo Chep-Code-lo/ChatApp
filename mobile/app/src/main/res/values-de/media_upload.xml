@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">Anhang auswählen</string>
+    <string name="media_upload_limits">JPEG-, PNG- oder WebP-Bilder bis 10 MB. MP4-Videos bis 50 MB. PDF-, TXT-, ZIP- oder Office-Dateien bis 25 MB.</string>
+    <string name="media_upload_confirm">Hochladen</string>
+    <string name="media_upload_discard">Auswahl aufheben</string>
+    <string name="media_upload_cancel">Upload abbrechen</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">Wird hochgeladen… %1$d %%</string>
+    <string name="media_upload_invalid">Diese Datei ist leer, ungültig oder wird nicht unterstützt. Wähle eine andere Datei.</string>
+    <string name="media_upload_too_large">Diese Datei ist zu groß. Wähle eine kleinere Datei.</string>
+    <string name="media_upload_failed">Es ist unklar, ob der Upload abgeschlossen ist. Prüfe deine Verbindung, bevor du es erneut versuchst.</string>
+    <string name="media_upload_denied">Du darfst diese Datei nicht hochladen.</string>
+    <string name="media_upload_busy">Zu viele Upload-Anfragen. Warte kurz und versuche es erneut.</string>
+    <string name="media_upload_no_picker">Auf diesem Gerät gibt es keine App zur Dateiauswahl.</string>
+</resources>

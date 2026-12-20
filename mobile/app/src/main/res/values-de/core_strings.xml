@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_session_checking">Sitzung wird überprüft…</string>
+    <string name="core_session_unavailable">Deine gespeicherte Sitzung konnte nicht überprüft werden. Versuche es erneut oder melde dich an.</string>
+    <string name="core_retry">Erneut versuchen</string>
+</resources>

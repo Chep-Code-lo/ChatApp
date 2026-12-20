@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_voice_message">ข้อความเสียง</string>
+    <string name="chat_voice_play">เล่น</string>
+    <string name="chat_voice_pause">หยุดชั่วคราว</string>
+    <string name="chat_voice_recording">กำลังบันทึกเสียง %1$s</string>
+    <string name="chat_voice_stop">หยุดบันทึก</string>
+    <string name="chat_voice_permission">โปรดอนุญาตให้ใช้ไมโครโฟนเพื่อบันทึกข้อความเสียงหรือโทรออก</string>
+    <string name="chat_voice_progress">กำลังส่งข้อความเสียง… %1$d%%</string>
+    <string name="chat_voice_retry">ส่งอีกครั้ง</string>
+    <string name="chat_call_connecting">กำลังเชื่อมต่อ…</string>
+    <string name="chat_call_connected">กำลังสนทนา</string>
+    <string name="chat_call_accept">รับสาย</string>
+    <string name="chat_call_reject">ปฏิเสธ</string>
+    <string name="chat_call_end">วางสาย</string>
+    <string name="chat_call_failed">เชื่อมต่อสายไม่ได้</string>
+    <string name="chat_call_history">ประวัติการโทร</string>
+    <string name="chat_call_history_empty">ยังไม่มีการโทร</string>
+    <string name="chat_call_rejected">ปฏิเสธแล้ว</string>
+    <string name="chat_call_cancelled">ยกเลิกแล้ว</string>
+    <string name="chat_call_unavailable">เริ่มการโทรไม่ได้ โปรดลองอีกครั้ง</string>
+    <string name="chat_call_incoming">สายเรียกเข้า</string>
+    <string name="chat_call_outgoing">กำลังโทร…</string>
+    <string name="chat_call_missed">สายที่ไม่ได้รับ</string>
+    <string name="chat_call_declined">สายถูกปฏิเสธ</string>
+    <string name="chat_call_ended">สิ้นสุดการโทรแล้ว</string>
+</resources>

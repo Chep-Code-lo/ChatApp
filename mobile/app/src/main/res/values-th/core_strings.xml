@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_session_checking">กำลังตรวจสอบเซสชันของคุณ…</string>
+    <string name="core_session_unavailable">ยืนยันเซสชันที่บันทึกไว้ไม่ได้ โปรดลองอีกครั้งหรือเข้าสู่ระบบ</string>
+    <string name="core_retry">ลองอีกครั้ง</string>
+</resources>

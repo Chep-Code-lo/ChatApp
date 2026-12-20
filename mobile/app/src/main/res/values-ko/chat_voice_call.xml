@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_voice_message">음성 메시지</string>
+    <string name="chat_voice_play">재생</string>
+    <string name="chat_voice_pause">일시 정지</string>
+    <string name="chat_voice_recording">녹음 중 %1$s</string>
+    <string name="chat_voice_stop">녹음 중지</string>
+    <string name="chat_voice_permission">음성 메시지를 녹음하거나 전화를 걸려면 마이크 접근을 허용하세요.</string>
+    <string name="chat_voice_progress">음성 메시지 보내는 중… %1$d%%</string>
+    <string name="chat_voice_retry">다시 보내기</string>
+    <string name="chat_call_connecting">연결 중…</string>
+    <string name="chat_call_connected">통화 중</string>
+    <string name="chat_call_accept">받기</string>
+    <string name="chat_call_reject">거절</string>
+    <string name="chat_call_end">통화 종료</string>
+    <string name="chat_call_failed">통화를 연결하지 못했습니다.</string>
+    <string name="chat_call_history">통화 기록</string>
+    <string name="chat_call_history_empty">아직 통화 기록이 없습니다</string>
+    <string name="chat_call_rejected">거절됨</string>
+    <string name="chat_call_cancelled">취소됨</string>
+    <string name="chat_call_unavailable">통화를 시작하지 못했습니다. 다시 시도하세요.</string>
+    <string name="chat_call_incoming">수신 전화</string>
+    <string name="chat_call_outgoing">전화 거는 중…</string>
+    <string name="chat_call_missed">부재중 전화</string>
+    <string name="chat_call_declined">통화가 거절되었습니다.</string>
+    <string name="chat_call_ended">통화가 종료되었습니다.</string>
+</resources>

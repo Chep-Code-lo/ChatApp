@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_voice_message">Sprachnachricht</string>
+    <string name="chat_voice_play">Abspielen</string>
+    <string name="chat_voice_pause">Pause</string>
+    <string name="chat_voice_recording">Aufnahme %1$s</string>
+    <string name="chat_voice_stop">Aufnahme stoppen</string>
+    <string name="chat_voice_permission">Erlaube den Mikrofonzugriff, um Sprachnachrichten aufzunehmen oder Anrufe zu tätigen.</string>
+    <string name="chat_voice_progress">Sprachnachricht wird gesendet… %1$d %%</string>
+    <string name="chat_voice_retry">Erneut senden</string>
+    <string name="chat_call_connecting">Verbindung wird hergestellt…</string>
+    <string name="chat_call_connected">Im Gespräch</string>
+    <string name="chat_call_accept">Annehmen</string>
+    <string name="chat_call_reject">Ablehnen</string>
+    <string name="chat_call_end">Auflegen</string>
+    <string name="chat_call_failed">Anrufverbindung fehlgeschlagen.</string>
+    <string name="chat_call_history">Anrufliste</string>
+    <string name="chat_call_history_empty">Noch keine Anrufe</string>
+    <string name="chat_call_rejected">Abgelehnt</string>
+    <string name="chat_call_cancelled">Abgebrochen</string>
+    <string name="chat_call_unavailable">Anruf konnte nicht gestartet werden. Versuche es erneut.</string>
+    <string name="chat_call_incoming">Eingehender Anruf</string>
+    <string name="chat_call_outgoing">Anruf wird gestartet…</string>
+    <string name="chat_call_missed">Verpasster Anruf</string>
+    <string name="chat_call_declined">Anruf abgelehnt.</string>
+    <string name="chat_call_ended">Anruf beendet.</string>
+</resources>

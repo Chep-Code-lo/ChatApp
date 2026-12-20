@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">添付ファイルを選択</string>
+    <string name="media_upload_limits">JPEG、PNG、WebP 画像は 10 MB まで。MP4 動画は 50 MB まで。PDF、TXT、ZIP、Office ファイルは 25 MB まで。</string>
+    <string name="media_upload_confirm">アップロード</string>
+    <string name="media_upload_discard">選択を解除</string>
+    <string name="media_upload_cancel">アップロードをキャンセル</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">アップロード中… %1$d%%</string>
+    <string name="media_upload_invalid">ファイルが空か無効であるか、非対応の形式です。別のファイルを選択してください。</string>
+    <string name="media_upload_too_large">ファイルが大きすぎます。サイズの小さいファイルを選択してください。</string>
+    <string name="media_upload_failed">アップロードが完了したか確認できませんでした。接続状況を確認してから再試行してください。</string>
+    <string name="media_upload_denied">このファイルをアップロードする権限がありません。</string>
+    <string name="media_upload_busy">アップロードのリクエストが多すぎます。しばらくしてから再試行してください。</string>
+    <string name="media_upload_no_picker">この端末にはファイルを選択できるアプリがありません。</string>
+</resources>

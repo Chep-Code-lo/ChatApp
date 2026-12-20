@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chat_voice_message">Mensaje de voz</string>
+    <string name="chat_voice_play">Reproducir</string>
+    <string name="chat_voice_pause">Pausar</string>
+    <string name="chat_voice_recording">Grabando %1$s</string>
+    <string name="chat_voice_stop">Detener grabación</string>
+    <string name="chat_voice_permission">Permite el acceso al micrófono para grabar mensajes de voz o hacer llamadas.</string>
+    <string name="chat_voice_progress">Enviando mensaje de voz… %1$d %%</string>
+    <string name="chat_voice_retry">Reenviar</string>
+    <string name="chat_call_connecting">Conectando…</string>
+    <string name="chat_call_connected">En llamada</string>
+    <string name="chat_call_accept">Aceptar</string>
+    <string name="chat_call_reject">Rechazar</string>
+    <string name="chat_call_end">Colgar</string>
+    <string name="chat_call_failed">No se pudo conectar la llamada.</string>
+    <string name="chat_call_history">Historial de llamadas</string>
+    <string name="chat_call_history_empty">Aún no hay llamadas</string>
+    <string name="chat_call_rejected">Rechazada</string>
+    <string name="chat_call_cancelled">Cancelada</string>
+    <string name="chat_call_unavailable">No se pudo iniciar la llamada. Inténtalo de nuevo.</string>
+    <string name="chat_call_incoming">Llamada entrante</string>
+    <string name="chat_call_outgoing">Llamando…</string>
+    <string name="chat_call_missed">Llamada perdida</string>
+    <string name="chat_call_declined">Llamada rechazada.</string>
+    <string name="chat_call_ended">Llamada finalizada.</string>
+</resources>

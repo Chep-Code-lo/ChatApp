@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">เลือกไฟล์แนบ</string>
+    <string name="media_upload_limits">รูปภาพ JPEG, PNG หรือ WebP ไม่เกิน 10 MB วิดีโอ MP4 ไม่เกิน 50 MB ไฟล์ PDF, TXT, ZIP หรือ Office ไม่เกิน 25 MB</string>
+    <string name="media_upload_confirm">อัปโหลด</string>
+    <string name="media_upload_discard">ยกเลิกการเลือก</string>
+    <string name="media_upload_cancel">ยกเลิกการอัปโหลด</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">กำลังอัปโหลด… %1$d%%</string>
+    <string name="media_upload_invalid">ไฟล์นี้ว่างเปล่า ไม่ถูกต้อง หรือเป็นประเภทที่ไม่รองรับ โปรดเลือกไฟล์อื่น</string>
+    <string name="media_upload_too_large">ไฟล์นี้ใหญ่เกินไป โปรดเลือกไฟล์ที่เล็กกว่า</string>
+    <string name="media_upload_failed">ยืนยันไม่ได้ว่าอัปโหลดเสร็จแล้วหรือไม่ โปรดตรวจสอบการเชื่อมต่อก่อนลองอีกครั้ง</string>
+    <string name="media_upload_denied">คุณไม่มีสิทธิ์อัปโหลดไฟล์นี้</string>
+    <string name="media_upload_busy">มีคำขออัปโหลดมากเกินไป โปรดรอสักครู่แล้วลองอีกครั้ง</string>
+    <string name="media_upload_no_picker">ไม่มีแอปในอุปกรณ์นี้ที่ใช้เลือกไฟล์ได้</string>
+</resources>

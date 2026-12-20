@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_session_checking">Verificando tu sesión…</string>
+    <string name="core_session_unavailable">No se pudo verificar tu sesión guardada. Inténtalo de nuevo o inicia sesión.</string>
+    <string name="core_retry">Reintentar</string>
+</resources>

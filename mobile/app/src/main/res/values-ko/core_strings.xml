@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_session_checking">로그인 상태 확인 중…</string>
+    <string name="core_session_unavailable">저장된 세션을 확인하지 못했습니다. 다시 시도하거나 로그인하세요.</string>
+    <string name="core_retry">다시 시도</string>
+</resources>

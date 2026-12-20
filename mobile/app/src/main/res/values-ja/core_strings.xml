@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_session_checking">ログイン状態を確認中…</string>
+    <string name="core_session_unavailable">保存されたログイン情報を確認できませんでした。もう一度試すか、ログインしてください。</string>
+    <string name="core_retry">再試行</string>
+</resources>

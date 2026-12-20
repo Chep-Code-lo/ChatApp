@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_push_messages">Nouveaux messages</string>
+    <string name="core_push_calls">Appels entrants</string>
+    <string name="core_push_message">Vous avez reçu un nouveau message.</string>
+</resources>

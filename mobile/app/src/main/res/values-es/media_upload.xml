@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">Elegir un archivo adjunto</string>
+    <string name="media_upload_limits">Imágenes JPEG, PNG o WebP de hasta 10 MB. Vídeos MP4 de hasta 50 MB. Archivos PDF, TXT, ZIP u Office de hasta 25 MB.</string>
+    <string name="media_upload_confirm">Subir</string>
+    <string name="media_upload_discard">Deseleccionar</string>
+    <string name="media_upload_cancel">Cancelar subida</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">Subiendo… %1$d %%</string>
+    <string name="media_upload_invalid">Este archivo está vacío, no es válido o no es compatible. Elige otro.</string>
+    <string name="media_upload_too_large">Este archivo es demasiado grande. Elige uno más pequeño.</string>
+    <string name="media_upload_failed">No se pudo confirmar si la subida finalizó. Comprueba tu conexión antes de volver a intentarlo.</string>
+    <string name="media_upload_denied">No tienes permiso para subir este archivo.</string>
+    <string name="media_upload_busy">Demasiadas solicitudes de subida. Espera un momento y vuelve a intentarlo.</string>
+    <string name="media_upload_no_picker">Ninguna aplicación de este dispositivo permite seleccionar archivos.</string>
+</resources>

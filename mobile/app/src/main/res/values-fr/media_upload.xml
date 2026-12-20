@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_upload_choose">Choisir une pièce jointe</string>
+    <string name="media_upload_limits">Images JPEG, PNG ou WebP jusqu’à 10 Mo. Vidéos MP4 jusqu’à 50 Mo. Fichiers PDF, TXT, ZIP ou Office jusqu’à 25 Mo.</string>
+    <string name="media_upload_confirm">Importer</string>
+    <string name="media_upload_discard">Désélectionner</string>
+    <string name="media_upload_cancel">Annuler l’importation</string>
+    <string name="media_upload_metadata">%1$s · %2$s</string>
+    <string name="media_upload_progress">Importation… %1$d %%</string>
+    <string name="media_upload_invalid">Ce fichier est vide, non valide ou non pris en charge. Choisissez un autre fichier.</string>
+    <string name="media_upload_too_large">Ce fichier est trop volumineux. Choisissez un fichier plus petit.</string>
+    <string name="media_upload_failed">Impossible de confirmer la fin de l’importation. Vérifiez votre connexion avant de réessayer.</string>
+    <string name="media_upload_denied">Vous n’avez pas l’autorisation d’importer ce fichier.</string>
+    <string name="media_upload_busy">Trop de demandes d’importation. Patientez un instant et réessayez.</string>
+    <string name="media_upload_no_picker">Aucune application sur cet appareil ne permet de sélectionner des fichiers.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="core_push_messages">新着メッセージ</string>
+    <string name="core_push_calls">着信</string>
+    <string name="core_push_message">新しいメッセージが届きました。</string>
+</resources>
