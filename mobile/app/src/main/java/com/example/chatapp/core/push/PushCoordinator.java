@@ -13,7 +13,8 @@ import com.google.firebase.messaging.FirebaseMessaging;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -46,7 +47,10 @@ public final class PushCoordinator {
     private final ThreadPoolExecutor uploads = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private final AtomicLong tokenVersion = new AtomicLong();
-    private final LinkedHashSet<String> handled = new LinkedHashSet<>();
+    private static final int HISTORY_LIMIT = 256;
+    // Main thread only. A non-null value identifies a message notice that may still be posted.
+    private final LinkedHashMap<String, PushEvent> handled = new LinkedHashMap<>();
+    private final LinkedHashMap<Long, Long> readThrough = new LinkedHashMap<>();
     private SessionManager.Session bound;
     private volatile boolean signedOut;
     private Target pending;
@@ -72,12 +76,17 @@ public final class PushCoordinator {
         pending = null;
     }
 
-    public Target takeTarget(Supplier<String> source) {
+    public Target peekTarget(Supplier<String> source) {
         if (pending == null || bound == null || bound != source) return null;
-        Target target = pending;
-        pending = null;
-        return !signedOut && bound.get() != null && target.owner == bound.accountId
-                && target.until > System.currentTimeMillis() ? target : null;
+        if (signedOut || bound.get() == null || pending.owner != bound.accountId
+                || pending.until <= System.currentTimeMillis()) pending = null;
+        return pending;
+    }
+
+    public Target takeTarget(Supplier<String> source) {
+        Target target = peekTarget(source);
+        if (target != null) pending = null;
+        return target;
     }
 
     private PushCoordinator(Context app) {
@@ -96,7 +105,9 @@ public final class PushCoordinator {
         if (sessions.currentHandle() != owner || session.accountId != owner.accountId || owner.get() == null) return;
         if (bound != session) {
             tokenVersion.incrementAndGet();
+            if (bound != null) clearTarget();
             handled.clear();
+            readThrough.clear();
             notifications.clear();
             bound = session;
         }
@@ -110,6 +121,7 @@ public final class PushCoordinator {
         tokenVersion.incrementAndGet();
         bound = null;
         handled.clear();
+        readThrough.clear();
         notifications.clear();
         uploads.execute(device::forget);
         // The backend removes the device link when Auth revokes this session.
@@ -171,20 +183,30 @@ public final class PushCoordinator {
             if (event.call) notifications.cancel(event.key());
             return;
         }
+        if (!event.call && event.id <= readThrough.getOrDefault(event.conversationId, 0L)) return;
         if (!remember(event.key())) return;
         if (bound != null && bound.get() != null && bound.accountId == owner.accountId
                 && ChatActivity.onVerifiedPush(bound, event.call ? event.id : 0, event.conversationId)) return;
+        if (!event.call) handled.put(event.key(), event);
         notifications.show(event, lifetime, owner.accountId);
     }
 
-    /** WS and REST can finish in either order. Never count a push as another message. */
+    /** WS delivery for another room must neither consume a future push nor cancel a posted one. */
     public void realtime(Supplier<String> source, String type, JSONObject data) {
-        if (source != bound || bound == null || data == null) return;
+        if (source != bound || bound == null || bound.get() == null || data == null || type == null) return;
         switch (type) {
             case "message.created":
                 long conversation = PushEvent.id(data.opt("conversationId"));
                 long message = PushEvent.id(data.opt("messageId"));
-                if (conversation > 0 && message > 0) handledByChat("m:" + conversation + ":" + message);
+                if (conversation > 0 && message > 0 && ChatActivity.displaysMessage(source, data)) {
+                    handledByChat("m:" + conversation + ":" + message);
+                }
+                break;
+            case "conversation.read":
+                if (PushEvent.id(data.opt("userId")) == bound.accountId) {
+                    messagesRead(source, PushEvent.id(data.opt("conversationId")),
+                            PushEvent.id(data.opt("lastReadMessageId")));
+                }
                 break;
             case "call.accepted":
             case "call.rejected":
@@ -196,18 +218,34 @@ public final class PushCoordinator {
         }
     }
 
+    /** Use only a server-confirmed read marker for the signed-in account, including its other devices. */
+    public void messagesRead(Supplier<String> source, long conversation, long marker) {
+        if (bound == null || source != bound || bound.get() == null || conversation <= 0
+                || marker <= readThrough.getOrDefault(conversation, 0L)) return;
+        readThrough.put(conversation, marker);
+        if (readThrough.size() > HISTORY_LIMIT) readThrough.remove(readThrough.keySet().iterator().next());
+        for (Map.Entry<String, PushEvent> entry : handled.entrySet()) {
+            PushEvent event = entry.getValue();
+            if (event != null && event.conversationId == conversation && event.id <= marker) {
+                notifications.cancel(entry.getKey());
+                entry.setValue(null);
+            }
+        }
+    }
+
     public void callHandled(Supplier<String> source, long id) {
         if (bound != null && bound == source && id > 0) handledByChat("c:" + id);
     }
 
     private void handledByChat(String key) {
-        remember(key);
+        if (!remember(key)) handled.put(key, null);
         notifications.cancel(key);
     }
 
     private boolean remember(String key) {
-        if (!handled.add(key)) return false;
-        if (handled.size() > 256) handled.remove(handled.iterator().next());
+        if (handled.containsKey(key)) return false;
+        handled.put(key, null);
+        if (handled.size() > HISTORY_LIMIT) handled.remove(handled.keySet().iterator().next());
         return true;
     }
 }

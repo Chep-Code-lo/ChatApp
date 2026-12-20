@@ -1,6 +1,5 @@
 package com.example.chatapp.chat;
 
-import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -365,9 +364,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
     final void openConversation(long id, long anchor, ConversationRow.Type type) {
         openedId = id;
         if (type == ConversationRow.Type.GROUP) {
-            // GroupActivity.groupId reads the decimal chat_id extra.
-            startActivity(new Intent(this, GroupConversationActivity.class)
-                    .putExtra("chat_id", Long.toString(id)));
+            startActivity(GroupConversationActivity.intent(this, id, anchor));
         } else {
             startActivity(ChatConversationActivity.intent(this, id, anchor));
         }
