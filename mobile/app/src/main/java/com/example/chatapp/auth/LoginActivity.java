@@ -11,11 +11,9 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -35,7 +33,6 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -56,7 +53,6 @@ public class LoginActivity extends AppCompatActivity {
             1, 1, 30, TimeUnit.SECONDS, new ArrayBlockingQueue<>(4));
     private AuthSessionManager sessions;
     private long attempt;
-    private AlertDialog totpDialog;
 
     interface Services {
         LoginApi.Transport transport();
@@ -325,10 +321,6 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void submit() {
-        submit(null);
-    }
-
-    private void submit(String totpCode) {
         if (submitting || retryAt > SystemClock.elapsedRealtime()) return;
         status.setVisibility(View.GONE);
         String number = phone.getText() == null ? "" : phone.getText().toString();
@@ -351,7 +343,7 @@ public class LoginActivity extends AppCompatActivity {
         long request = ++generation;
         attempt = sessions.beginLogin();
         try {
-            String body = LoginApi.request(number, password.getText().toString(), totpCode);
+            String body = LoginApi.request(number, password.getText().toString());
             pending = current.transport().postJson(LoginApi.URL, body, new LoginApi.Callback() {
                 @Override public void response(int http, String json, String retryAfter) {
                     deliver(LoginApi.parse(http, json, retryAfter));
@@ -424,8 +416,6 @@ public class LoginActivity extends AppCompatActivity {
         switch (result.error) {
             case INVALID_CREDENTIALS: show(R.string.auth_invalid_credentials); break;
             case INCOMPLETE: show(R.string.auth_login_incomplete); break;
-            case TWO_FACTOR_REQUIRED: promptTotpCode(null); break;
-            case INVALID_TOTP_CODE: promptTotpCode(getString(R.string.auth_totp_invalid)); break;
             case VALIDATION: show(R.string.auth_login_validation); break;
             case UNAVAILABLE: show(R.string.auth_login_service); break;
             case NETWORK: show(R.string.auth_login_network); break;
@@ -481,51 +471,6 @@ public class LoginActivity extends AppCompatActivity {
         pending = null;
         setSubmitting(false);
         super.onStop();
-    }
-
-    private void promptTotpCode(String initialError) {
-        if (isFinishing() || isDestroyed()) return;
-        View content = getLayoutInflater().inflate(R.layout.auth_dialog_totp_code, null);
-        TextInputLayout codeLayout = content.findViewById(R.id.authTotpCodeLayout);
-        EditText codeInput = content.findViewById(R.id.authTotpCode);
-        if (initialError != null) codeLayout.setError(initialError);
-        codeInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) { codeLayout.setError(null); }
-        });
-        if (totpDialog != null) totpDialog.dismiss();
-        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.auth_totp_title)
-                .setMessage(R.string.auth_totp_login_prompt)
-                .setView(content)
-                .setNegativeButton(R.string.common_cancel, null)
-                .setPositiveButton(R.string.auth_totp_verify, null)
-                .create();
-        dialog.setOnShowListener(shown -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            String code = codeInput.getText() == null ? "" : codeInput.getText().toString().strip();
-            if (!code.matches("[0-9]{6}")) {
-                codeLayout.setError(getString(R.string.auth_totp_format_error));
-                codeInput.requestFocus();
-                return;
-            }
-            codeInput.getText().clear();
-            dialog.dismiss();
-            submit(code);
-        }));
-        dialog.setOnDismissListener(d -> {
-            if (totpDialog == dialog) totpDialog = null;
-        });
-        totpDialog = dialog;
-        dialog.show();
-    }
-
-    @Override protected void onDestroy() {
-        if (totpDialog != null) {
-            totpDialog.dismiss();
-            totpDialog = null;
-        }
-        super.onDestroy();
     }
 
     private void setSubmitting(boolean active) {

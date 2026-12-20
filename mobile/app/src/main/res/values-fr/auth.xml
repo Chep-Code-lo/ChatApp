@@ -133,4 +133,13 @@
     <string name="auth_profile_load_failed">Impossible de charger le profil.</string>
     <string name="auth_saved">Profil enregistré.</string>
     <string name="auth_account_exists">Compte existant. Connectez-vous.</string>
+    <string name="auth_delete_account">Supprimer le compte</string>
+    <string name="auth_delete_account_title">Supprimer le compte ?</string>
+    <string name="auth_delete_account_body">Votre compte sera définitivement désactivé et vous serez déconnecté sur tous vos appareils. Saisissez votre mot de passe actuel pour confirmer.</string>
+    <string name="auth_account_deleted">Compte supprimé.</string>
+    <string name="auth_photo_options_title">Photo de profil</string>
+    <string name="auth_take_photo">Prendre une photo</string>
+    <string name="auth_delete_photo">Supprimer la photo</string>
+    <string name="auth_photo_tap_hint">Appuyez sur la photo pour la modifier</string>
+    <string name="auth_camera_unavailable">Aucune application photo n’est disponible sur cet appareil.</string>
 </resources>

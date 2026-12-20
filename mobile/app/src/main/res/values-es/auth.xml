@@ -133,4 +133,13 @@
     <string name="auth_profile_load_failed">No se pudo cargar el perfil.</string>
     <string name="auth_saved">Perfil guardado.</string>
     <string name="auth_account_exists">La cuenta ya existe. Inicia sesión.</string>
+    <string name="auth_delete_account">Eliminar cuenta</string>
+    <string name="auth_delete_account_title">¿Eliminar la cuenta?</string>
+    <string name="auth_delete_account_body">Tu cuenta se desactivará de forma permanente y se cerrará la sesión en todos los dispositivos. Introduce tu contraseña actual para confirmar.</string>
+    <string name="auth_account_deleted">Cuenta eliminada.</string>
+    <string name="auth_photo_options_title">Foto de perfil</string>
+    <string name="auth_take_photo">Hacer una foto</string>
+    <string name="auth_delete_photo">Eliminar foto</string>
+    <string name="auth_photo_tap_hint">Toca la foto para cambiarla</string>
+    <string name="auth_camera_unavailable">No hay ninguna aplicación de cámara disponible en este dispositivo.</string>
 </resources>

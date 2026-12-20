@@ -133,4 +133,13 @@
     <string name="auth_profile_load_failed">プロフィールを読み込めません。</string>
     <string name="auth_saved">保存しました。</string>
     <string name="auth_account_exists">登録済みです。ログインしてください。</string>
+    <string name="auth_delete_account">アカウントを削除</string>
+    <string name="auth_delete_account_title">アカウントを削除しますか？</string>
+    <string name="auth_delete_account_body">アカウントは永久に無効になり、すべての端末からログアウトします。確認のため、現在のパスワードを入力してください。</string>
+    <string name="auth_account_deleted">アカウントを削除しました。</string>
+    <string name="auth_photo_options_title">プロフィール写真</string>
+    <string name="auth_take_photo">写真を撮る</string>
+    <string name="auth_delete_photo">写真を削除</string>
+    <string name="auth_photo_tap_hint">写真をタップして変更</string>
+    <string name="auth_camera_unavailable">この端末で使用できるカメラアプリがありません。</string>
 </resources>

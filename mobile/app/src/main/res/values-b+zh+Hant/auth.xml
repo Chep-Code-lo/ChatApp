@@ -133,4 +133,13 @@
     <string name="auth_profile_load_failed">無法載入個人資料。</string>
     <string name="auth_saved">個人資料已儲存。</string>
     <string name="auth_account_exists">帳號已存在，請登入。</string>
+    <string name="auth_delete_account">刪除帳號</string>
+    <string name="auth_delete_account_title">要刪除帳號嗎？</string>
+    <string name="auth_delete_account_body">帳號將永久停用，所有裝置都會登出。請輸入目前的密碼以確認。</string>
+    <string name="auth_account_deleted">帳號已刪除。</string>
+    <string name="auth_photo_options_title">個人頭像</string>
+    <string name="auth_take_photo">拍照</string>
+    <string name="auth_delete_photo">刪除相片</string>
+    <string name="auth_photo_tap_hint">輕觸頭像即可更換</string>
+    <string name="auth_camera_unavailable">此裝置上沒有可用的相機應用程式。</string>
 </resources>

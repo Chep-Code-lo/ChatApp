@@ -58,7 +58,6 @@
         <activity android:name=".auth.ProfileActivity" android:exported="false" />
         <activity android:name=".auth.profile.EditProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".auth.profile.SettingsActivity" android:exported="false" />
-        <activity android:name=".auth.profile.TwoFactorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".core.push.PushEntryActivity" android:exported="false"
             android:excludeFromRecents="true" />
         <activity android:name=".chat.ChatListActivity" android:exported="false" />

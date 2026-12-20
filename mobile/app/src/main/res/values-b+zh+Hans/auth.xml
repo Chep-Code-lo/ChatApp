@@ -133,4 +133,13 @@
     <string name="auth_profile_load_failed">无法加载个人资料。</string>
     <string name="auth_saved">个人资料已保存。</string>
     <string name="auth_account_exists">账号已存在，请登录。</string>
+    <string name="auth_delete_account">删除账号</string>
+    <string name="auth_delete_account_title">删除账号？</string>
+    <string name="auth_delete_account_body">账号将被永久停用，所有设备都会退出登录。请输入当前密码以确认。</string>
+    <string name="auth_account_deleted">账号已删除。</string>
+    <string name="auth_photo_options_title">个人头像</string>
+    <string name="auth_take_photo">拍照</string>
+    <string name="auth_delete_photo">删除照片</string>
+    <string name="auth_photo_tap_hint">点击头像即可更换</string>
+    <string name="auth_camera_unavailable">此设备上没有可用的相机应用。</string>
 </resources>

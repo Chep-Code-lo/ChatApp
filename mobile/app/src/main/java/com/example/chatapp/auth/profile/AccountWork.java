@@ -39,8 +39,6 @@ public final class AccountWork extends AndroidViewModel {
     private Uri uploaded;
     private String pendingId;
     private boolean thumbnailRequested;
-    public String pendingTotpSecret;
-    public String pendingTotpUri;
 
     public AccountWork(Application application) {
         super(application);
@@ -74,11 +72,9 @@ public final class AccountWork extends AndroidViewModel {
     private static int error(AccountApi.Failure failure) {
         if ("AVATAR_AFTER_PROFILE".equals(failure.code)) return R.string.auth_avatar_partial;
         if ("INVALID_CURRENT_PASSWORD".equals(failure.code)) return R.string.auth_wrong_current;
-        if ("INVALID_TOTP_CODE".equals(failure.code)) return R.string.auth_totp_invalid;
         switch (failure.status) {
             case 400: return R.string.auth_register_validation;
             case 401: return R.string.auth_account_expired;
-            case 409: return R.string.auth_totp_conflict;
             case 413: return R.string.auth_avatar_size;
             case 415: return R.string.auth_avatar_format;
             case 429: return R.string.auth_request_limit;

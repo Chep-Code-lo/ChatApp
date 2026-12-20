@@ -8,10 +8,8 @@ import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,7 +34,6 @@ public class AuthService {
     private final PasswordService passwords;
     private final OtpService otp;
     private final SessionService sessions;
-    private final Optional<TotpService> totp;
     private final TransactionTemplate transaction;
     private final String dummyHash;
     private final Window registrations = new Window(5, 3600);
@@ -46,17 +43,10 @@ public class AuthService {
 
     public AuthService(UserRepository users, PasswordService passwords, OtpService otp,
             SessionService sessions, PlatformTransactionManager manager) {
-        this(users, passwords, otp, sessions, manager, Optional.empty());
-    }
-
-    @Autowired
-    public AuthService(UserRepository users, PasswordService passwords, OtpService otp,
-            SessionService sessions, PlatformTransactionManager manager, Optional<TotpService> totp) {
         this.users = users;
         this.passwords = passwords;
         this.otp = otp;
         this.sessions = sessions;
-        this.totp = totp;
         this.transaction = new TransactionTemplate(manager);
         this.dummyHash = passwords.encode("Aa1" + UUID.randomUUID());
         for (int i = 0; i < stripes.length; i++) {
@@ -144,27 +134,16 @@ public class AuthService {
             }
 
             String verifiedHash = user.getPasswordHash();
-            LoginResponse response;
-            try {
-                response = transaction.execute(status -> {
-                    User locked = users.findWithLockById(user.getId()).orElseThrow(AuthService::invalidCredentials);
-                    if (locked.getStatus() != UserStatus.ACTIVE || !verifiedHash.equals(locked.getPasswordHash())) {
-                        throw invalidCredentials();
-                    }
-                    if (totp.isPresent()) {
-                        totp.get().verifyForLoginLocked(locked.getId(), request.totpCode());
-                    }
-                    var pair = sessions.create(locked.getId());
-                    var profile = new LoginProfile(locked.getId().toString(), locked.getDisplayName(),
-                            Objects.toString(locked.getAvatarFileId(), null));
-                    return new LoginResponse(pair.accessToken(), pair.refreshToken(), profile);
-                });
-            } catch (ApiException ex) {
-                if ("INVALID_TOTP_CODE".equals(ex.getCode())) {
-                    failures.take(key, seconds());
+            LoginResponse response = transaction.execute(status -> {
+                User locked = users.findWithLockById(user.getId()).orElseThrow(AuthService::invalidCredentials);
+                if (locked.getStatus() != UserStatus.ACTIVE || !verifiedHash.equals(locked.getPasswordHash())) {
+                    throw invalidCredentials();
                 }
-                throw ex;
-            }
+                var pair = sessions.create(locked.getId());
+                var profile = new LoginProfile(locked.getId().toString(), locked.getDisplayName(),
+                        Objects.toString(locked.getAvatarFileId(), null));
+                return new LoginResponse(pair.accessToken(), pair.refreshToken(), profile);
+            });
             failures.clear(key);
             return response;
         }

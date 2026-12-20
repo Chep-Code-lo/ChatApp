@@ -13,7 +13,6 @@ import com.example.chatapp.auth.profile.AccountApi;
 import com.example.chatapp.auth.profile.AccountWork;
 import com.example.chatapp.auth.profile.EditProfileActivity;
 import com.example.chatapp.auth.profile.SettingsActivity;
-import com.example.chatapp.auth.profile.TwoFactorActivity;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.TextView;
@@ -93,8 +92,6 @@ public final class ProfileActivity extends ChatActivity {
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.authChangePasswordButton).setOnClickListener(v ->
                 startActivity(new Intent(this, ChangePasswordActivity.class)));
-        findViewById(R.id.authTwoFactorButton).setOnClickListener(v ->
-                startActivity(new Intent(this, TwoFactorActivity.class)));
         AuthSessionManager.Handle owner = AndroidSessions.get(this).currentHandle();
         sessionOwner = owner;
         if (owner != null && owner.accountId == accountId())

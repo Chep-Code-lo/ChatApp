@@ -133,4 +133,13 @@
     <string name="auth_profile_load_failed">โหลดโปรไฟล์ไม่ได้</string>
     <string name="auth_saved">บันทึกโปรไฟล์แล้ว</string>
     <string name="auth_account_exists">มีบัญชีนี้แล้ว กรุณาเข้าสู่ระบบ</string>
+    <string name="auth_delete_account">ลบบัญชี</string>
+    <string name="auth_delete_account_title">ลบบัญชีไหม</string>
+    <string name="auth_delete_account_body">บัญชีของคุณจะถูกปิดใช้งานอย่างถาวรและออกจากระบบในทุกอุปกรณ์ โปรดป้อนรหัสผ่านปัจจุบันเพื่อยืนยัน</string>
+    <string name="auth_account_deleted">ลบบัญชีแล้ว</string>
+    <string name="auth_photo_options_title">รูปโปรไฟล์</string>
+    <string name="auth_take_photo">ถ่ายรูป</string>
+    <string name="auth_delete_photo">ลบรูป</string>
+    <string name="auth_photo_tap_hint">แตะรูปเพื่อเปลี่ยน</string>
+    <string name="auth_camera_unavailable">อุปกรณ์นี้ไม่มีแอปกล้องถ่ายรูป</string>
 </resources>
