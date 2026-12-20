@@ -21,19 +21,23 @@
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/luma_outline" />
 
                 <TextView android:id="@+id/authChangePasswordButton" style="@style/AuthMenuRow" android:drawableStart="@drawable/lucide_shield" android:text="@string/auth_change_password" />
+
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/luma_outline" />
+
+                <TextView android:id="@+id/authTwoFactorButton" style="@style/AuthMenuRow" android:drawableStart="@drawable/lucide_shield" android:text="@string/auth_totp_title" />
             </LinearLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/authProfileRetry" style="@style/Widget.Luma.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="12dp" android:text="@string/chat_retry" android:visibility="gone" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/authDarkMode" android:layout_marginTop="16dp" android:background="@drawable/bg_luma_surface" android:paddingHorizontal="16dp" android:paddingVertical="8dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="@font/manrope_semibold" android:minHeight="48dp" android:text="@string/auth_dark_mode" android:textColor="@color/luma_text" android:textSize="15sp" />
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/notificationPreviews" android:saveEnabled="false"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="12dp" android:paddingVertical="8dp"
+                android:layout_marginTop="16dp" android:paddingVertical="8dp"
                 android:background="@drawable/bg_luma_surface" android:paddingHorizontal="16dp"
                 android:minHeight="48dp" android:fontFamily="@font/manrope_semibold"
                 android:textColor="@color/luma_text" android:textSize="15sp"
                 android:text="@string/core_push_preview" app:switchPadding="12dp"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/authLogoutButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/auth_logout" android:textColor="@color/luma_danger" app:iconTint="@color/luma_danger" app:icon="@drawable/lucide_log_out" app:iconGravity="textStart"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/authDeleteAccountButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:minHeight="48dp" android:fontFamily="@font/manrope_semibold" android:textAllCaps="false" android:text="@string/auth_delete_account" android:textColor="@color/luma_danger" app:icon="@drawable/lucide_trash" app:iconGravity="textStart" app:iconTint="@color/luma_danger"/>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
     <include android:id="@+id/authBottomBar" layout="@layout/common_bottom_navigation"/>

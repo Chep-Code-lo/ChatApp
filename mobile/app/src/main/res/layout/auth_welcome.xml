@@ -12,5 +12,23 @@
     <View android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/bg_luma_hero_scrim" />
 
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:fitsSystemWindows="true" android:paddingHorizontal="20dp" android:paddingTop="16dp">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="top|start" android:gravity="center_vertical"
+            android:orientation="horizontal" android:background="@drawable/bg_welcome_brand_badge"
+            android:paddingStart="6dp" android:paddingEnd="14dp" android:paddingVertical="6dp">
+            <com.google.android.material.imageview.ShapeableImageView
+                android:layout_width="32dp" android:layout_height="32dp"
+                android:importantForAccessibility="no" android:scaleType="centerCrop"
+                android:src="@drawable/auth_qall_logo"
+                app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:fontFamily="@font/manrope_extrabold"
+                android:letterSpacing="0.08" android:text="@string/auth_brand"
+                android:textColor="@color/white" android:textSize="15sp" />
+        </LinearLayout>
+    </FrameLayout>
+
     <include layout="@layout/welcome_actions" />
 </FrameLayout>

@@ -64,8 +64,8 @@ final class LoginApi {
     }
 
     enum Error {
-        INVALID_CREDENTIALS, INCOMPLETE, RATE_LIMITED, VALIDATION, UNAVAILABLE,
-        NETWORK, TIMEOUT, TLS, MALFORMED, HTTP
+        INVALID_CREDENTIALS, INCOMPLETE, TWO_FACTOR_REQUIRED, INVALID_TOTP_CODE, RATE_LIMITED,
+        VALIDATION, UNAVAILABLE, NETWORK, TIMEOUT, TLS, MALFORMED, HTTP
     }
 
     static final class Session {
@@ -128,7 +128,13 @@ final class LoginApi {
     }
 
     static String request(String phone, String password) throws JSONException {
-        return new JSONObject().put("phoneNumber", phone.strip()).put("password", password).toString();
+        return request(phone, password, null);
+    }
+
+    static String request(String phone, String password, String totpCode) throws JSONException {
+        JSONObject body = new JSONObject().put("phoneNumber", phone.strip()).put("password", password);
+        if (totpCode != null && !totpCode.isBlank()) body.put("totpCode", totpCode.strip());
+        return body.toString();
     }
 
     static Result failure(IOException error) {
@@ -157,7 +163,9 @@ final class LoginApi {
             if (status == 200) return new Result(new Session(root), null, 0);
             String code = required(root.getJSONObject("error"), "code");
             if (status == 401 && code.equals("INVALID_CREDENTIALS")) return failed(Error.INVALID_CREDENTIALS);
+            if (status == 401 && code.equals("INVALID_TOTP_CODE")) return failed(Error.INVALID_TOTP_CODE);
             if (status == 403 && code.equals("REGISTRATION_INCOMPLETE")) return failed(Error.INCOMPLETE);
+            if (status == 403 && code.equals("TWO_FACTOR_REQUIRED")) return failed(Error.TWO_FACTOR_REQUIRED);
             if (status == 400 && code.equals("VALIDATION_ERROR")) return failed(Error.VALIDATION);
             return failed(Error.HTTP);
         } catch (JSONException | NumberFormatException invalid) {

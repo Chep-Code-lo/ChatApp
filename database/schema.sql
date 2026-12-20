@@ -117,6 +117,17 @@ CREATE TABLE otp_challenges (
     CONSTRAINT fk_otp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+CREATE TABLE user_totp (
+    user_id BIGINT UNSIGNED NOT NULL,
+    secret_encrypted VARCHAR(255) CHARACTER SET ascii NOT NULL COMMENT 'Base64(IV 12B || AES-256-GCM ciphertext) của khóa bí mật Base32',
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    last_used_step BIGINT NULL COMMENT 'Chu kỳ 30 giây gần nhất đã dùng để chống replay mã TOTP',
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (user_id),
+    CONSTRAINT fk_totp_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
 CREATE TABLE files (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
     owner_id BIGINT UNSIGNED NOT NULL,

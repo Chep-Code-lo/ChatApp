@@ -20,9 +20,14 @@
         android:orientation="vertical"
         android:padding="24dp">
         <FrameLayout
+            android:id="@+id/authAvatarContainer"
             android:layout_width="96dp"
             android:layout_height="96dp"
-            android:layout_gravity="center_horizontal">
+            android:layout_gravity="center_horizontal"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/auth_photo_options_title">
     <TextView
         android:id="@+id/authAvatarInitials"
         android:layout_width="match_parent"
@@ -32,7 +37,7 @@
         android:fontFamily="@font/manrope_bold"
         android:textColor="@color/luma_on_accent"
         android:background="@drawable/bg_luma_avatar"
-       />
+        tools:text="HA"/>
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/authAvatarImage"
         android:layout_width="match_parent"
@@ -42,18 +47,14 @@
         android:contentDescription="@string/auth_profile_photo"
         app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar"/>
 </FrameLayout>
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/authChangePhotoButton"
-            style="@style/Widget.Luma.OutlinedButton"
+        <TextView
+            android:id="@+id/authAvatarHint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="16dp"
-            android:paddingHorizontal="20dp"
-            android:text="@string/auth_change_photo"
-            app:cornerRadius="16dp"
-            app:icon="@drawable/lucide_image"
-            app:iconGravity="textStart"/>
+            android:layout_marginTop="8dp"
+            android:text="@string/auth_photo_tap_hint"
+            android:textAppearance="@style/Text.Luma.Caption"/>
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/authNameLayout"
             style="@style/Widget.Luma.Input"

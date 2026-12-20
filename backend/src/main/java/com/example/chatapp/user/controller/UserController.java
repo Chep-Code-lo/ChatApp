@@ -1,9 +1,12 @@
 package com.example.chatapp.user.controller;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,8 +24,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.example.chatapp.auth.dto.TotpDto;
 import com.example.chatapp.auth.service.AuthService;
 import com.example.chatapp.auth.service.PasswordService;
+import com.example.chatapp.auth.service.TotpService;
 import com.example.chatapp.common.dto.ApiError;
 import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.common.security.AuthenticatedUser;
@@ -40,13 +46,22 @@ public class UserController {
     private final PasswordService passwords;
     private final UserSettingsService settings;
     private final UserDeviceService devices;
+    private final Optional<TotpService> totp;
 
     public UserController(UserService users, PasswordService passwords,
                           UserSettingsService settings, UserDeviceService devices) {
+        this(users, passwords, settings, devices, Optional.empty());
+    }
+
+    @Autowired
+    public UserController(UserService users, PasswordService passwords,
+                          UserSettingsService settings, UserDeviceService devices,
+                          Optional<TotpService> totp) {
         this.users = users;
         this.passwords = passwords;
         this.settings = settings;
         this.devices = devices;
+        this.totp = totp;
     }
 
     @GetMapping("/me")
@@ -111,6 +126,44 @@ public class UserController {
     public void changePassword(@AuthenticatedUser CurrentUser owner,
                                @Valid @RequestBody UserDto.ChangePasswordRequest body) {
         passwords.change(owner, body.currentPassword(), body.newPassword());
+    }
+
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAccount(@AuthenticatedUser CurrentUser owner,
+                              @Valid @RequestBody UserDto.DeleteAccountRequest body) {
+        passwords.deactivate(owner, body.currentPassword());
+    }
+
+    @GetMapping("/me/2fa")
+    public TotpDto.TotpStatusResponse totpStatus(@AuthenticatedUser CurrentUser owner) {
+        return requireTotp().status(owner);
+    }
+
+    @PostMapping("/me/2fa/setup")
+    public ResponseEntity<TotpDto.SetupTotpResponse> setupTotp(@AuthenticatedUser CurrentUser owner,
+                                                               @Valid @RequestBody TotpDto.SetupTotpRequest body) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(requireTotp().setup(owner, body.currentPassword()));
+    }
+
+    @PostMapping("/me/2fa/enable")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void enableTotp(@AuthenticatedUser CurrentUser owner,
+                           @Valid @RequestBody TotpDto.EnableTotpRequest body) {
+        requireTotp().enable(owner, body.code());
+    }
+
+    @PostMapping("/me/2fa/disable")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void disableTotp(@AuthenticatedUser CurrentUser owner,
+                            @Valid @RequestBody TotpDto.DisableTotpRequest body) {
+        requireTotp().disable(owner, body.currentPassword(), body.code());
+    }
+
+    private TotpService requireTotp() {
+        return totp.orElseThrow(() -> new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
+                "SERVICE_UNAVAILABLE", "Dịch vụ xác thực 2 bước tạm thời không khả dụng."));
     }
 
     @GetMapping("/me/settings")

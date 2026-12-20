@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 
 import com.example.chatapp.auth.entity.OtpPurpose;
 
@@ -43,18 +44,37 @@ class OtpMailConfigurationTest {
     }
 
     @Test
-    void formatsBothPurposesWithoutPuttingCodeInSubject() {
+    void formatsBothPurposesWithoutPuttingCodeInSubject() throws Exception {
+        var sender = new JavaMailSenderImpl();
         for (var purpose : OtpPurpose.values()) {
             String from = "sender@example.invalid";
             String to = "demo@example.invalid";
-            var message = OtpMailConfiguration.message(from, to, purpose, "012345");
-            assertEquals(from, message.getFrom());
-            assertArrayEquals(new String[]{to}, message.getTo());
-            assertFalse(message.getSubject().contains("012345"));
-            assertTrue(message.getText().contains("012345"));
-            assertTrue(message.getText().contains("5 phút"));
-            assertTrue(message.getText().contains(purpose == OtpPurpose.REGISTER
-                    ? "xác minh đăng ký" : "đặt lại mật khẩu"));
+            var mime = OtpMailConfiguration.message(sender, from, to, purpose, "012345");
+            String expectedAction = purpose == OtpPurpose.REGISTER ? "xác minh đăng ký" : "đặt lại mật khẩu";
+            assertEquals("QALL <" + from + ">", mime.getFrom()[0].toString());
+            assertEquals(to, mime.getAllRecipients()[0].toString());
+            assertEquals("QALL | Mã " + expectedAction, mime.getSubject());
+            assertFalse(mime.getSubject().contains("012345"));
+
+            String plain = OtpMailConfiguration.plainText(purpose, "012345");
+            assertTrue(plain.contains("QALL"));
+            assertTrue(plain.contains("012345"));
+            assertTrue(plain.contains("5 phút"));
+            assertTrue(plain.contains(expectedAction));
+
+            String html = OtpMailConfiguration.html(to, purpose, "012345");
+            assertTrue(html.contains("QALL"));
+            assertTrue(html.contains(to));
+            assertTrue(html.contains("012345"));
+            assertTrue(html.contains("5 phút"));
+            assertTrue(html.contains(expectedAction));
         }
+    }
+
+    @Test
+    void escapesHtmlInRecipientEmail() {
+        String html = OtpMailConfiguration.html("user+<script>@example.invalid", OtpPurpose.REGISTER, "012345");
+        assertFalse(html.contains("<script>"));
+        assertTrue(html.contains("&lt;script&gt;"));
     }
 }

@@ -23,11 +23,20 @@
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/auth_qall_logo"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/auth_qall_logo"
         android:supportsRtl="true"
         android:theme="@style/Theme.ChatApp">
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.auth.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/auth_file_paths" />
+        </provider>
         <service
             android:name=".chat.CallAudioService"
             android:exported="false"
@@ -49,6 +58,7 @@
         <activity android:name=".auth.ProfileActivity" android:exported="false" />
         <activity android:name=".auth.profile.EditProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".auth.profile.SettingsActivity" android:exported="false" />
+        <activity android:name=".auth.profile.TwoFactorActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".core.push.PushEntryActivity" android:exported="false"
             android:excludeFromRecents="true" />
         <activity android:name=".chat.ChatListActivity" android:exported="false" />

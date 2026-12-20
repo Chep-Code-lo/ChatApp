@@ -17,11 +17,13 @@
       android:id="@+id/backButton" style="@style/Widget.Luma.IconButton"
       android:layout_width="48dp" android:layout_height="48dp"
       android:contentDescription="@string/common_back" app:srcCompat="@drawable/lucide_arrow_left" />
-  <ImageView android:layout_width="64dp" android:layout_height="64dp"
-      android:layout_marginTop="42dp" android:layout_marginBottom="20dp"
-      android:padding="16dp" android:src="@drawable/lucide_message_circle"
-      android:importantForAccessibility="no" android:background="@drawable/chat_bg_accent"
-      app:tint="@color/luma_on_accent" />
+  <com.google.android.material.imageview.ShapeableImageView
+      android:layout_width="68dp" android:layout_height="68dp"
+      android:layout_marginTop="36dp" android:layout_marginBottom="20dp"
+      android:src="@drawable/auth_qall_logo" android:scaleType="centerCrop"
+      android:importantForAccessibility="no"
+      app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar"
+      app:strokeColor="@color/luma_outline" app:strokeWidth="1dp" />
   <TextView
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

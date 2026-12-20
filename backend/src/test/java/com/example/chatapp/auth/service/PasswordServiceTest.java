@@ -186,4 +186,43 @@ class PasswordServiceTest {
         verify(tx).rollback(any());
         verify(tx, never()).commit(any());
     }
+
+    @Test
+    void deactivateDisablesUserClearsProfileAndRevokesAllSessions() {
+        var user = active(service.encode("OldPass123"));
+        user.updateBio("About me");
+        user.updateAvatar(10L);
+        user.updateCover(20L);
+        var session = new AuthSession(1L, digest, now.minusMinutes(1), now.plusDays(1));
+        when(auth.findWithLockById(owner.sessionId())).thenReturn(Optional.of(session));
+        service.deactivate(owner, "OldPass123");
+        assertEquals(UserStatus.DISABLED, user.getStatus());
+        assertNull(user.getBio());
+        assertNull(user.getAvatarFileId());
+        assertNull(user.getCoverFileId());
+        verify(sessions).revokeAll(1L);
+        verify(tx).commit(any());
+    }
+
+    @Test
+    void deactivateRejectsWrongPasswordWithoutTransaction() {
+        active(service.encode("OldPass123"));
+        var error = assertThrows(ApiException.class, () -> service.deactivate(owner, "wrong"));
+        assertEquals(400, error.getStatus().value());
+        assertEquals("INVALID_CURRENT_PASSWORD", error.getCode());
+        verifyNoInteractions(tx, sessions);
+    }
+
+    @Test
+    void deactivateRejectsConcurrentPasswordChangeUnderLock() {
+        var user = active(service.encode("OldPass123"));
+        when(users.findWithLockById(1L)).thenAnswer(call -> {
+            user.replacePasswordHash("newer");
+            return Optional.of(user);
+        });
+        assertThrows(ApiException.class, () -> service.deactivate(owner, "OldPass123"));
+        assertEquals(UserStatus.ACTIVE, user.getStatus());
+        verify(tx).rollback(any());
+        verifyNoInteractions(sessions);
+    }
 }

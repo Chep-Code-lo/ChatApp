@@ -103,4 +103,14 @@ public final class UserDto {
             return "ChangePasswordRequest[REDACTED]";
         }
     }
+
+    public record DeleteAccountRequest(
+            @NotBlank(message = "Mật khẩu hiện tại không được để trống.")
+            String currentPassword
+    ) {
+        @Override
+        public String toString() {
+            return "DeleteAccountRequest[REDACTED]";
+        }
+    }
 }
