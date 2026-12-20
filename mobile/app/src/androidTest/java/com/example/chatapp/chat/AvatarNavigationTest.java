@@ -75,6 +75,10 @@ public class AvatarNavigationTest {
             click(GroupConversationActivity.class, R.id.chatConversationAvatar);
             await(GroupDetailActivity.class, a -> text(a, R.id.groupDetailName, "Team")
                     && a.findViewById(R.id.groupDetailAvatar).isShown()
+                    && !a.findViewById(R.id.groupDetailAvatar).isClickable()
+                    && !a.findViewById(R.id.groupRenameButton).isShown()
+                    && !a.findViewById(R.id.groupChangePhotoButton).isShown()
+                    && !a.findViewById(R.id.groupDetailAddMemberButton).isShown()
                     && text(a, R.id.groupPersonName, "Lan"));
             click(GroupDetailActivity.class, R.id.groupPersonAvatar);
             verifyProfile();

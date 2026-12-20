@@ -89,8 +89,7 @@ public class GroupIntegrationTest {
         try (ActivityScenario<GroupDetailActivity> screen =
                      ActivityScenario.launch(GroupDetailActivity.intent(context, 17))) {
             await(() -> visible(screen, "Original"));
-            onView(withId(R.id.groupEditButton)).perform(click());
-            onView(withText(R.string.group_rename)).perform(click());
+            onView(withId(R.id.groupRenameButton)).perform(click());
             onView(withHint(R.string.group_ui_name_hint)).perform(replaceText("New team"));
             onView(withText(R.string.group_edit_save)).perform(click());
             await(() -> updates.get() == 1 && visible(screen, "New team"));
@@ -192,8 +191,7 @@ public class GroupIntegrationTest {
                 name = "Renamed";
                 socket.event("rename", "group.updated", new JSONObject().put("conversationId", 17));
                 await(() -> visible(screen, "Renamed"));
-                onView(withId(R.id.groupEditButton)).perform(click());
-                onView(withText(R.string.group_change_avatar)).perform(click());
+                onView(withId(R.id.groupChangePhotoButton)).perform(click());
                 onView(withId(R.id.mediaGalleryButton)).perform(click());
                 await(() -> {
                     boolean[] ready = {false};

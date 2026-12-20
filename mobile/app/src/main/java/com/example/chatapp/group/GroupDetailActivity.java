@@ -160,11 +160,10 @@ public class GroupDetailActivity extends GroupActivity {
         String name = detail.optString("name");
         JSONArray members = detail.optJSONArray("members");
         List<JSONObject> others = new ArrayList<>();
-        String role = "";
+        String role = viewerRole(detail, accountId());
         for (int i = 0; i < members.length(); i++) {
             JSONObject person = members.optJSONObject(i);
             if (person.optLong("userId") == accountId()) {
-                role = person.optString("role");
                 ((TextView) findViewById(R.id.groupDetailSelfName)).setText(
                         getString(R.string.group_ui_you, person.optString("displayName")));
                 ((TextView) findViewById(R.id.groupDetailSelfRole)).setText(roleLabel(role));
@@ -179,14 +178,9 @@ public class GroupDetailActivity extends GroupActivity {
         canManage = manager;
         activeInvites = detail.optJSONArray("inviteLinks");
         showAvatar(detail.optLong("avatarFileId", 0));
-        View edit = findViewById(R.id.groupEditButton);
-        edit.setVisibility(manager ? View.VISIBLE : View.GONE);
-        edit.setOnClickListener(manager ? view -> editGroup(name) : null);
+        bindGroupActions(name, manager);
         ((RecyclerView) findViewById(R.id.groupDetailMembersRecycler))
                 .setAdapter(new Members(others, active, role, name));
-        add.setVisibility(manager ? View.VISIBLE : View.GONE);
-        add.setOnClickListener(view -> startActivity(new Intent(this, GroupAddFriendActivity.class)
-                .putExtra(CHAT_ID, Long.toString(id))));
         TextView invite = findViewById(R.id.groupDetailInviteButton);
         invite.setText(R.string.group_invites);
         invite.setVisibility(manager ? View.VISIBLE : View.GONE);
@@ -318,18 +312,29 @@ public class GroupDetailActivity extends GroupActivity {
                 ? R.string.group_edit_denied : R.string.group_edit_uncertain));
     }
 
-    private void editGroup(String name) {
-        if (loading || leaving || updatingMember || (confirmation != null && confirmation.isShowing())) return;
-        List<String> actions = new ArrayList<>();
-        actions.add(getString(R.string.group_rename));
-        actions.add(getString(R.string.group_change_avatar));
-        if (avatarId > 0) actions.add(getString(R.string.group_delete_avatar));
-        confirmation = new AlertDialog.Builder(this).setTitle(R.string.group_edit)
-                .setItems(actions.toArray(new String[0]), (dialog, index) -> {
-                    if (index == 0) rename(name);
-                    else if (index == 1) changePhoto.run();
-                    else confirmDeleteAvatar(name);
-                }).setNegativeButton(android.R.string.cancel, null).show();
+    private void bindGroupActions(String name, boolean manager) {
+        findViewById(R.id.groupEditActions).setVisibility(manager ? View.VISIBLE : View.GONE);
+        View rename = findViewById(R.id.groupRenameButton);
+        View change = findViewById(R.id.groupChangePhotoButton);
+        View delete = findViewById(R.id.groupDeletePhotoButton);
+        delete.setVisibility(manager && avatarId > 0 ? View.VISIBLE : View.GONE);
+        add.setVisibility(manager ? View.VISIBLE : View.GONE);
+        bindAction(rename, manager, () -> rename(name));
+        bindAction(change, manager, changePhoto);
+        bindAction(findViewById(R.id.groupDetailAvatar), manager, changePhoto);
+        bindAction(findViewById(R.id.groupDetailName), manager, () -> rename(name));
+        bindAction(delete, manager && avatarId > 0, () -> confirmDeleteAvatar(name));
+        bindAction(add, manager, () -> startActivity(new Intent(this, GroupAddFriendActivity.class)
+                .putExtra(CHAT_ID, Long.toString(id)).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+    }
+
+    private void bindAction(View target, boolean allowed, Runnable action) {
+        target.setOnClickListener(allowed ? v -> {
+            if (canManage && !loading && !leaving && !updatingMember && sessionIdentity() != null
+                    && (confirmation == null || !confirmation.isShowing())) action.run();
+        } : null);
+        target.setClickable(allowed);
+        target.setFocusable(allowed);
     }
 
     private void rename(String name) {

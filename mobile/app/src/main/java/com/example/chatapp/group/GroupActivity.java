@@ -59,6 +59,24 @@ abstract class GroupActivity extends ChatActivity {
 
     final long groupId() { return groupId(getIntent()); }
 
+    // Both screens must verify the current member before enabling manager actions.
+    static String viewerRole(JSONObject detail, long me) {
+        JSONArray members = detail.optJSONArray("members");
+        if (me <= 0 || members == null) return "";
+        JSONObject summary = detail.optJSONObject("group");
+        if (summary != null && !summary.isNull("id")
+                && !summary.optString("id").equals(detail.optString("conversationId"))) return "";
+        String summaryRole = summary == null || summary.isNull("role") ? "" : summary.optString("role");
+        for (int i = 0; i < members.length(); i++) {
+            JSONObject member = members.optJSONObject(i);
+            if (member == null || !Long.toString(me).equals(member.optString("userId"))) continue;
+            String role = member.isNull("role") ? "" : member.optString("role");
+            if (role.isEmpty()) return summaryRole;
+            return summaryRole.isEmpty() || role.equals(summaryRole) ? role : "";
+        }
+        return "";
+    }
+
     static int memberError(Exception failure) {
         switch (httpStatus(failure)) {
             case 403: return R.string.group_members_forbidden;

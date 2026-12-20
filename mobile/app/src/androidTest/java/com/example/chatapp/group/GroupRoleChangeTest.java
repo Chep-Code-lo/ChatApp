@@ -11,6 +11,25 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class GroupRoleChangeTest {
+    @Test public void managerRoleCanComeFromEitherPartOfVerifiedGroupDetail() throws Exception {
+        JSONObject owner = detail("OWNER", "MEMBER");
+        owner.remove("group");
+        assertEquals("OWNER", GroupActivity.viewerRole(owner, 7));
+        JSONObject admin = detail("ADMIN", "OWNER");
+        admin.getJSONArray("members").getJSONObject(0).remove("role");
+        assertEquals("ADMIN", GroupActivity.viewerRole(admin, 7));
+        assertEquals("", GroupActivity.viewerRole(admin, 99));
+    }
+
+    @Test public void conflictingOrUnrelatedSummaryNeverGrantsManagement() throws Exception {
+        JSONObject group = detail("MEMBER", "OWNER");
+        assertEquals("MEMBER", GroupActivity.viewerRole(group, 7));
+        group.getJSONObject("group").put("role", "OWNER");
+        assertFalse(GroupMemberPolicy.canAdd(true, GroupActivity.viewerRole(group, 7)));
+        group.getJSONObject("group").put("id", 43);
+        assertFalse(GroupMemberPolicy.canAdd(true, GroupActivity.viewerRole(group, 9)));
+    }
+
     @Test public void roleRequestsNeverAssignOwner() throws Exception {
         assertEquals("/groups/42/members/9/role", GroupRoleChange.PROMOTE.path(42, 9));
         assertEquals("ADMIN", GroupRoleChange.PROMOTE.body(9).getString("role"));
