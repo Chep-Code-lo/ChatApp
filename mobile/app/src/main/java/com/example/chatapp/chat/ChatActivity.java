@@ -114,14 +114,14 @@ public abstract class ChatActivity extends AppCompatActivity {
             if (detachedCall == null) screen.calls.refresh();
         }
 
-        private void event(String type, JSONObject payload) {
+        private void event(String type, JSONObject payload, String eventId) {
             if (currentSession != this) return;
             ChatActivity screen = visibleScreen();
             if (detachedCall != null && type.startsWith("call.")) {
                 ChatCallEvents.dispatch(detachedCall, type, payload);
                 return;
             }
-            if (screen != null) PushCoordinator.get(screen).realtime(source, type, payload);
+            if (screen != null) PushCoordinator.get(screen).realtime(source, type, payload, eventId);
             if ("message.created".equals(type) && confirmMessage(payload)) return;
             if (screen == null || !screen.usesChatEvents()) return;
             if (type.startsWith("room.")) {
@@ -226,6 +226,11 @@ public abstract class ChatActivity extends AppCompatActivity {
 
     boolean showsConversation(long conversationId) {
         return false;
+    }
+
+    public static boolean viewingConversation(Supplier<String> source, long conversationId) {
+        ChatActivity screen = visibleChat(source);
+        return screen != null && screen.showsConversation(conversationId);
     }
 
     /** The return value controls whether the system notification can be suppressed. */

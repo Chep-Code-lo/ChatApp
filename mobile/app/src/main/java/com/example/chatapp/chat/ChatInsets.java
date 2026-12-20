@@ -9,7 +9,7 @@ final class ChatInsets {
     private ChatInsets() {}
 
     static void bind(View root) {
-        // Both conversation layouts keep their own spacing inside the toolbar and composer.
+        // The shared conversation layout handles spacing inside its toolbar and composer.
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());

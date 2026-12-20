@@ -1,0 +1,15 @@
+<resources>
+    <style name="ChatDirectoryMenu" parent="">
+        <item name="popupMenuStyle">@style/ChatDirectoryPopup</item>
+        <item name="textAppearanceLargePopupMenu">@style/ChatDirectoryAction</item>
+        <item name="dropdownListPreferredItemHeight">52dp</item>
+    </style>
+    <style name="ChatDirectoryPopup" parent="Widget.AppCompat.PopupMenu">
+        <item name="android:popupBackground">@drawable/chat_directory_menu_background</item>
+        <item name="android:dropDownVerticalOffset">6dp</item>
+        <item name="android:popupElevation">10dp</item>
+    </style>
+    <style name="ChatDirectoryAction" parent="Text.Luma.Label">
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

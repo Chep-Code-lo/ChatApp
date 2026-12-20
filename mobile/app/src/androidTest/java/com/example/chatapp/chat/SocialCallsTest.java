@@ -3,6 +3,7 @@ package com.example.chatapp.chat;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static org.junit.Assert.*;
@@ -153,8 +154,8 @@ public class SocialCallsTest {
                      ActivityScenario.launch(ChatConversationActivity.intent(context,17,0))) {
             scenario.onActivity(host -> host.calls.changed(86));
             await(scenario,host -> host.calls.incomingId() == 86);
-            onView(withId(R.id.rtcAcceptButton)).check(matches(isDisplayed()));
-            onView(withId(R.id.rtcEndButton)).perform(click());
+            onView(withId(R.id.rtcAcceptButton)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withId(R.id.rtcEndButton)).inRoot(isDialog()).perform(click());
             await(scenario,host -> rejected.get() && !host.calls.isActive());
         }
     }
@@ -171,8 +172,8 @@ public class SocialCallsTest {
                 host.rooms.event("room.incoming",event);
             });
             await(scenario,host -> host.rooms.active());
-            onView(withId(R.id.rtcAcceptButton)).check(matches(isDisplayed()));
-            onView(withId(R.id.rtcEndButton)).perform(click());
+            onView(withId(R.id.rtcAcceptButton)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withId(R.id.rtcEndButton)).inRoot(isDialog()).perform(click());
             scenario.onActivity(host -> assertFalse("Decline did not dismiss the room",host.rooms.active()));
             await(scenario,host -> !host.rooms.active() && rejected.get());
         }

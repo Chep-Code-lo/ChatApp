@@ -45,10 +45,13 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/authChangePhotoButton"
             style="@style/Widget.Luma.OutlinedButton"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="16dp"
+            android:paddingHorizontal="20dp"
             android:text="@string/auth_change_photo"
+            app:cornerRadius="16dp"
             app:icon="@drawable/lucide_image"
             app:iconGravity="textStart"/>
         <com.google.android.material.textfield.TextInputLayout

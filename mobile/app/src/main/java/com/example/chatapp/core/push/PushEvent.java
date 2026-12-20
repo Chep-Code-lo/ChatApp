@@ -14,17 +14,42 @@ final class PushEvent {
     final long id;
     final long conversationId;
     final String callerName;
+    final long actor;
+    final String eventId;
 
     private PushEvent(boolean call, long id, long conversationId, String callerName) {
+        this(call, id, conversationId, callerName, 0, null);
+    }
+
+    private PushEvent(boolean call, long id, long conversationId, String callerName, long actor, String eventId) {
         this.call = call;
         this.id = id;
         this.conversationId = conversationId;
         this.callerName = callerName;
+        this.actor = actor;
+        this.eventId = eventId;
+    }
+
+    boolean reaction() { return actor != 0; }
+
+    static PushEvent reaction(String eventId, long conversation, long message, long actor) {
+        if (eventId == null || eventId.length() != 36 || conversation <= 0 || message <= 0 || actor <= 0) return null;
+        try {
+            if (!java.util.UUID.fromString(eventId).toString().equals(eventId)) return null;
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
+        return new PushEvent(false, message, conversation, "", actor, eventId);
     }
 
     static PushEvent parse(Map<String, String> data) {
         if (data == null) return null;
         String type = data.get("type");
+        if ("message.reaction.updated".equals(type)) {
+            if (data.containsKey("callId") || data.containsKey("callerName")) return null;
+            return reaction(data.get("eventId"), id(data.get("conversationId")), id(data.get("messageId")),
+                    id(data.get("userId")));
+        }
         if ("message.created".equals(type)) {
             if (data.containsKey("callId") || data.containsKey("callerName")) return null;
             long message = id(data.get("messageId"));
@@ -46,6 +71,7 @@ final class PushEvent {
     }
 
     String key() {
+        if (reaction()) return "r:" + conversationId + ":" + id + ":" + actor;
         return call ? "c:" + id : "m:" + conversationId + ":" + id;
     }
 
@@ -61,7 +87,10 @@ final class PushEvent {
             JSONObject sender = detail.optJSONObject("sender");
             long senderId = sender == null ? 0 : id(sender.opt("userId"));
             if (id(detail.opt("messageId")) != id || id(detail.opt("conversationId")) != conversationId
-                    || senderId == 0 || senderId == accountId) return 0;
+                    || senderId == 0) return 0;
+            // A reaction may be new even if the original message is old or already read.
+            if (reaction()) return senderId == accountId && actor != accountId ? 3_600_000L : 0;
+            if (senderId == accountId) return 0;
         }
         Object timestamp = detail.opt(call ? "expiresAt" : "createdAt");
         if (!(timestamp instanceof String)) return 0;

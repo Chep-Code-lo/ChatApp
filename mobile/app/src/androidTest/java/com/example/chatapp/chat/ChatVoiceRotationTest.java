@@ -326,7 +326,7 @@ public class ChatVoiceRotationTest {
         groupRoom = true;
         Intent room = new Intent(context, GroupConversationActivity.class).putExtra("chat_id", "17");
         try (ActivityScenario<ChatConversationActivity> screen = ActivityScenario.launch(room)) {
-            await(screen, "group socket", host -> socket != null && host.findViewById(R.id.groupMessagesRecycler) != null);
+            await(screen, "group socket", host -> socket != null && host.findViewById(R.id.chatMessagesList) != null);
             event("call.incoming");
             await(screen, "incoming in group", host -> incomingDialog() != null);
             screen.onActivity(host -> assertTrue(ChatActivity.onVerifiedPush(host.session.source, 29, 0)));

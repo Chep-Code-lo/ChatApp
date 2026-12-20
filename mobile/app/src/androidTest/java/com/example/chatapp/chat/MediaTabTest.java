@@ -1,8 +1,15 @@
 package com.example.chatapp.chat;
 
 import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.Espresso.pressBack;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
+import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.*;
 
@@ -105,6 +112,60 @@ public class MediaTabTest {
         screen.onActivity(host -> host.findViewById(R.id.mediaTargetCard).performClick());
         await(() -> count("/conversations") > before);
         onView(withText("Linh")).inRoot(isDialog()).perform(click());
+    }
+
+    @Test public void notificationPreviewSwitchPersistsLocallyAcrossRecreation() {
+        boolean previous = com.example.chatapp.core.push.NotificationPreviews.enabled(app, 2);
+        try (ActivityScenario<com.example.chatapp.auth.ProfileActivity> screen =
+                     ActivityScenario.launch(new Intent(app, com.example.chatapp.auth.ProfileActivity.class))) {
+            screen.onActivity(host -> {
+                android.widget.CompoundButton toggle = host.findViewById(R.id.notificationPreviews);
+                assertEquals(previous, toggle.isChecked());
+                toggle.performClick();
+                assertEquals(!previous, toggle.isChecked());
+                assertEquals(!previous, com.example.chatapp.core.push.NotificationPreviews.enabled(app, 2));
+            });
+            screen.recreate();
+            screen.onActivity(host -> {
+                android.widget.CompoundButton toggle = host.findViewById(R.id.notificationPreviews);
+                assertEquals(!previous, toggle.isChecked());
+                toggle.performClick();
+            });
+        } finally {
+            com.example.chatapp.core.push.NotificationPreviews.setEnabled(app, 2, previous);
+        }
+    }
+
+    @Test public void directoryMenuKeepsGroupAndFriendActionsOnly() {
+        try (ActivityScenario<ChatListActivity> screen = ActivityScenario.launch(new Intent(app, ChatListActivity.class))) {
+            screen.onActivity(host -> host.findViewById(R.id.chatMore).performClick());
+            onView(withText(R.string.group_ui_create)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+            onView(withText(R.string.group_requests_title)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+            onView(withText(R.string.chat_refresh)).inRoot(isPlatformPopup()).check(doesNotExist());
+            pressBack();
+        }
+    }
+
+    @Test public void joinDialogRejectsInvalidInputAndCancelsWithoutSending() {
+        try (ActivityScenario<GroupListActivity> screen = ActivityScenario.launch(new Intent(app, GroupListActivity.class))) {
+            screen.onActivity(host -> host.findViewById(R.id.groupJoinButton).performClick());
+            onView(withText(R.string.group_invite_join_title)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withId(R.id.groupInviteCode)).inRoot(isDialog()).check((input, missing) -> {
+                if (missing != null) throw missing;
+                assertFalse(input.isSaveEnabled());
+                assertTrue(((TextView) input).getTransformationMethod() instanceof android.text.method.PasswordTransformationMethod);
+            }).perform(replaceText("!"));
+            onView(withId(R.id.groupInviteConfirm)).inRoot(isDialog()).perform(click());
+            onView(withText(R.string.group_invite_invalid)).inRoot(isDialog()).check(matches(isDisplayed()));
+            onView(withId(R.id.groupInviteCode)).inRoot(isDialog()).perform(replaceText("abc_123"));
+            onView(withId(R.id.groupInviteField)).inRoot(isDialog()).check((field, missing) -> {
+                if (missing != null) throw missing;
+                assertNull(((com.google.android.material.textfield.TextInputLayout) field).getError());
+            });
+            onView(withId(R.id.groupInviteCancel)).inRoot(isDialog()).perform(click());
+            onView(withId(R.id.groupJoinButton)).check(matches(isDisplayed()));
+            assertEquals(0, count("/groups/join"));
+        }
     }
 
     @Test public void fourTabsOpenGroupsWithCreateAndJoinThenBackReturnsToChat() {

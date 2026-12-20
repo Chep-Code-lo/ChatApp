@@ -143,6 +143,8 @@ public class MessageInteractionService {
                 Long.toString(user), emoji, send.reactions(message));
         var event = RealtimeEvent.of("message.reaction.updated", update);
         afterCommit(() -> realtime.publishToUsers(recipients, event));
+        if (emoji != null) afterCommit(() -> events.publishEvent(
+                new MessagePush.ReactionNotice(event.eventId(), conversation, message, user)));
     }
 
     @Transactional(readOnly = true)

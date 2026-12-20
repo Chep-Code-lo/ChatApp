@@ -62,7 +62,7 @@ public class PushRoomFlowTest {
         });
         PushCoordinator.Notices notices = new PushCoordinator.Notices() {
             @Override public void requestOnce(Activity activity) { fail("Unexpected permission request"); }
-            @Override public void show(PushEvent event, long lifetime, long accountId) {
+            @Override public void show(PushEvent event, long lifetime, long accountId, JSONObject verified) {
                 assertEquals(42, accountId);
                 assertTrue(lifetime > 0);
                 shown.add(event.key());

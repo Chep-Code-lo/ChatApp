@@ -3,4 +3,8 @@
     <string name="core_push_messages">新消息</string>
     <string name="core_push_calls">来电</string>
     <string name="core_push_message">你有一条新消息。</string>
+    <string name="core_push_preview">通知预览</string>
+    <string name="core_push_preview_hint">在此设备上显示发件人姓名和消息内容。</string>
+    <string name="core_push_reaction">有人回应了你的消息。</string>
+    <string name="core_push_reaction_preview">用 %1$s 回应了你的消息。</string>
 </resources>

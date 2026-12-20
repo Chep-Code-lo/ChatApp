@@ -15,6 +15,25 @@ import org.junit.jupiter.api.Test;
 
 class MessagePushTest {
     @Test
+    void reactionUsesOnlyAuthorDevicesAndIdentifiersFromTheCommittedEvent() throws Exception {
+        var repository = mock(MessageSendRepository.class);
+        var fcm = mock(FcmClient.class);
+        var push = new MessagePush(repository, fcm);
+        try {
+            when(fcm.enabled()).thenReturn(true);
+            when(repository.reactionDevices(42, 101, 3)).thenReturn(List.of("author-device"));
+            String event = java.util.UUID.randomUUID().toString();
+            push.onReaction(new MessagePush.ReactionNotice(event, 42, 101, 3));
+            verify(fcm, timeout(3000)).send("author-device", Map.of("type", "message.reaction.updated",
+                    "eventId", event, "conversationId", "42", "messageId", "101", "userId", "3"),
+                    Map.of("priority", "NORMAL", "ttl", "3600s"));
+            verify(repository, never()).activeDevices(anyLong(), anyList());
+        } finally {
+            push.close();
+        }
+    }
+
+    @Test
     void onlyIdsAreEnqueuedAndSenderIsExcluded() throws Exception {
         var repository = mock(MessageSendRepository.class);
         var fcm = mock(FcmClient.class);

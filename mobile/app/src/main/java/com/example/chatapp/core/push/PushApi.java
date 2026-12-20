@@ -60,6 +60,29 @@ final class PushApi {
         return data;
     }
 
+    // The list is ordered by userId. Stop when the actor is passed or absent.
+    JSONObject reaction(AuthSessionManager.Handle owner, PushEvent event) throws IOException, JSONException {
+        String path = "/messages/" + event.id + "/reactions?limit=50";
+        String cursor = null;
+        long deadline = android.os.SystemClock.elapsedRealtime() + 6500;
+        for (int page = 0; page < 6 && android.os.SystemClock.elapsedRealtime() < deadline; page++) {
+            JSONObject result = execute(owner, cursor == null ? path : path + "&cursor=" + android.net.Uri.encode(cursor), null);
+            var items = result.getJSONArray("items");
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject item = items.getJSONObject(i);
+                long id = PushEvent.id(item.opt("userId"));
+                if (id == event.actor && item.opt("emoji") instanceof String
+                        && !item.getString("emoji").isBlank()) return item;
+                if (id > event.actor) return null;
+            }
+            if (!result.optBoolean("hasMore") || result.isNull("nextCursor")) return null;
+            String next = result.getString("nextCursor");
+            if (next.isBlank() || next.equals(cursor)) return null;
+            cursor = next;
+        }
+        return null;
+    }
+
     private String access(AuthSessionManager.Handle owner) throws IOException {
         if (owner == null || owner != sessions.currentHandle() || Thread.currentThread().isInterrupted())
             throw new InterruptedIOException();

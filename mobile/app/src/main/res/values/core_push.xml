@@ -3,4 +3,8 @@
     <string name="core_push_messages">Tin nhắn mới</string>
     <string name="core_push_calls">Cuộc gọi đến</string>
     <string name="core_push_message">Bạn có tin nhắn mới.</string>
+    <string name="core_push_preview">Xem trước thông báo</string>
+    <string name="core_push_preview_hint">Hiện tên người gửi và nội dung trên thiết bị này.</string>
+    <string name="core_push_reaction">Có người vừa bày tỏ cảm xúc về tin nhắn của bạn.</string>
+    <string name="core_push_reaction_preview">Đã thả %1$s vào tin nhắn của bạn.</string>
 </resources>

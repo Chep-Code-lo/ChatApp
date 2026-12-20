@@ -349,9 +349,9 @@ public class ChatSearchFlowTest {
         Class<?> room = group ? GroupConversationActivity.class : ChatConversationActivity.class;
         Intent launch = group ? new Intent(context, room).putExtra("chat_id", "17")
                 : ChatConversationActivity.intent(context, 17, 0);
-        int listId = group ? R.id.groupMessagesRecycler : R.id.chatMessagesList;
-        int inputId = group ? R.id.groupMessageInput : R.id.chatMessageInput;
-        int buttonId = group ? R.id.actionButton : R.id.chatSearchMessagesButton;
+        int listId = R.id.chatMessagesList;
+        int inputId = R.id.chatMessageInput;
+        int buttonId = R.id.chatSearchMessagesButton;
         try (ActivityScenario<ChatConversationActivity> scenario = ActivityScenario.launch(launch)) {
             await(room, "initial history", activity -> {
                 RecyclerView list = activity.findViewById(listId);
@@ -417,6 +417,14 @@ public class ChatSearchFlowTest {
                 } else if (url.queryParameter("after") != null) {
                     assertEquals("sync60", url.queryParameter("after"));
                 }
+            } else if ((ROOM + "/call-history").equals(url.encodedPath())) {
+                assertEquals("30", url.queryParameter("limit"));
+                assertNull(url.queryParameter("before"));
+                assertNull(url.queryParameter("after"));
+            } else if (!group && "/api/v1/friend-activity".equals(url.encodedPath())) {
+                assertEquals("received", url.queryParameter("view"));
+                assertEquals("3", url.queryParameter("peer"));
+                assertEquals("1", url.queryParameter("limit"));
             } else {
                 assertEquals(ROOM, url.encodedPath());
             }
@@ -463,6 +471,8 @@ public class ChatSearchFlowTest {
             HttpUrl url = request.url();
             String response = null;
             if (ROOM.equals(url.encodedPath()) || DIRECT.equals(url.encodedPath())) response = detail.toString();
+            if ((ROOM + "/call-history").equals(url.encodedPath())
+                    || "/api/v1/friend-activity".equals(url.encodedPath())) response = empty;
             if (PEOPLE.equals(url.encodedPath())) {
                 if (url.queryParameter("cursor") == null) response = friend;
                 else if (NEXT.equals(url.queryParameter("cursor"))) response = stranger;

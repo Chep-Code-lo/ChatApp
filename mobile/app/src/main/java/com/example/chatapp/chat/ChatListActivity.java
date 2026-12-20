@@ -8,6 +8,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.lifecycle.Lifecycle;
 import com.example.chatapp.R;
@@ -158,18 +159,17 @@ public final class ChatListActivity extends ChatDirectoryActivity {
     }
 
     private void more(View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(R.string.group_ui_create).setOnMenuItemClickListener(item -> {
+        PopupMenu menu = new PopupMenu(new ContextThemeWrapper(this, R.style.ChatDirectoryMenu), anchor);
+        menu.setForceShowIcon(true);
+        var tint = getColorStateList(R.color.luma_accent_text);
+        menu.getMenu().add(R.string.group_ui_create).setIcon(R.drawable.lucide_users)
+                .setIconTintList(tint).setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, GroupCreateActivity.class));
             return true;
         });
-        menu.getMenu().add(R.string.group_requests_title).setOnMenuItemClickListener(item -> {
+        menu.getMenu().add(R.string.group_requests_title).setIcon(R.drawable.chat_ic_friend_request)
+                .setIconTintList(tint).setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, GroupFriendRequestsActivity.class));
-            return true;
-        });
-        menu.getMenu().add(R.string.chat_refresh).setOnMenuItemClickListener(item -> {
-            refresh();
-            loadFriends();
             return true;
         });
         menu.show();

@@ -10,6 +10,7 @@ import android.app.NotificationManager;
 import android.content.Context;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.example.chatapp.R;
 import com.example.chatapp.core.storage.AuthSessionManager;
 import com.example.chatapp.core.storage.AuthTestSessions;
 import com.example.chatapp.core.storage.SessionManager;
@@ -49,13 +50,16 @@ public class PushCoordinatorTest {
     private int status = 204;
     private int reads;
     private String state = "RINGING";
+    private volatile boolean ownMessage, removed;
+    private final java.util.concurrent.CountDownLatch posted = new java.util.concurrent.CountDownLatch(1);
 
     private final PushCoordinator.Notices notices = new PushCoordinator.Notices() {
         @Override public void requestOnce(Activity activity) { fail("No permission prompt in background"); }
-        @Override public void show(PushEvent event, long lifetime, long accountId) {
+        @Override public void show(PushEvent event, long lifetime, long accountId, JSONObject verified) {
             assertEquals(42, accountId);
             assertTrue(lifetime > 0);
             shown.add(event.key());
+            posted.countDown();
         }
         @Override public void clear() { shown.clear(); }
         @Override public void cancel(String key) { shown.remove(key); }
@@ -74,11 +78,15 @@ public class PushCoordinatorTest {
                         return reply.code(status).body(ResponseBody.create("", null)).build();
                     }
                     reads++;
+                    if (path.equals("/api/v1/messages/" + ID + "/reactions")) {
+                        String item = removed ? "" : "{\"userId\":\"3\",\"displayName\":\"Lan\",\"emoji\":\"👍\"}";
+                        return reply.code(200).body(ResponseBody.create("{\"items\":[" + item + "],\"hasMore\":false}", null)).build();
+                    }
                     String detail = path.equals("/api/v1/calls/" + ID)
                             ? "{\"callId\":\"" + ID + "\",\"callerId\":\"3\",\"calleeId\":\"42\","
                             + "\"status\":\"" + state + "\",\"expiresAt\":\"" + Instant.now().plusSeconds(20) + "\"}"
                             : "{\"messageId\":\"" + ID + "\",\"conversationId\":\"15\","
-                            + "\"sender\":{\"userId\":\"3\"},\"createdAt\":\"" + Instant.now() + "\"}";
+                            + "\"sender\":{\"userId\":\"" + (ownMessage ? "42" : "3") + "\"},\"createdAt\":\"" + Instant.now() + "\"}";
                     return reply.code(200).body(ResponseBody.create(detail, null)).build();
                 }).build();
         api = new PushApi(sessions, client, (manager, owner, token) -> {
@@ -247,6 +255,85 @@ public class PushCoordinatorTest {
         assertEquals(0, coordinator.peekTarget(bound).conversation);
         login(42);
         assertNull(coordinator.peekTarget(bound));
+    }
+
+    private PushEvent reaction(String eventId) {
+        return PushEvent.parse(Map.of("type", "message.reaction.updated", "messageId", ID,
+                "conversationId", "15", "userId", "3", "eventId", eventId));
+    }
+
+    @Test public void socketAndPushAlertOnceForReactionOnAnAlreadyReadMessage() throws Exception {
+        login(42);
+        ownMessage = true;
+        String eventId = UUID.randomUUID().toString();
+        PushEvent hint = reaction(eventId);
+        assertNotNull(hint);
+        JSONObject data = new JSONObject().put("messageId", ID).put("conversationId", "15")
+                .put("userId", "3").put("emoji", "👍");
+        runner.runOnMainSync(() -> {
+            coordinator.messagesRead(bound, 15, Long.parseLong(ID));
+            coordinator.realtime(bound, "message.reaction.updated", data, eventId);
+        });
+        assertTrue(posted.await(5, java.util.concurrent.TimeUnit.SECONDS));
+        receive(hint);
+        assertEquals(List.of(hint.key()), shown);
+        runner.runOnMainSync(() -> coordinator.roomOpened(bound, 15));
+        assertTrue(shown.isEmpty());
+        receive(hint);
+        assertTrue(shown.isEmpty());
+    }
+
+    @Test public void reactionsRequireAnExistingReactionOnMyMessageByAnotherUser() throws Exception {
+        login(42);
+        assertNull(reaction("invalid"));
+        receive(reaction(UUID.randomUUID().toString()));
+        ownMessage = true;
+        removed = true;
+        receive(reaction(UUID.randomUUID().toString()));
+        removed = false;
+        receive(PushEvent.reaction(UUID.randomUUID().toString(), 15, Long.parseLong(ID), 42));
+        assertTrue(shown.isEmpty());
+        PushEvent hint = reaction(UUID.randomUUID().toString());
+        receive(hint);
+        assertEquals(List.of(hint.key()), shown);
+        JSONObject remove = new JSONObject().put("messageId", ID).put("conversationId", "15")
+                .put("userId", "3").put("emoji", JSONObject.NULL);
+        runner.runOnMainSync(() -> coordinator.realtime(bound, "message.reaction.updated", remove, UUID.randomUUID().toString()));
+        assertTrue(shown.isEmpty());
+    }
+
+    @Test public void previewsAreOptInPerAccountAndHaveARedactedPublicVersion() throws Exception {
+        Context context = runner.getTargetContext();
+        long account = Long.MAX_VALUE - 123;
+        PushNotifications ui = new PushNotifications(context);
+        JSONObject detail = new JSONObject().put("sender", new JSONObject().put("displayName", "Lan"))
+                .put("type", "TEXT").put("text", "Xin\nchào");
+        JSONObject actor = new JSONObject().put("displayName", "Lan").put("emoji", "👍");
+        PushEvent hint = reaction(UUID.randomUUID().toString());
+        String generic = context.getString(R.string.core_push_message);
+        try {
+            assertFalse(NotificationPreviews.enabled(context, account));
+            assertEquals(generic, ui.build(message, 60000, account, detail).extras.getString(Notification.EXTRA_TEXT));
+            NotificationPreviews.setEnabled(context, account, true);
+            Notification text = ui.build(message, 60000, account, detail);
+            assertEquals("Lan", text.extras.getString(Notification.EXTRA_TITLE));
+            assertEquals("Xin chào", text.extras.getString(Notification.EXTRA_TEXT));
+            assertEquals(generic, text.publicVersion.extras.getString(Notification.EXTRA_TEXT));
+            assertEquals(generic, ui.build(message, 60000, account - 1, detail).extras.getString(Notification.EXTRA_TEXT));
+            Notification emoji = ui.build(hint, 60000, account, actor);
+            assertEquals("Lan", emoji.extras.getString(Notification.EXTRA_TITLE));
+            assertTrue(emoji.extras.getString(Notification.EXTRA_TEXT).contains("👍"));
+            assertNotEquals(emoji.contentIntent, text.contentIntent);
+            assertEquals(context.getString(R.string.core_push_reaction),
+                    emoji.publicVersion.extras.getString(Notification.EXTRA_TEXT));
+            detail.put("text", JSONObject.NULL).put("type", "VOICE");
+            assertEquals(context.getString(R.string.chat_voice_message),
+                    ui.build(message, 60000, account, detail).extras.getString(Notification.EXTRA_TEXT));
+        } finally {
+            NotificationPreviews.setEnabled(context, account, false);
+        }
+        assertEquals(context.getString(R.string.core_push_reaction),
+                ui.build(hint, 60000, account, actor).extras.getString(Notification.EXTRA_TEXT));
     }
 
     @Test public void messageAlertsUpgradeOnlyTheOriginalDefaults() {
