@@ -52,6 +52,7 @@ final class ChatAiSheet {
         content.removeAllViews();
         scroll.scrollTo(0, 0);
         if (!dialog.isShowing()) dialog.show();
+        else ChatMotion.reveal(content);
     }
 
     void close() { if (dialog != null) dialog.dismiss(); }

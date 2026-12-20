@@ -91,6 +91,7 @@ public class ChatReplyFlowTest {
                 assertTrue(latest.findViewById(R.id.chatMessageBubble).performLongClick());
                 return true;
             });
+            await(screen, "menu ready for touch", host -> ChatMenuReady.forTouch());
             onView(withText(R.string.chat_message_reply)).inRoot(isDialog()).perform(click());
             await(screen, "reply preview", activity -> {
                 if (!activity.findViewById(R.id.chatReplyPanel).isShown()) return false;
@@ -112,6 +113,7 @@ public class ChatReplyFlowTest {
                 assertTrue(latest.findViewById(R.id.chatMessageBubble).performLongClick());
                 return true;
             });
+            await(screen, "menu ready for touch", host -> ChatMenuReady.forTouch());
             onView(withText(R.string.chat_message_reply)).inRoot(isDialog()).perform(click());
             if (!group) screen.recreate();
             await(screen, "send selected reply", activity -> {

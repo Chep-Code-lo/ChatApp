@@ -5,8 +5,6 @@
     <string name="group_requests_sent">Gesendet</string>
     <string name="group_requests_no_received">Du hast keine offenen Anfragen.</string>
     <string name="group_requests_no_sent">Keine Anfragen warten auf eine Antwort.</string>
-    <string name="group_requests_user">Nutzer Nr. %1$d</string>
-    <string name="group_requests_hint">Tippe auf eine Anfrage, um den Namen und die verfügbaren Aktionen zu sehen.</string>
     <string name="group_request_accept">Annehmen</string>
     <string name="group_request_reject">Ablehnen</string>
     <string name="group_request_cancel">Zurückziehen</string>
@@ -22,5 +20,4 @@
     <string name="group_contact_processing">Wird verarbeitet…</string>
     <string name="group_requests_more">Mehr anzeigen</string>
     <string name="group_requests_retry">Neu laden</string>
-    <string name="group_requests_profile_error">Name konnte nicht geladen werden. Tippe für einen neuen Versuch.</string>
 </resources>

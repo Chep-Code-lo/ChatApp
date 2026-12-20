@@ -21,11 +21,9 @@
     <string name="auth_profile_title">Hồ sơ của tôi</string>
     <string name="auth_profile_photo">Ảnh hồ sơ của bạn</string>
     <string name="auth_edit_profile">Chỉnh sửa hồ sơ</string>
-    <string name="auth_dark_mode">Giao diện tối</string>
     <string name="auth_logout">Đăng xuất</string>
     <string name="auth_edit_title">Chỉnh sửa hồ sơ</string>
     <string name="auth_change_photo">Chọn ảnh từ thiết bị</string>
-    <string name="auth_remove_photo">Dùng chữ cái tên</string>
     <string name="auth_photo_options_title">Ảnh đại diện</string>
     <string name="auth_take_photo">Chụp ảnh</string>
     <string name="auth_delete_photo">Xóa ảnh</string>
@@ -33,19 +31,15 @@
     <string name="auth_camera_unavailable">Thiết bị không có ứng dụng máy ảnh.</string>
     <string name="auth_bio">Giới thiệu</string>
     <string name="auth_save_profile">Lưu thay đổi</string>
-    <string name="auth_name_error">Nhập tên từ 2 đến 60 ký tự.</string>
     <string name="auth_email_error">Nhập một địa chỉ email hợp lệ.</string>
-    <string name="auth_password_error">Mật khẩu cần ít nhất 8 ký tự.</string>
     <string name="auth_confirm_error">Hai mật khẩu chưa trùng nhau.</string>
     <string name="auth_photo_error">Không đọc được ảnh. Bạn hãy chọn ảnh khác.</string>
-    <string name="auth_local_email">Chưa cập nhật email</string>
     <string name="auth_logout_title">Bạn muốn đăng xuất?</string>
     <string name="auth_phone">Số điện thoại</string>
     <string name="auth_logout_body">Bạn sẽ cần đăng nhập lại để tiếp tục.</string>
     <string name="auth_discard_title">Bỏ thay đổi chưa lưu?</string>
     <string name="auth_discard_body">Các thay đổi hồ sơ chưa được lưu.</string>
     <string name="auth_discard_confirm">Bỏ thay đổi</string>
-    <string name="auth_photo_pending">Ảnh mới sẽ được áp dụng khi bạn bấm Lưu thay đổi.</string>
     <string name="auth_phone_required">Vui lòng nhập số điện thoại.</string>
     <string name="auth_phone_invalid">Số điện thoại không hợp lệ.</string>
     <string name="auth_password_required">Vui lòng nhập mật khẩu.</string>
@@ -55,6 +49,5 @@
     <string name="auth_profile_loading">Đang tải hồ sơ…</string>
     <string name="auth_profile_load_failed">Không thể tải hồ sơ.</string>
     <string name="auth_saved">Đã lưu hồ sơ.</string>
-    <string name="auth_account_exists">Tài khoản đã tồn tại. Hãy đăng nhập để tiếp tục.</string>
 
 </resources>

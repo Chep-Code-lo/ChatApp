@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.media.MediaPickerDialog;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -172,7 +173,7 @@ public class GroupDetailActivity extends GroupActivity {
             }
         }
         ((TextView) findViewById(R.id.groupDetailName)).setText(name);
-        ((TextView) findViewById(R.id.groupDetailCount)).setText(getString(R.string.group_ui_members_count, members.length()));
+        ((TextView) findViewById(R.id.groupDetailCount)).setText(QuantityText.format(getResources(), R.plurals.group_ui_members_count, members.length()));
         boolean active = "ACTIVE".equals(detail.optString("status"));
         boolean manager = GroupMemberPolicy.canAdd(active, role);
         canManage = manager;

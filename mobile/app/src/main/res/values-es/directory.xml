@@ -3,7 +3,6 @@
     <string name="filter_direct">Chats</string>
     <string name="filter_favorites">Favoritos</string>
     <string name="quick_friend">Añadir</string>
-    <string name="quick_chat">Nuevo chat</string>
     <string name="favorites_empty">Aún no hay favoritos. Mantén pulsado un chat para añadirlo.</string>
     <string name="favorite_add">Añadir a favoritos</string>
     <string name="favorite_remove">Quitar de favoritos</string>
@@ -14,5 +13,4 @@
     <string name="filter_empty">No hay chats que coincidan</string>
     <string name="chat_begin">Iniciar un chat</string>
     <string name="directory_more">Cargar más</string>
-    <string name="nav_files">Archivos</string>
 </resources>

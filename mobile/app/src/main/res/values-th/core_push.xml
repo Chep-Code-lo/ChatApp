@@ -4,7 +4,6 @@
     <string name="core_push_calls">สายเรียกเข้า</string>
     <string name="core_push_message">คุณมีข้อความใหม่</string>
     <string name="core_push_preview">แสดงตัวอย่างการแจ้งเตือน</string>
-    <string name="core_push_preview_hint">แสดงชื่อผู้ส่งและข้อความบนอุปกรณ์นี้</string>
     <string name="core_push_reaction">มีคนแสดงความรู้สึกต่อข้อความของคุณ</string>
     <string name="core_push_reaction_preview">แสดงความรู้สึก %1$s ต่อข้อความของคุณ</string>
 </resources>

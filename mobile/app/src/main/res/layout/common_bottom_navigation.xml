@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingHorizontal="6dp" android:paddingVertical="6dp" android:background="@color/luma_background">
+<com.example.chatapp.core.navigation.NexaNavigationBar xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingHorizontal="6dp" android:paddingVertical="6dp">
     <LinearLayout android:id="@+id/navCalls" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:gravity="center" android:padding="1dp" android:clickable="true" android:focusable="true" android:background="?attr/selectableItemBackgroundBorderless" android:contentDescription="@string/nav_calls" android:minHeight="58dp">
         <androidx.appcompat.widget.AppCompatImageView android:layout_width="21dp" android:layout_height="21dp" app:srcCompat="@drawable/lucide_phone" app:tint="@color/nav_ink"/>
         <TextView style="@style/Text.Luma.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/nav_calls" android:textColor="@color/nav_ink" android:gravity="center" android:maxLines="2" android:ellipsize="end"/>
@@ -31,7 +31,7 @@
             android:minWidth="17dp" android:minHeight="17dp" android:paddingHorizontal="3dp"
             android:gravity="center" android:includeFontPadding="false" android:maxLines="1"
             android:background="@drawable/bg_luma_accent" android:textColor="@color/luma_on_accent"
-            android:fontFamily="@font/manrope_bold" android:textSize="10sp"
+            android:fontFamily="@font/manrope_bold" android:textSize="11sp"
             android:importantForAccessibility="no" android:visibility="gone"
             app:layout_constraintTop_toTopOf="parent" app:layout_constraintStart_toEndOf="@id/navChatIcon"
             app:layout_constraintEnd_toEndOf="parent" app:layout_constraintHorizontal_bias="0"/>
@@ -44,4 +44,4 @@
         <androidx.appcompat.widget.AppCompatImageView android:layout_width="21dp" android:layout_height="21dp" app:srcCompat="@drawable/lucide_user" app:tint="@color/nav_ink"/>
         <TextView style="@style/Text.Luma.Caption" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/common_profile" android:textColor="@color/nav_ink" android:gravity="center" android:maxLines="2" android:ellipsize="end"/>
     </LinearLayout>
-</LinearLayout>
+</com.example.chatapp.core.navigation.NexaNavigationBar>

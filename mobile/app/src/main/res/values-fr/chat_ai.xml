@@ -10,7 +10,11 @@
     <string name="ai_ask_message">Poser une question sur ce message</string>
     <string name="ai_settings">Paramètres de l’IA</string>
     <string name="ai_safety">Vérifier la sécurité</string>
-    <string name="ai_banner">Résumer les %1$d messages non lus</string>
+    <plurals name="ai_banner">
+        <item quantity="one">Résumer %1$d message non lu</item>
+        <item quantity="many">Résumer les %1$d messages non lus</item>
+        <item quantity="other">Résumer les %1$d messages non lus</item>
+    </plurals>
     <string name="ai_loading">Traitement en cours…</string>
     <string name="ai_failed">Connexion impossible. Vérifiez votre connexion et réessayez.</string>
     <string name="ai_unavailable">L’IA est désactivée ou n’est pas encore configurée.</string>
@@ -61,8 +65,16 @@
     <string name="ai_dates">Choisir une période</string>
     <string name="ai_related">Ce qui me concerne</string>
     <string name="ai_no_unread">La liste des messages non lus à l’ouverture est indisponible pour cette session. Choisissez une autre période.</string>
-    <string name="ai_scope">%1$d messages traités.</string>
-    <string name="ai_truncated">La sélection a été limitée à %1$d messages traités.</string>
+    <plurals name="ai_scope">
+        <item quantity="one">%1$d message traité.</item>
+        <item quantity="many">%1$d messages traités.</item>
+        <item quantity="other">%1$d messages traités.</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="one">La sélection a été limitée à %1$d message traité.</item>
+        <item quantity="many">La sélection a été limitée à %1$d messages traités.</item>
+        <item quantity="other">La sélection a été limitée à %1$d messages traités.</item>
+    </plurals>
     <string name="ai_overview">Vue d’ensemble</string>
     <string name="ai_points">Points clés</string>
     <string name="ai_decisions">Décisions</string>

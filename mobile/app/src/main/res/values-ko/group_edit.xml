@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_edit">그룹 편집</string>
     <string name="group_rename">그룹 이름 변경</string>
     <string name="group_rename_saved">그룹 이름을 변경했습니다.</string>
     <string name="group_edit_save">저장</string>

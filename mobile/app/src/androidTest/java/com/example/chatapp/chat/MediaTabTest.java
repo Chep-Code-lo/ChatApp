@@ -28,6 +28,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.R;
+import com.example.chatapp.core.navigation.NexaNavigationBar;
 import com.example.chatapp.group.GroupConversationActivity;
 import com.example.chatapp.group.GroupListActivity;
 import com.google.android.material.button.MaterialButton;
@@ -177,6 +178,7 @@ public class MediaTabTest {
                 ViewGroup bar = (ViewGroup) tab.getParent();
                 int[] tabs = {R.id.navCalls, R.id.navChat, R.id.navGroups, R.id.navProfile};
                 assertEquals(tabs.length, bar.getChildCount());
+                assertEquals(R.id.navChat, ((NexaNavigationBar) bar).selectedId());
                 for (int i = 0; i < tabs.length; i++) assertEquals(tabs[i], bar.getChildAt(i).getId());
                 assertTrue(tab.isShown() && tab.isEnabled() && tab.performClick());
             });
@@ -186,6 +188,8 @@ public class MediaTabTest {
             runner.runOnMainSync(() -> {
                 View current = groups.findViewById(R.id.navGroups);
                 assertTrue(current.isSelected());
+                assertEquals(R.id.navChat, groups.getIntent().getIntExtra(NexaNavigationBar.FROM_TAB, View.NO_ID));
+                assertEquals(R.id.navGroups, ((NexaNavigationBar) current.getParent()).selectedId());
                 assertEquals(groups.getString(R.string.common_groups),
                         groups.<TextView>findViewById(R.id.toolbarTitle).getText().toString());
                 MaterialButton create = groups.findViewById(R.id.groupCreateButton);

@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import java.util.function.Consumer;
 
 final class ConversationAdapter extends ListAdapter<ConversationRow, ConversationAdapter.Holder> {
@@ -55,6 +56,11 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
         return holder;
     }
 
+    @Override public void onViewDetachedFromWindow(Holder holder) {
+        holder.itemView.clearAnimation();
+        super.onViewDetachedFromWindow(holder);
+    }
+
     @Override
     public void onBindViewHolder(Holder holder, int position) {
         ConversationRow row = getItem(position);
@@ -75,7 +81,7 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
         holder.time.setText(row.time);
         holder.unread.setText(row.badge());
         holder.unread.setContentDescription(row.unread == 0 ? null
-                : holder.itemView.getContext().getString(R.string.chat_unread_count, row.unread));
+                : QuantityText.format(holder.itemView.getContext().getResources(), R.plurals.chat_unread_count, row.unread));
         holder.unread.setVisibility(row.unread > 0 ? View.VISIBLE : View.GONE);
     }
 

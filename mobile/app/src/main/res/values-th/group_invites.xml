@@ -17,7 +17,9 @@
     <string name="group_invite_copy">คัดลอกรหัส</string>
     <string name="group_invite_join_denied">ติดต่อผู้ดูแลเพื่อให้เพิ่มคุณกลับเข้ากลุ่ม</string>
     <string name="group_invite_retry">ลองหลายครั้งเกินไป โปรดลองอีกครั้งภายหลัง</string>
-    <string name="group_invite_wait">ลองอีกครั้งใน %1$d วินาที</string>
+    <plurals name="group_invite_wait">
+        <item quantity="other">ลองอีกครั้งใน %1$d วินาที</item>
+    </plurals>
     <string name="group_invite_uncertain">ยังยืนยันผลไม่ได้ โปรดตรวจสอบรายการก่อนลองอีกครั้ง</string>
     <string name="group_invite_expired">รหัสเชิญไม่ถูกต้อง หมดอายุ หรือถูกยกเลิกแล้ว</string>
 </resources>

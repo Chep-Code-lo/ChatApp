@@ -10,7 +10,9 @@
     <string name="ai_ask_message">ถามเกี่ยวกับข้อความนี้</string>
     <string name="ai_settings">การตั้งค่า AI</string>
     <string name="ai_safety">ตรวจสอบความปลอดภัย</string>
-    <string name="ai_banner">สรุปข้อความที่ยังไม่ได้อ่าน %1$d ข้อความ</string>
+    <plurals name="ai_banner">
+        <item quantity="other">สรุปข้อความที่ยังไม่ได้อ่าน %1$d ข้อความ</item>
+    </plurals>
     <string name="ai_loading">กำลังดำเนินการ…</string>
     <string name="ai_failed">เชื่อมต่อไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง</string>
     <string name="ai_unavailable">AI ปิดอยู่หรือยังไม่ได้ตั้งค่า</string>
@@ -61,8 +63,12 @@
     <string name="ai_dates">เลือกช่วงวันที่</string>
     <string name="ai_related">เรื่องที่เกี่ยวกับฉัน</string>
     <string name="ai_no_unread">ไม่มีข้อมูลข้อความที่ยังไม่ได้อ่านตอนเปิดแชตครั้งนี้ โปรดเลือกช่วงอื่น</string>
-    <string name="ai_scope">ประมวลผลแล้ว %1$d ข้อความ</string>
-    <string name="ai_truncated">ระบบจำกัดขอบเขตและประมวลผลเพียง %1$d ข้อความ</string>
+    <plurals name="ai_scope">
+        <item quantity="other">ประมวลผลแล้ว %1$d ข้อความ</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="other">ระบบจำกัดขอบเขตและประมวลผลเพียง %1$d ข้อความ</item>
+    </plurals>
     <string name="ai_overview">ภาพรวม</string>
     <string name="ai_points">ประเด็นสำคัญ</string>
     <string name="ai_decisions">ข้อตกลง</string>

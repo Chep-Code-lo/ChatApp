@@ -21,6 +21,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.chat.ChatActivity;
 import com.example.chatapp.auth.profile.AccountApi;
 import com.example.chatapp.auth.profile.SettingsActivity;
@@ -444,7 +445,7 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
         login.setEnabled(false);
-        status.setText(getString(R.string.auth_login_wait, (remaining + 999) / 1000));
+        status.setText(QuantityText.format(getResources(), R.plurals.auth_login_wait, (remaining + 999) / 1000));
         status.setVisibility(View.VISIBLE);
         login.postDelayed(countdown, Math.min(1000, remaining));
     }

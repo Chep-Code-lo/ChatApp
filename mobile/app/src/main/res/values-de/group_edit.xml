@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_edit">Gruppe bearbeiten</string>
     <string name="group_rename">Gruppe umbenennen</string>
     <string name="group_rename_saved">Gruppe umbenannt.</string>
     <string name="group_edit_save">Speichern</string>

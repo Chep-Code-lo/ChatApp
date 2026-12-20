@@ -1,14 +1,7 @@
 <resources>
     <string name="auth_brand">QALL</string>
-    <string name="auth_preview_note">预览 · 未同步</string>
-    <string name="auth_leave_preview">退出预览</string>
-    <string name="auth_leave_note">将放弃更改，登录状态不变。</string>
     <string name="auth_recovery_missing">无法打开找回密码页面。</string>
     <string name="auth_register_route_missing">无法打开注册页面。</string>
-    <string name="auth_name_error">请输入2到60个字符的名字。</string>
-    <string name="auth_password_error">请至少输入8个字符。</string>
-    <string name="auth_local_email">未设置邮箱</string>
-    <string name="auth_photo_pending">保存后将使用新头像。</string>
     <string name="auth_login_unavailable">无法登录，信息尚未发送。</string>
     <string name="auth_settings_title">外观和语言</string>
     <string name="auth_change_password">修改密码</string>
@@ -35,13 +28,12 @@
     <string name="auth_theme_system">跟随系统</string>
     <string name="auth_theme_light">浅色</string>
     <string name="auth_theme_dark">深色</string>
-    <string name="auth_guest">QALL个人资料</string>
-    <string name="auth_no_bio">介绍一下自己吧。</string>
-    <string name="auth_photo_loading">正在加载图片…</string>
     <string name="auth_session_unavailable">无法安全保存登录信息，请重新登录。</string>
     <string name="auth_login_incomplete">请先完成注册再登录。</string>
     <string name="auth_login_limited">尝试次数过多，请稍后再试。</string>
-    <string name="auth_login_wait">%1$d秒后可重新登录。</string>
+    <plurals name="auth_login_wait">
+        <item quantity="other">%1$d秒后可重新登录。</item>
+    </plurals>
     <string name="auth_login_validation">请检查手机号和密码。</string>
     <string name="auth_login_service">登录服务暂不可用。</string>
     <string name="auth_login_network">请检查网络连接。</string>
@@ -60,7 +52,9 @@
     <string name="auth_otp_label">验证码</string>
     <string name="auth_otp_verify">确认</string>
     <string name="auth_otp_resend">重新发送</string>
-    <string name="auth_otp_wait">%1$d秒后重发</string>
+    <plurals name="auth_otp_wait">
+        <item quantity="other">%1$d秒后重发</item>
+    </plurals>
     <string name="auth_otp_invalid">请输入6位数字。</string>
     <string name="auth_otp_expired">验证码已过期，请重新获取。</string>
     <string name="auth_otp_missing">缺少验证信息，请返回重试。</string>
@@ -74,7 +68,9 @@
     <string name="auth_register_validation">请检查输入的信息。</string>
     <string name="auth_register_service">验证服务暂不可用。</string>
     <string name="auth_request_limit">请求过多，请稍后再试。</string>
-    <string name="auth_request_wait">%1$d秒后重试。</string>
+    <plurals name="auth_request_wait">
+        <item quantity="other">%1$d秒后重试。</item>
+    </plurals>
     <string name="auth_request_invalid">无法确认结果，请稍后重试。</string>
     <string name="auth_request_network">连接中断，请检查网络和邮箱。</string>
     <string name="auth_register_done">注册成功，请登录。</string>
@@ -108,11 +104,9 @@
     <string name="auth_profile_title">我的资料</string>
     <string name="auth_profile_photo">个人头像</string>
     <string name="auth_edit_profile">编辑资料</string>
-    <string name="auth_dark_mode">深色模式</string>
     <string name="auth_logout">退出登录</string>
     <string name="auth_edit_title">编辑资料</string>
     <string name="auth_change_photo">选择图片</string>
-    <string name="auth_remove_photo">使用姓名首字母</string>
     <string name="auth_bio">个人简介</string>
     <string name="auth_save_profile">保存更改</string>
     <string name="auth_email_error">请输入有效的邮箱地址。</string>
@@ -132,7 +126,6 @@
     <string name="auth_profile_loading">正在加载资料…</string>
     <string name="auth_profile_load_failed">无法加载个人资料。</string>
     <string name="auth_saved">个人资料已保存。</string>
-    <string name="auth_account_exists">账号已存在，请登录。</string>
     <string name="auth_delete_account">删除账号</string>
     <string name="auth_delete_account_title">删除账号？</string>
     <string name="auth_delete_account_body">账号将被永久停用，所有设备都会退出登录。请输入当前密码以确认。</string>

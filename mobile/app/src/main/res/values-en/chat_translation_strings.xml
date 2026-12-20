@@ -1,18 +1,10 @@
 <resources>
   <string name="chat_translate_message">Translate message</string>
   <string name="chat_translation_hide">Hide translation</string>
-  <string name="chat_translation_retry">Retry</string>
-  <string name="chat_translation_settings">Message translation settings</string>
-  <string name="chat_translation_enabled">Translate messages</string>
-  <string name="chat_translation_auto">Automatically translate when viewing</string>
-  <string name="chat_translation_disabled">Message translation is off</string>
   <string name="chat_translation_language">Translation language</string>
   <string name="chat_translation_target">Translate to %1$s</string>
-  <string name="chat_translation_app_language">Use app language</string>
-  <string name="chat_translation_app_target">Use app language (%1$s)</string>
   <string name="chat_translation_pair">%1$s → %2$s</string>
   <string name="chat_translation_attribution">Automatic translation</string>
-  <string name="chat_message_saved_at">%1$s, %2$s</string>
   <string name="chat_translation_loading">Translating…</string>
   <string name="chat_translation_failed">Could not translate the message. Check your connection and try again.</string>
   <string name="chat_conversation_message_hint">Type a message…</string>

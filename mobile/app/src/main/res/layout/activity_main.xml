@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/main"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/luma_background">
-
-    <include layout="@layout/auth_welcome" />
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <FrameLayout android:id="@+id/welcome" android:visibility="gone"
+        android:layout_width="match_parent" android:layout_height="match_parent">
+        <include layout="@layout/auth_welcome" />
+    </FrameLayout>
 
     <ProgressBar
         android:id="@+id/coreChecking"
@@ -48,4 +46,4 @@
             android:layout_marginTop="8dp"
             android:text="@string/auth_login_submit" />
     </LinearLayout>
-</FrameLayout>
+</merge>

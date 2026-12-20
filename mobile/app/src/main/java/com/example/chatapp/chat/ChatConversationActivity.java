@@ -23,6 +23,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.core.push.PushCoordinator;
 import com.example.chatapp.media.MediaGalleryDialog;
 import com.example.chatapp.media.MediaPickerDialog;
@@ -456,7 +457,7 @@ public class ChatConversationActivity extends ChatActivity {
         TextView status = findViewById(R.id.toolbarSubtitle);
         status.setVisibility(View.VISIBLE);
         status.setText(groupClosed ? getString(R.string.group_members_closed)
-                : getString(R.string.group_ui_members_count, memberCount));
+                : QuantityText.format(getResources(), R.plurals.group_ui_members_count, memberCount));
         status.setOnClickListener(view -> refresh());
         findViewById(R.id.chatCallButton).setEnabled(!groupClosed);
         findViewById(R.id.chatVideoButton).setEnabled(!groupClosed);
@@ -701,6 +702,7 @@ public class ChatConversationActivity extends ChatActivity {
         if (!canSend() || !composer.isShown()
                 || messageAdapter.positionOf(reply.messageId) == RecyclerView.NO_POSITION) return;
         setReply(reply);
+        ChatMotion.reveal(findViewById(R.id.chatReplyPanel));
         composer.requestFocus();
         if (composer.getShowSoftInputOnFocus()) {
             WindowCompat.getInsetsController(getWindow(), composer).show(WindowInsetsCompat.Type.ime());
@@ -741,6 +743,7 @@ public class ChatConversationActivity extends ChatActivity {
         ChatOutbox.Draft draft = existing == null
                 ? session.outbox.queue(conversation, text, reply) : session.outbox.retry(existing);
         if (draft == null) return;
+        ChatMotion.pop(sendButton);
         composer.setError(null);
         composer.setText("");
         setReply(null);
@@ -752,6 +755,7 @@ public class ChatConversationActivity extends ChatActivity {
             showDrafts();
             findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
             list.scrollToPosition(messageAdapter.getItemCount() - 1);
+            ChatMotion.message(list, draft.localId, true);
         }
         session.sendMessage(draft);
     }
@@ -833,10 +837,18 @@ public class ChatConversationActivity extends ChatActivity {
             case "message.created":
                 if (loaded && history.target() == 0 && ChatData.isTimelineMessage(data)) {
                     boolean follow = highlighted == 0 && !list.canScrollVertically(1);
+                    int before = messageAdapter.getItemCount();
                     messageAdapter.merge(this, List.of(data), history.peerRead());
                     ai.received(List.of(data));
                     findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
-                    if (follow) list.scrollToPosition(messageAdapter.getItemCount() - 1);
+                    if (follow) {
+                        list.scrollToPosition(messageAdapter.getItemCount() - 1);
+                        if (messageAdapter.getItemCount() > before) {
+                            long id = ChatData.id(data, "messageId");
+                            MessageRow row = messageAdapter.message(id);
+                            if (row != null && !row.own) ChatMotion.message(list, id, false);
+                        }
+                    }
                 }
                 // A gap can precede an event. Only REST advances syncCursor and the readable range.
                 scheduleSync();

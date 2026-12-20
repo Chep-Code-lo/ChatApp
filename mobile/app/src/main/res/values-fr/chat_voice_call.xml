@@ -9,7 +9,6 @@
     <string name="chat_voice_progress">Envoi du message vocal… %1$d %%</string>
     <string name="chat_voice_retry">Renvoyer</string>
     <string name="chat_call_connecting">Connexion…</string>
-    <string name="chat_call_connected">En communication</string>
     <string name="chat_call_accept">Accepter</string>
     <string name="chat_call_reject">Refuser</string>
     <string name="chat_call_end">Raccrocher</string>
@@ -22,6 +21,5 @@
     <string name="chat_call_incoming">Appel entrant</string>
     <string name="chat_call_outgoing">Appel en cours…</string>
     <string name="chat_call_missed">Appel manqué</string>
-    <string name="chat_call_declined">Appel refusé.</string>
     <string name="chat_call_ended">Appel terminé.</string>
 </resources>

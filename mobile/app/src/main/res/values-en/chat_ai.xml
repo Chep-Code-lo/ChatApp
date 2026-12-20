@@ -10,7 +10,10 @@
     <string name="ai_ask_message">Ask about this message</string>
     <string name="ai_settings">AI settings</string>
     <string name="ai_safety">Check safety</string>
-    <string name="ai_banner">Summarize %1$d unread messages</string>
+    <plurals name="ai_banner">
+        <item quantity="one">Summarize %1$d unread message</item>
+        <item quantity="other">Summarize %1$d unread messages</item>
+    </plurals>
     <string name="ai_loading">Working…</string>
     <string name="ai_failed">Could not connect. Check your network and try again.</string>
     <string name="ai_unavailable">AI is disabled or has not been configured.</string>
@@ -61,8 +64,14 @@
     <string name="ai_dates">Choose date range</string>
     <string name="ai_related">Related to me</string>
     <string name="ai_no_unread">No unread snapshot for this session. Choose another range.</string>
-    <string name="ai_scope">Messages processed: %1$d</string>
-    <string name="ai_truncated">Limited range. Messages processed: %1$d</string>
+    <plurals name="ai_scope">
+        <item quantity="one">Messages processed: %1$d</item>
+        <item quantity="other">Messages processed: %1$d</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="one">Limited range. Messages processed: %1$d</item>
+        <item quantity="other">Limited range. Messages processed: %1$d</item>
+    </plurals>
     <string name="ai_overview">Overview</string>
     <string name="ai_points">Key points</string>
     <string name="ai_decisions">Decisions</string>

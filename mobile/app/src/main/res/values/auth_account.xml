@@ -28,7 +28,6 @@
     <string name="auth_avatar_partial">Đã lưu thông tin. Chưa xác nhận được ảnh đại diện, hãy thử lưu lại.</string>
     <string name="auth_upload_progress">Đang tải ảnh lên · %1$d KB</string>
     <string name="auth_cancel_save">Dừng lưu và rời màn hình? Một số thay đổi có thể đã được lưu trên máy chủ.</string>
-    <string name="auth_preview_note">Bản xem trước · Chưa đồng bộ với máy chủ</string>
     <string name="auth_theme_label">Giao diện</string>
     <string name="auth_language_label">Ngôn ngữ</string>
     <string name="auth_app_language">Ngôn ngữ ứng dụng</string>
@@ -49,11 +48,6 @@
         <item>ไทย</item>
         <item>Español</item>
     </string-array>
-    <string name="auth_leave_preview">Thoát bản xem trước</string>
-    <string name="auth_leave_note">Các thay đổi trong bản xem trước sẽ bị bỏ. Phiên đăng nhập thật không bị ảnh hưởng.</string>
-    <string name="auth_guest">Hồ sơ QALL</string>
-    <string name="auth_no_bio">Thêm vài dòng giới thiệu về bạn.</string>
-    <string name="auth_photo_loading">Đang đọc ảnh…</string>
     <string name="auth_delete_account">Xóa tài khoản</string>
     <string name="auth_delete_account_title">Xóa tài khoản?</string>
     <string name="auth_delete_account_body">Tài khoản sẽ bị vô hiệu hóa vĩnh viễn và đăng xuất khỏi mọi thiết bị. Nhập mật khẩu hiện tại để xác nhận.</string>

@@ -17,7 +17,9 @@
     <string name="group_invite_copy">複製邀請碼</string>
     <string name="group_invite_join_denied">請聯絡管理員，讓你重新加入群組。</string>
     <string name="group_invite_retry">嘗試次數過多，請稍後再試。</string>
-    <string name="group_invite_wait">請在 %1$d 秒後再試。</string>
+    <plurals name="group_invite_wait">
+        <item quantity="other">請在 %1$d 秒後再試。</item>
+    </plurals>
     <string name="group_invite_uncertain">無法確認結果，請先查看清單再重試。</string>
     <string name="group_invite_expired">邀請碼無效、已過期或已撤銷。</string>
 </resources>

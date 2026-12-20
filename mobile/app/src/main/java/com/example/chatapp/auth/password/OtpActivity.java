@@ -18,6 +18,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class OtpActivity extends AppCompatActivity {
@@ -170,12 +171,12 @@ public class OtpActivity extends AppCompatActivity {
         long seconds = challenge.secondsLeft(now);
         resend.setEnabled(!busy && seconds == 0);
         resend.setText(seconds == 0 ? getString(R.string.auth_otp_resend)
-                : getString(R.string.auth_otp_wait, seconds));
+                : QuantityText.format(getResources(), R.plurals.auth_otp_wait, seconds));
         if (busy) return;
         if (expired) {
             show(R.string.auth_otp_expired);
         } else if (verifyAt > now) {
-            status.setText(getString(R.string.auth_request_wait, (verifyAt - now + 999) / 1000));
+            status.setText(QuantityText.format(getResources(), R.plurals.auth_request_wait, (verifyAt - now + 999) / 1000));
             status.setVisibility(View.VISIBLE);
         } else if (verifyAt != 0) {
             verifyAt = 0;

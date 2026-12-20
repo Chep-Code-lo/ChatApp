@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@color/luma_surface"
+    style="@style/Widget.Luma.SurfacePanel"
     android:paddingHorizontal="@dimen/luma_space_lg"
     android:paddingVertical="@dimen/luma_space_md"
     android:visibility="gone">

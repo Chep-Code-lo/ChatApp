@@ -5,7 +5,6 @@ import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
-import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -60,8 +59,8 @@ public final class MediaPreviewDialog implements AutoCloseable {
         this.item = item;
         app = context.getApplicationContext();
         dialog = new AppCompatDialog(context, R.style.Theme_ChatApp);
-        root = LayoutInflater.from(dialog.getContext()).inflate(R.layout.media_activity_preview, null);
-        dialog.setContentView(root);
+        dialog.setContentView(R.layout.media_activity_preview);
+        root = dialog.findViewById(R.id.screenRoot);
         dialog.setOnDismissListener(ignored -> close());
         ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());

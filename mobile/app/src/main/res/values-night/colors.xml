@@ -13,8 +13,6 @@
     <color name="luma_tint">#1D2B1B</color>
     <color name="luma_danger">#FF9999</color>
     <color name="luma_press">#22FFFFFF</color>
-    <color name="luma_white">#FFFFFF</color>
-    <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="luma_input_stroke">#393F46</color>
 </resources>

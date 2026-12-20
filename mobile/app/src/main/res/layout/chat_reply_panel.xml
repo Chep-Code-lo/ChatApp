@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/chatReplyPanel" android:visibility="gone"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:layout_marginHorizontal="18dp" android:layout_marginTop="8dp"
-    android:orientation="horizontal" android:gravity="center_vertical"
+    android:gravity="center_vertical"
     android:background="@drawable/chat_bg_quote" android:accessibilityLiveRegion="polite">
     <LinearLayout android:id="@+id/chatReplyTarget"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_toStartOf="@+id/chatReplyCancel" android:layout_centerVertical="true"
         android:minHeight="@dimen/luma_touch_target" android:orientation="horizontal"
         android:foreground="?attr/selectableItemBackground" android:focusable="true"
         android:paddingStart="10dp" android:paddingEnd="4dp" android:paddingVertical="8dp">
@@ -25,9 +26,10 @@
                 android:textAppearance="@style/Text.Luma.Caption" />
         </LinearLayout>
     </LinearLayout>
-    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatReplyCancel"
+    <androidx.appcompat.widget.AppCompatImageButton android:id="@id/chatReplyCancel"
+        android:layout_alignParentEnd="true" android:layout_centerVertical="true"
         android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target"
         android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp"
         app:srcCompat="@drawable/lucide_x" app:tint="@color/luma_text"
         android:contentDescription="@string/chat_reply_cancel" />
-</LinearLayout>
+</RelativeLayout>

@@ -9,6 +9,7 @@ import android.content.ContextWrapper;
 import android.content.Intent;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -145,13 +146,20 @@ public class AvatarNavigationTest {
                 + ",\"status\":\"" + status + "\",\"otherUser\":{\"userId\":3,\"displayName\":\"Lan\"}}";
     }
 
-    @Test public void toolbarOpensFriendSearchWithRequestControls() {
+    @Test public void contactStripOpensFriendSearchWithRequestControls() {
         try (ActivityScenario<ChatListActivity> ignored =
                      ActivityScenario.launch(new Intent(app, ChatListActivity.class))) {
-            await(ChatListActivity.class, a -> a.getString(R.string.group_ui_find_title)
-                    .contentEquals(a.findViewById(R.id.chatNew).getContentDescription()));
-            click(ChatListActivity.class, R.id.chatNew);
-            await(GroupAddFriendActivity.class, a -> a.findViewById(R.id.groupSearchFriendInput).isShown()
+            await(ChatListActivity.class, a -> {
+                ViewGroup strip = a.findViewById(R.id.contactStrip);
+                View add = strip.getChildAt(0);
+                if (add == null || !add.isShown()) return false;
+                assertEquals(a.getString(R.string.quick_friend),
+                        add.<TextView>findViewById(R.id.chatContactName).getText().toString());
+                return add.performClick();
+            });
+            // A resumed activity may still be waiting for the system to route Back to its window.
+            await(GroupAddFriendActivity.class, a -> a.hasWindowFocus()
+                    && a.findViewById(R.id.groupSearchFriendInput).isShown()
                     && a.findViewById(R.id.groupSearchFriendButton).isShown());
             runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             await(ChatListActivity.class, a -> true);

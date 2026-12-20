@@ -1,14 +1,7 @@
 <resources>
     <string name="auth_brand">QALL</string>
-    <string name="auth_preview_note">Vista previa · Sin sincronizar</string>
-    <string name="auth_leave_preview">Salir de la vista previa</string>
-    <string name="auth_leave_note">Se perderán los cambios. Tu sesión seguirá abierta.</string>
     <string name="auth_recovery_missing">Recuperación no disponible.</string>
     <string name="auth_register_route_missing">Registro no disponible.</string>
-    <string name="auth_name_error">Escribe entre 2 y 60 caracteres.</string>
-    <string name="auth_password_error">Usa al menos 8 caracteres.</string>
-    <string name="auth_local_email">Sin correo registrado</string>
-    <string name="auth_photo_pending">La foto cambiará al guardar.</string>
     <string name="auth_login_unavailable">No se puede iniciar sesión. No se enviaron datos.</string>
     <string name="auth_settings_title">Apariencia e idioma</string>
     <string name="auth_change_password">Cambiar contraseña</string>
@@ -35,13 +28,14 @@
     <string name="auth_theme_system">Usar el del sistema</string>
     <string name="auth_theme_light">Claro</string>
     <string name="auth_theme_dark">Oscuro</string>
-    <string name="auth_guest">Perfil de QALL</string>
-    <string name="auth_no_bio">Cuéntanos algo sobre ti.</string>
-    <string name="auth_photo_loading">Cargando foto…</string>
     <string name="auth_session_unavailable">No se pudo guardar la sesión de forma segura. Vuelve a entrar.</string>
     <string name="auth_login_incomplete">Completa el registro antes de iniciar sesión.</string>
     <string name="auth_login_limited">Demasiados intentos. Inténtalo más tarde.</string>
-    <string name="auth_login_wait">Vuelve a entrar en %1$d s.</string>
+    <plurals name="auth_login_wait">
+        <item quantity="one">Vuelve a entrar en %1$d s.</item>
+        <item quantity="many">Vuelve a entrar en %1$d s.</item>
+        <item quantity="other">Vuelve a entrar en %1$d s.</item>
+    </plurals>
     <string name="auth_login_validation">Revisa tu número y contraseña.</string>
     <string name="auth_login_service">Inicio de sesión no disponible por el momento.</string>
     <string name="auth_login_network">Comprueba tu conexión a Internet.</string>
@@ -60,7 +54,11 @@
     <string name="auth_otp_label">Código de verificación</string>
     <string name="auth_otp_verify">Verificar</string>
     <string name="auth_otp_resend">Reenviar código</string>
-    <string name="auth_otp_wait">Reenviar en %1$d s</string>
+    <plurals name="auth_otp_wait">
+        <item quantity="one">Reenviar en %1$d s</item>
+        <item quantity="many">Reenviar en %1$d s</item>
+        <item quantity="other">Reenviar en %1$d s</item>
+    </plurals>
     <string name="auth_otp_invalid">Introduce seis dígitos.</string>
     <string name="auth_otp_expired">Código caducado. Solicita otro.</string>
     <string name="auth_otp_missing">Faltan datos de verificación. Vuelve atrás.</string>
@@ -74,7 +72,11 @@
     <string name="auth_register_validation">Revisa los datos introducidos.</string>
     <string name="auth_register_service">Verificación no disponible por el momento.</string>
     <string name="auth_request_limit">Demasiadas solicitudes. Inténtalo más tarde.</string>
-    <string name="auth_request_wait">Inténtalo en %1$d s.</string>
+    <plurals name="auth_request_wait">
+        <item quantity="one">Inténtalo en %1$d s.</item>
+        <item quantity="many">Inténtalo en %1$d s.</item>
+        <item quantity="other">Inténtalo en %1$d s.</item>
+    </plurals>
     <string name="auth_request_invalid">No se pudo confirmar el resultado.</string>
     <string name="auth_request_network">Se perdió la conexión. Revisa la red y tu correo.</string>
     <string name="auth_register_done">Registro completado. Ya puedes entrar.</string>
@@ -108,11 +110,9 @@
     <string name="auth_profile_title">Mi perfil</string>
     <string name="auth_profile_photo">Foto de perfil</string>
     <string name="auth_edit_profile">Editar perfil</string>
-    <string name="auth_dark_mode">Modo oscuro</string>
     <string name="auth_logout">Cerrar sesión</string>
     <string name="auth_edit_title">Editar perfil</string>
     <string name="auth_change_photo">Elegir foto</string>
-    <string name="auth_remove_photo">Usar iniciales</string>
     <string name="auth_bio">Biografía</string>
     <string name="auth_save_profile">Guardar cambios</string>
     <string name="auth_email_error">Introduce un correo válido.</string>
@@ -132,7 +132,6 @@
     <string name="auth_profile_loading">Cargando perfil…</string>
     <string name="auth_profile_load_failed">No se pudo cargar el perfil.</string>
     <string name="auth_saved">Perfil guardado.</string>
-    <string name="auth_account_exists">La cuenta ya existe. Inicia sesión.</string>
     <string name="auth_delete_account">Eliminar cuenta</string>
     <string name="auth_delete_account_title">¿Eliminar la cuenta?</string>
     <string name="auth_delete_account_body">Tu cuenta se desactivará de forma permanente y se cerrará la sesión en todos los dispositivos. Introduce tu contraseña actual para confirmar.</string>

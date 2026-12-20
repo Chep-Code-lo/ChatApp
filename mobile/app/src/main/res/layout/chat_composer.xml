@@ -8,7 +8,6 @@
     android:paddingHorizontal="@dimen/luma_space_md"
     android:paddingTop="@dimen/luma_space_sm"
     android:paddingBottom="@dimen/luma_space_md"
-    android:background="@color/luma_background"
     android:orientation="horizontal"
     android:gravity="bottom">
     <com.google.android.material.card.MaterialCardView

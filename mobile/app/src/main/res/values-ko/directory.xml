@@ -3,7 +3,6 @@
     <string name="filter_direct">개인</string>
     <string name="filter_favorites">즐겨찾기</string>
     <string name="quick_friend">친구 추가</string>
-    <string name="quick_chat">새 채팅</string>
     <string name="favorites_empty">즐겨찾기가 없습니다. 채팅을 길게 눌러 추가하세요.</string>
     <string name="favorite_add">즐겨찾기에 추가</string>
     <string name="favorite_remove">즐겨찾기에서 삭제</string>
@@ -14,5 +13,4 @@
     <string name="filter_empty">일치하는 채팅이 없습니다</string>
     <string name="chat_begin">채팅 시작</string>
     <string name="directory_more">더 보기</string>
-    <string name="nav_files">파일</string>
 </resources>

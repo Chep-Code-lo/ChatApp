@@ -5,8 +5,6 @@
     <string name="group_requests_sent">ส่งแล้ว</string>
     <string name="group_requests_no_received">ไม่มีคำขอที่รอให้คุณตอบรับ</string>
     <string name="group_requests_no_sent">ไม่มีคำขอที่รอการตอบรับ</string>
-    <string name="group_requests_user">ผู้ใช้หมายเลข %1$d</string>
-    <string name="group_requests_hint">แตะคำขอเพื่อดูชื่อและเลือกว่าจะทำอย่างไร</string>
     <string name="group_request_accept">ยอมรับ</string>
     <string name="group_request_reject">ปฏิเสธ</string>
     <string name="group_request_cancel">ยกเลิกคำขอ</string>
@@ -22,5 +20,4 @@
     <string name="group_contact_processing">กำลังดำเนินการ…</string>
     <string name="group_requests_more">ดูเพิ่มเติม</string>
     <string name="group_requests_retry">โหลดใหม่</string>
-    <string name="group_requests_profile_error">โหลดชื่อไม่ได้ แตะเพื่อลองอีกครั้ง</string>
 </resources>

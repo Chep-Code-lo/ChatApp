@@ -4,8 +4,6 @@
     <string name="group_requests_sent">Đã gửi</string>
     <string name="group_requests_no_received">Bạn chưa có lời mời nào cần trả lời.</string>
     <string name="group_requests_no_sent">Không có lời mời nào đang chờ phản hồi.</string>
-    <string name="group_requests_user">Người dùng #%1$d</string>
-    <string name="group_requests_hint">Chạm vào lời mời để xem tên và chọn cách xử lý.</string>
     <string name="group_request_accept">Chấp nhận</string>
     <string name="group_request_reject">Từ chối</string>
     <string name="group_request_cancel">Thu hồi</string>
@@ -21,5 +19,4 @@
     <string name="group_contact_processing">Đang xử lý…</string>
     <string name="group_requests_more">Xem thêm</string>
     <string name="group_requests_retry">Tải lại</string>
-    <string name="group_requests_profile_error">Chưa tải được tên. Chạm vào dòng để thử lại.</string>
 </resources>

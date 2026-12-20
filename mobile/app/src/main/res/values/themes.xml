@@ -22,6 +22,8 @@
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@color/luma_background</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Nexa.Alert</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Nexa.Sheet</item>
         <item name="materialButtonStyle">@style/Widget.Luma.PrimaryButton</item>
         <item name="textInputStyle">@style/Widget.Luma.Input</item>
         <item name="editTextStyle">@style/Widget.Luma.EditText</item>
@@ -62,6 +64,7 @@
         <item name="android:textColor">@color/luma_secondary</item>
     </style>
     <style name="Widget.Luma.PrimaryButton" parent="Widget.Material3.Button">
+        <item name="android:stateListAnimator">@animator/nexa_press</item>
         <item name="android:minHeight">56dp</item>
         <item name="android:fontFamily">@font/manrope_bold</item>
         <item name="fontFamily">@font/manrope_bold</item>
@@ -75,6 +78,7 @@
         <item name="android:insetBottom">0dp</item>
     </style>
     <style name="Widget.Luma.OutlinedButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:stateListAnimator">@animator/nexa_press</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:fontFamily">@font/manrope_semibold</item>
         <item name="fontFamily">@font/manrope_semibold</item>
@@ -108,6 +112,7 @@
         <item name="android:minHeight">52dp</item>
     </style>
     <style name="Widget.Luma.IconButton" parent="Widget.AppCompat.ImageButton">
+        <item name="android:stateListAnimator">@animator/nexa_press</item>
         <item name="android:background">@drawable/bg_luma_icon_button</item>
         <item name="android:padding">13dp</item>
         <item name="android:minHeight">48dp</item>
@@ -119,11 +124,10 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
-    <style name="Shape.Luma.Card" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">24dp</item>
+    <style name="DirectoryStrip">
+        <item name="android:visibility">visible</item>
     </style>
-    <style name="Text.Luma.Title30" parent="Text.Luma.Title"/>
+
     <style name="Text.Luma.Headline22" parent="Text.Luma.Headline"/>
     <style name="Text.Luma.Body15" parent="Text.Luma.Body"/>
     <style name="Text.Luma.Label13" parent="Text.Luma.Label"/>
@@ -144,7 +148,8 @@
         <item name="backgroundTint">@color/filter_fill</item>
         <item name="cornerRadius">24dp</item>
     </style>
-    <style name="DirectoryStrip">
-        <item name="android:visibility">visible</item>
+    <!-- Panels sit above the chat or dialog window and need a contrasting surface. -->
+    <style name="Widget.Luma.SurfacePanel" parent="">
+        <item name="android:background">?attr/colorSurface</item>
     </style>
 </resources>

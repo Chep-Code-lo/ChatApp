@@ -17,7 +17,9 @@
     <string name="group_invite_copy">コードをコピー</string>
     <string name="group_invite_join_denied">再参加するには、管理者に追加を依頼してください。</string>
     <string name="group_invite_retry">試行回数が多すぎます。しばらくしてからお試しください。</string>
-    <string name="group_invite_wait">%1$d秒後にもう一度お試しください。</string>
+    <plurals name="group_invite_wait">
+        <item quantity="other">%1$d秒後にもう一度お試しください。</item>
+    </plurals>
     <string name="group_invite_uncertain">結果を確認できませんでした。もう一度試す前に一覧を確認してください。</string>
     <string name="group_invite_expired">この招待コードは無効、期限切れ、または取り消し済みです。</string>
 </resources>

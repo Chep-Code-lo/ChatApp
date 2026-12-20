@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.FilteredRows;
 import com.example.chatapp.media.MediaGalleryState.Item;
 import java.io.File;
 import java.io.IOException;
@@ -47,19 +48,17 @@ final class MediaGalleryAdapter extends RecyclerView.Adapter<MediaGalleryAdapter
         if (source == value) return;
         cancelAll();
         source = value;
-        if (!visible.isEmpty()) notifyDataSetChanged();
+        if (!visible.isEmpty()) notifyItemRangeChanged(0, visible.size());
     }
 
     void submit(List<Item> items) {
         if (visible.equals(items)) return;
         int previous = visible.size();
         boolean append = items.size() > previous && items.subList(0, previous).equals(visible);
+        List<Item> before = visible;
         visible = items;
         if (append) notifyItemRangeInserted(previous, items.size() - previous);
-        else {
-            cancelAll();
-            notifyDataSetChanged();
-        }
+        else FilteredRows.dispatch(this, before, visible);
     }
 
     @NonNull @Override public Row onCreateViewHolder(@NonNull ViewGroup parent, int type) {

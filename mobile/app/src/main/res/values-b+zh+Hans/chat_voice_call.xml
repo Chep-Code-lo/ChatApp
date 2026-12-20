@@ -9,7 +9,6 @@
     <string name="chat_voice_progress">正在发送语音消息… %1$d%%</string>
     <string name="chat_voice_retry">重新发送</string>
     <string name="chat_call_connecting">正在连接…</string>
-    <string name="chat_call_connected">通话中</string>
     <string name="chat_call_accept">接听</string>
     <string name="chat_call_reject">拒绝</string>
     <string name="chat_call_end">挂断</string>
@@ -22,6 +21,5 @@
     <string name="chat_call_incoming">来电</string>
     <string name="chat_call_outgoing">正在呼叫…</string>
     <string name="chat_call_missed">未接来电</string>
-    <string name="chat_call_declined">通话已被拒绝。</string>
     <string name="chat_call_ended">通话已结束。</string>
 </resources>

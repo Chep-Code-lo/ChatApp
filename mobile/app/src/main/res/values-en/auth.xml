@@ -1,14 +1,7 @@
 <resources>
     <string name="auth_brand">QALL</string>
-    <string name="auth_preview_note">Preview · Not synced with the server</string>
-    <string name="auth_leave_preview">Leave preview</string>
-    <string name="auth_leave_note">Preview changes will be discarded. Your active session will stay signed in.</string>
     <string name="auth_recovery_missing">Password recovery is unavailable in this version.</string>
     <string name="auth_register_route_missing">Registration is unavailable in this version.</string>
-    <string name="auth_name_error">Enter a name with 2 to 60 characters.</string>
-    <string name="auth_password_error">Use at least 8 characters.</string>
-    <string name="auth_local_email">No email added yet</string>
-    <string name="auth_photo_pending">Your new picture will be applied when you save changes.</string>
     <string name="auth_login_unavailable">Sign-in is unavailable. Your details have not been submitted.</string>
     <string name="auth_settings_title">Appearance and language</string>
     <string name="auth_change_password">Change password</string>
@@ -35,9 +28,6 @@
     <string name="auth_theme_system">System default</string>
     <string name="auth_theme_light">Light</string>
     <string name="auth_theme_dark">Dark</string>
-    <string name="auth_guest">QALL profile</string>
-    <string name="auth_no_bio">Tell us about yourself.</string>
-    <string name="auth_photo_loading">Loading picture…</string>
     <string name="auth_delete_account">Delete account</string>
     <string name="auth_delete_account_title">Delete account?</string>
     <string name="auth_delete_account_body">Your account will be permanently disabled and signed out on all devices. Enter your current password to confirm.</string>
@@ -45,7 +35,10 @@
     <string name="auth_session_unavailable">Cannot save this session securely. Please sign in again.</string>
     <string name="auth_login_incomplete">Finish signing up before signing in.</string>
     <string name="auth_login_limited">Too many attempts. Please try again later.</string>
-    <string name="auth_login_wait">Try signing in again in %1$d seconds.</string>
+    <plurals name="auth_login_wait">
+        <item quantity="one">Try signing in again in %1$d second.</item>
+        <item quantity="other">Try signing in again in %1$d seconds.</item>
+    </plurals>
     <string name="auth_login_validation">Check your phone number and password.</string>
     <string name="auth_login_service">Sign-in is temporarily unavailable.</string>
     <string name="auth_login_network">Check your internet connection and try again.</string>
@@ -64,7 +57,10 @@
     <string name="auth_otp_label">Verification code</string>
     <string name="auth_otp_verify">Verify</string>
     <string name="auth_otp_resend">Resend code</string>
-    <string name="auth_otp_wait">Resend in %1$d seconds</string>
+    <plurals name="auth_otp_wait">
+        <item quantity="one">Resend in %1$d second</item>
+        <item quantity="other">Resend in %1$d seconds</item>
+    </plurals>
     <string name="auth_otp_invalid">Enter six digits from 0 to 9.</string>
     <string name="auth_otp_expired">This code has expired. Request a new code or start again.</string>
     <string name="auth_otp_missing">Missing verification details. Go back and try again.</string>
@@ -78,7 +74,10 @@
     <string name="auth_register_validation">Check the information you entered.</string>
     <string name="auth_register_service">Verification is temporarily unavailable. Please try again later.</string>
     <string name="auth_request_limit">Too many requests. Please try again later.</string>
-    <string name="auth_request_wait">Try again in %1$d seconds.</string>
+    <plurals name="auth_request_wait">
+        <item quantity="one">Try again in %1$d second.</item>
+        <item quantity="other">Try again in %1$d seconds.</item>
+    </plurals>
     <string name="auth_request_invalid">Could not confirm the result. Try again later.</string>
     <string name="auth_request_network">Connection lost. Check your network and email before trying again.</string>
     <string name="auth_register_done">Registration complete. You can now sign in to QALL.</string>
@@ -112,11 +111,9 @@
     <string name="auth_profile_title">My profile</string>
     <string name="auth_profile_photo">Your profile picture</string>
     <string name="auth_edit_profile">Edit profile</string>
-    <string name="auth_dark_mode">Dark mode</string>
     <string name="auth_logout">Sign out</string>
     <string name="auth_edit_title">Edit profile</string>
     <string name="auth_change_photo">Choose a picture</string>
-    <string name="auth_remove_photo">Use initials</string>
     <string name="auth_photo_options_title">Profile photo</string>
     <string name="auth_take_photo">Take a photo</string>
     <string name="auth_delete_photo">Remove photo</string>
@@ -141,5 +138,4 @@
     <string name="auth_profile_loading">Loading profile…</string>
     <string name="auth_profile_load_failed">Could not load your profile.</string>
     <string name="auth_saved">Profile saved.</string>
-    <string name="auth_account_exists">This account already exists. Please sign in.</string>
 </resources>

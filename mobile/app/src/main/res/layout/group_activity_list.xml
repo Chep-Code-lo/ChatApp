@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background" tools:context=".group.GroupListActivity">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" tools:context=".group.GroupListActivity">
     <include layout="@layout/common_toolbar"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp" android:orientation="vertical">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -18,7 +18,7 @@
                 android:text="@string/group_invite_join" android:textSize="13sp"
                 app:cornerRadius="16dp" />
         </LinearLayout>
-        <EditText android:id="@+id/groupListSearchInput" style="@style/Widget.Luma.EditText" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:hint="@string/group_ui_group_search" android:inputType="text" android:singleLine="true" android:imeOptions="actionSearch" android:drawableStart="@drawable/lucide_search" android:drawableTint="@color/luma_secondary" android:drawablePadding="12dp"/>
+        <EditText android:importantForAutofill="no" android:id="@+id/groupListSearchInput" style="@style/Widget.Luma.EditText" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:hint="@string/group_ui_group_search" android:inputType="text" android:singleLine="true" android:imeOptions="actionSearch" android:drawableStart="@drawable/lucide_search" android:drawableTint="@color/luma_secondary" android:drawablePadding="12dp"/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/group_ui_my_groups" android:textAppearance="@style/Text.Luma.Caption11" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_secondary"/>
             <TextView android:id="@+id/groupListCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Caption11" android:textColor="@color/luma_accent_text"/>

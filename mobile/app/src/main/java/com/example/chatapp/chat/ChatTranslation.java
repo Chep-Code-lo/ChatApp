@@ -7,6 +7,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
@@ -177,7 +178,7 @@ final class ChatTranslation {
             case 404: return host.getString(R.string.chat_translation_not_found);
             case 429:
                 int wait = ChatActivity.retryAfterSeconds(failure);
-                return wait > 0 ? host.getString(R.string.chat_translation_wait, wait)
+                return wait > 0 ? QuantityText.format(host.getResources(), R.plurals.chat_translation_wait, wait)
                         : host.getString(R.string.chat_translation_limited);
             case 503: return host.getString(R.string.chat_translation_unavailable);
             default: return host.getString(R.string.chat_translation_failed);
@@ -201,7 +202,7 @@ final class ChatTranslation {
         int metadata = host.getColor(own ? R.color.chat_outgoing_metadata : R.color.luma_secondary);
         int body = host.getColor(own ? R.color.chat_outgoing_text : R.color.luma_text);
         pair.setTextColor(metadata);
-        pair.setCompoundDrawableTintList(ColorStateList.valueOf(metadata));
+        androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(pair, ColorStateList.valueOf(metadata));
         pair.setText(panel.label);
         status.setTextColor(body);
         status.setText(panel.status);

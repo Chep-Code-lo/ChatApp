@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/luma_background" android:orientation="vertical" tools:context=".chat.ChatListActivity">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" tools:context=".chat.ChatListActivity">
     <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:paddingHorizontal="14dp" android:gravity="center_vertical" android:orientation="horizontal">
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatMore" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/common_more" app:srcCompat="@drawable/lucide_ellipsis"/>
         <Space android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
@@ -8,10 +8,6 @@
             <View android:id="@+id/socialDot" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|end" android:layout_margin="9dp" android:background="@drawable/chat_bg_accent" android:visibility="gone"/>
         </FrameLayout>
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/actionButton" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="10dp" android:contentDescription="@string/chat_search" app:srcCompat="@drawable/lucide_search"/>
-        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatNew" style="@style/Widget.Luma.IconButton"
-            android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="10dp"
-            android:background="@drawable/chat_bg_accent" android:contentDescription="@string/group_ui_find_title"
-            app:srcCompat="@drawable/chat_ic_friend_request" app:tint="@color/luma_on_accent"/>
     </LinearLayout>
     <HorizontalScrollView android:id="@+id/quickContacts" style="@style/DirectoryStrip" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="10dp" android:clipToPadding="false">
         <LinearLayout android:id="@+id/contactStrip" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content"/>

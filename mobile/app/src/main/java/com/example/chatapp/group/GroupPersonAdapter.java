@@ -10,6 +10,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.FilteredRows;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -24,7 +25,7 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     private static final String OWNER = "people.owner";
     private static final String SELECTED = "people.selected";
     private final Map<Long, Person> people = new LinkedHashMap<>();
-    private final List<Person> visible = new ArrayList<>();
+    private List<Person> visible = List.of();
     private final Set<Long> selected = new LinkedHashSet<>();
     private final Runnable changed;
     private boolean locked;
@@ -83,16 +84,18 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
 
     void filter(String keyword) {
         String term = keyword.strip().toLowerCase(Locale.ROOT);
-        visible.clear();
+        List<Person> previous = visible;
+        visible = new ArrayList<>();
         for (Person person : people.values()) {
             if (person.name.toLowerCase(Locale.ROOT).contains(term)) visible.add(person);
         }
-        notifyDataSetChanged();
+        FilteredRows.dispatch(this, previous, visible);
     }
 
     void lock(boolean value) {
+        if (locked == value) return;
         locked = value;
-        notifyDataSetChanged();
+        if (!visible.isEmpty()) notifyItemRangeChanged(0, visible.size(), "lock");
     }
 
     List<Long> selection() {
@@ -105,13 +108,24 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
 
     void remove(long id) {
         if (!locked && selected.remove(id)) {
-            notifyDataSetChanged();
+            int index = visible.indexOf(people.get(id));
+            if (index >= 0) notifyItemChanged(index);
             changed.run();
         }
     }
 
     @NonNull @Override public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         return new Holder(LayoutInflater.from(parent.getContext()).inflate(R.layout.group_item_person, parent, false));
+    }
+
+    @Override public void onBindViewHolder(@NonNull Holder holder, int position,
+                                             @NonNull List<Object> payloads) {
+        if (payloads.isEmpty()) {
+            onBindViewHolder(holder, position);
+        } else {
+            holder.check.setEnabled(!locked && visible.get(position).reason == 0);
+            holder.remove.setEnabled(!locked);
+        }
     }
 
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {

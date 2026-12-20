@@ -17,6 +17,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.group.GroupConversationActivity;
 import java.net.URI;
 import java.util.ArrayList;
@@ -114,7 +115,7 @@ public class ChatTranslationFlowTest {
             getStatus = 429;
             translate(screen, 0);
             verifyAndHide(screen, R.id.chatTranslationStatus,
-                    runner.getTargetContext().getString(R.string.chat_translation_wait, 15));
+                    QuantityText.format(runner.getTargetContext().getResources(), R.plurals.chat_translation_wait, 15));
             getStatus = 404;
             postStatus = 503;
             translate(screen, 1);

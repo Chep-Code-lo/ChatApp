@@ -237,7 +237,8 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         if (failed) closePreview();
         count.setText(failed ? "" : loading ? getString(R.string.media_file_loading)
                 : query.isBlank() ? getString(R.string.media_file_loaded, gallery.count())
-                : getString(R.string.media_file_matches, matches.size(), gallery.count()));
+                : getResources().getQuantityString(R.plurals.media_file_matches,
+                        gallery.count(), matches.size(), gallery.count()));
         empty.setVisibility(!loading && matches.isEmpty() ? View.VISIBLE : View.GONE);
         if (failed && model.failureStatus() == 401) empty.setText(R.string.media_preview_session);
         else if (failed && (model.failureStatus() == 403 || model.failureStatus() == 404)) {

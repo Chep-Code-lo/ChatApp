@@ -1,14 +1,7 @@
 <resources>
     <string name="auth_brand">QALL</string>
-    <string name="auth_preview_note">プレビュー・未同期</string>
-    <string name="auth_leave_preview">プレビューを終了</string>
-    <string name="auth_leave_note">変更を破棄します。ログイン状態は変わりません。</string>
     <string name="auth_recovery_missing">復旧画面を開けません。</string>
     <string name="auth_register_route_missing">登録画面を開けません。</string>
-    <string name="auth_name_error">名前は2～60文字で入力してください。</string>
-    <string name="auth_password_error">8文字以上で入力してください。</string>
-    <string name="auth_local_email">メール未設定</string>
-    <string name="auth_photo_pending">保存すると新しい写真が反映されます。</string>
     <string name="auth_login_unavailable">ログインできません。情報は未送信です。</string>
     <string name="auth_settings_title">外観と言語</string>
     <string name="auth_change_password">パスワードを変更</string>
@@ -35,13 +28,12 @@
     <string name="auth_theme_system">システム設定</string>
     <string name="auth_theme_light">ライト</string>
     <string name="auth_theme_dark">ダーク</string>
-    <string name="auth_guest">QALLプロフィール</string>
-    <string name="auth_no_bio">自己紹介を書きましょう。</string>
-    <string name="auth_photo_loading">写真を読込中…</string>
     <string name="auth_session_unavailable">安全に保存できません。再度ログインしてください。</string>
     <string name="auth_login_incomplete">登録を完了してからログインしてください。</string>
     <string name="auth_login_limited">試行回数が多すぎます。後でお試しください。</string>
-    <string name="auth_login_wait">%1$d秒後に再度ログインできます。</string>
+    <plurals name="auth_login_wait">
+        <item quantity="other">%1$d秒後に再度ログインできます。</item>
+    </plurals>
     <string name="auth_login_validation">電話番号とパスワードを確認してください。</string>
     <string name="auth_login_service">現在ログインできません。</string>
     <string name="auth_login_network">接続を確認してください。</string>
@@ -60,7 +52,9 @@
     <string name="auth_otp_label">認証コード</string>
     <string name="auth_otp_verify">確認</string>
     <string name="auth_otp_resend">コードを再送</string>
-    <string name="auth_otp_wait">%1$d秒後に再送</string>
+    <plurals name="auth_otp_wait">
+        <item quantity="other">%1$d秒後に再送</item>
+    </plurals>
     <string name="auth_otp_invalid">数字6桁で入力してください。</string>
     <string name="auth_otp_expired">期限切れです。新しいコードを取得してください。</string>
     <string name="auth_otp_missing">認証情報がありません。戻ってやり直してください。</string>
@@ -74,7 +68,9 @@
     <string name="auth_register_validation">入力内容を確認してください。</string>
     <string name="auth_register_service">現在認証できません。</string>
     <string name="auth_request_limit">リクエストが多すぎます。</string>
-    <string name="auth_request_wait">%1$d秒後にお試しください。</string>
+    <plurals name="auth_request_wait">
+        <item quantity="other">%1$d秒後にお試しください。</item>
+    </plurals>
     <string name="auth_request_invalid">結果を確認できません。</string>
     <string name="auth_request_network">接続が切れました。通信とメールをご確認ください。</string>
     <string name="auth_register_done">登録完了。ログインできます。</string>
@@ -108,11 +104,9 @@
     <string name="auth_profile_title">マイプロフィール</string>
     <string name="auth_profile_photo">プロフィール写真</string>
     <string name="auth_edit_profile">プロフィール編集</string>
-    <string name="auth_dark_mode">ダークモード</string>
     <string name="auth_logout">ログアウト</string>
     <string name="auth_edit_title">プロフィール編集</string>
     <string name="auth_change_photo">写真を選択</string>
-    <string name="auth_remove_photo">イニシャルを使用</string>
     <string name="auth_bio">自己紹介</string>
     <string name="auth_save_profile">変更を保存</string>
     <string name="auth_email_error">正しいメールアドレスを入力してください。</string>
@@ -132,7 +126,6 @@
     <string name="auth_profile_loading">プロフィールを読込中…</string>
     <string name="auth_profile_load_failed">プロフィールを読み込めません。</string>
     <string name="auth_saved">保存しました。</string>
-    <string name="auth_account_exists">登録済みです。ログインしてください。</string>
     <string name="auth_delete_account">アカウントを削除</string>
     <string name="auth_delete_account_title">アカウントを削除しますか？</string>
     <string name="auth_delete_account_body">アカウントは永久に無効になり、すべての端末からログアウトします。確認のため、現在のパスワードを入力してください。</string>

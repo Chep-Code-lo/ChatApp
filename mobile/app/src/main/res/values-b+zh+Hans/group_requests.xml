@@ -5,8 +5,6 @@
     <string name="group_requests_sent">发出的</string>
     <string name="group_requests_no_received">没有需要处理的申请。</string>
     <string name="group_requests_no_sent">没有等待回复的申请。</string>
-    <string name="group_requests_user">用户编号 %1$d</string>
-    <string name="group_requests_hint">点按申请可查看姓名并选择操作。</string>
     <string name="group_request_accept">接受</string>
     <string name="group_request_reject">拒绝</string>
     <string name="group_request_cancel">撤回</string>
@@ -22,5 +20,4 @@
     <string name="group_contact_processing">正在处理…</string>
     <string name="group_requests_more">查看更多</string>
     <string name="group_requests_retry">重新加载</string>
-    <string name="group_requests_profile_error">未能加载姓名，点按重试。</string>
 </resources>

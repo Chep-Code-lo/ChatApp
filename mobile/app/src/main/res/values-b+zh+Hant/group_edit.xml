@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_edit">編輯群組</string>
     <string name="group_rename">變更群組名稱</string>
     <string name="group_rename_saved">已變更群組名稱。</string>
     <string name="group_edit_save">儲存</string>

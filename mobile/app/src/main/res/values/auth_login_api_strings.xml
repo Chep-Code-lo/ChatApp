@@ -2,7 +2,9 @@
     <string name="auth_session_unavailable">Không thể lưu phiên đăng nhập an toàn. Vui lòng đăng nhập lại.</string>
     <string name="auth_login_incomplete">Bạn chưa hoàn tất đăng ký. Vui lòng hoàn tất đăng ký trước khi đăng nhập.</string>
     <string name="auth_login_limited">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.</string>
-    <string name="auth_login_wait">Bạn có thể đăng nhập lại sau %1$d giây.</string>
+    <plurals name="auth_login_wait">
+        <item quantity="other">Bạn có thể đăng nhập lại sau %1$d giây.</item>
+    </plurals>
     <string name="auth_login_validation">Kiểm tra lại số điện thoại và mật khẩu.</string>
     <string name="auth_login_service">Dịch vụ đăng nhập tạm thời không khả dụng.</string>
     <string name="auth_login_network">Không thể kết nối. Hãy kiểm tra mạng và thử lại.</string>

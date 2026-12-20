@@ -51,7 +51,7 @@ public final class ChatSearchActivity extends ChatDirectoryActivity {
         } else if (getIntent().getBooleanExtra(PEOPLE, false)) {
             mode = Source.USERS;
         }
-        showDirectory(R.layout.chat_activity_search, R.string.chat_search, R.string.chat_search_results, mode);
+        showDirectory(R.layout.chat_activity_search, R.string.chat_search, R.plurals.chat_search_results, mode);
         EditText input = findViewById(R.id.chatSearchInput);
         TextView heading = findViewById(R.id.chatSearchHeading);
         if (mode == Source.MESSAGES) {

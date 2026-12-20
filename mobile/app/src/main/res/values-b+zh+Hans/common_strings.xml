@@ -4,9 +4,6 @@
     <string name="common_more">更多选项</string>
     <string name="common_chat">消息</string>
     <string name="common_groups">群组</string>
-    <string name="common_media">媒体</string>
     <string name="common_profile">个人资料</string>
-    <string name="common_saved">已保存</string>
     <string name="common_cancel">取消</string>
-    <string name="common_confirm">确认</string>
 </resources>

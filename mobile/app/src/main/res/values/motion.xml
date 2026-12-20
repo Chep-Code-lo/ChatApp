@@ -1,0 +1,19 @@
+<resources>
+    <style name="ThemeOverlay.Nexa.Alert" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="android:windowAnimationStyle">@style/Animation.Nexa.Dialog</item>
+    </style>
+
+    <style name="ThemeOverlay.Nexa.Sheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="android:windowAnimationStyle">@style/Animation.Nexa.Sheet</item>
+    </style>
+
+    <style name="Animation.Nexa.Dialog" parent="Animation.AppCompat.Dialog">
+        <item name="android:windowEnterAnimation">@anim/nexa_dialog_in</item>
+        <item name="android:windowExitAnimation">@anim/nexa_dialog_out</item>
+    </style>
+
+    <style name="Animation.Nexa.Sheet" parent="Animation.Material3.BottomSheetDialog">
+        <item name="android:windowEnterAnimation">@anim/nexa_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/nexa_sheet_out</item>
+    </style>
+</resources>

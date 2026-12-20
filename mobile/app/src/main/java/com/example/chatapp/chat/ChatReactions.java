@@ -48,7 +48,8 @@ final class ChatReactions {
     }
 
     View choices(long id) {
-        View header = host.getLayoutInflater().inflate(R.layout.chat_message_actions, null);
+        View header = host.getLayoutInflater().inflate(R.layout.chat_message_actions,
+                host.findViewById(android.R.id.content), false);
         LinearLayout row = header.findViewById(R.id.chatReactionChoices);
         int size = host.getResources().getDimensionPixelSize(R.dimen.luma_touch_target);
         for (String emoji : List.of("👍", "❤️", "😂", "😮", "😢", "😡")) {
@@ -65,6 +66,7 @@ final class ChatReactions {
             });
             row.addView(option, new LinearLayout.LayoutParams(size, size, 1));
         }
+        ChatMotion.stagger(row);
         return header;
     }
 

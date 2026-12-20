@@ -5,6 +5,8 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
@@ -14,6 +16,8 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+import com.example.chatapp.core.utils.QuantityText;
+import java.util.Locale;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -41,7 +45,7 @@ public class UiFlowTest {
             LayoutInflater inflater = LayoutInflater.from(context);
             FrameLayout parent = new FrameLayout(context);
             for (int layout : layouts) {
-                assertNotNull(inflater.inflate(layout, parent, false));
+                assertNotNull(inflater.inflate(layout, parent, layout == R.layout.activity_main));
             }
             assertTrue(Color.alpha(context.getColor(R.color.luma_accent)) > 0);
         });
@@ -62,6 +66,51 @@ public class UiFlowTest {
             for (int field : new int[]{R.id.authAvatarInitials, R.id.authProfileName,
                     R.id.authProfileEmail, R.id.authProfileBio}) {
                 assertEquals(0, profile.<TextView>findViewById(field).length());
+            }
+        });
+    }
+
+    @Test public void countsFollowTheSelectedLanguageAndKeepLongValues() {
+        Context base = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Configuration config = new Configuration(base.getResources().getConfiguration());
+        config.setLocale(Locale.ENGLISH);
+        Resources en = base.createConfigurationContext(config).getResources();
+        assertEquals("1 new message", QuantityText.format(en, R.plurals.chat_unread_count, 1));
+        assertEquals("2 new messages", QuantityText.format(en, R.plurals.chat_unread_count, 2));
+        assertEquals("4294967297 new messages",
+                QuantityText.format(en, R.plurals.chat_unread_count, 4294967297L));
+        config.setLocale(Locale.forLanguageTag("vi"));
+        Resources vi = base.createConfigurationContext(config).getResources();
+        assertEquals("1 tin mới", QuantityText.format(vi, R.plurals.chat_unread_count, 1));
+        assertEquals("2 tin mới", QuantityText.format(vi, R.plurals.chat_unread_count, 2));
+    }
+
+    @Test public void landscapeWelcomeAndMediaFitBelowToolbar() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            Context base = InstrumentationRegistry.getInstrumentation().getTargetContext();
+            for (int height : new int[]{360, 600}) {
+                Configuration config = new Configuration(base.getResources().getConfiguration());
+                config.orientation = Configuration.ORIENTATION_LANDSCAPE;
+                config.smallestScreenWidthDp = config.screenHeightDp = height;
+                config.screenWidthDp = 2 * height;
+                Context context = new ContextThemeWrapper(base.createConfigurationContext(config), R.style.Theme_ChatApp);
+                LayoutInflater inflater = LayoutInflater.from(context);
+                FrameLayout parent = new FrameLayout(context);
+                inflater.inflate(R.layout.activity_main, parent, true);
+                assertNotNull(parent.findViewById(R.id.welcomeLogin));
+                assertNotNull(parent.findViewById(R.id.welcomeRegister));
+                int pixels = Math.round(height * context.getResources().getDisplayMetrics().density);
+                for (int layout : new int[]{R.layout.media_activity_call, R.layout.media_activity_preview}) {
+                    android.view.ViewGroup screen = (android.view.ViewGroup) inflater.inflate(layout, parent, false);
+                    screen.measure(View.MeasureSpec.makeMeasureSpec(pixels * 2, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(pixels, View.MeasureSpec.EXACTLY));
+                    screen.layout(0, 0, pixels * 2, pixels);
+                    View toolbar = screen.findViewById(R.id.mediaToolbar);
+                    View body = screen.getChildAt(1);
+                    assertEquals(toolbar.getBottom(), body.getTop());
+                    assertEquals(pixels, body.getBottom());
+                    assertTrue(body.getHeight() > 0);
+                }
             }
         });
     }

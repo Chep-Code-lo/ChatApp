@@ -212,6 +212,7 @@ public class ChatReactionFlowTest {
             assertTrue(host.<TextView>findViewById(R.id.chatForwardedBy).getText().toString().contains("Mai"));
             return bubble.performLongClick();
         });
+        await(screen, "menu ready for touch", host -> ChatMenuReady.forTouch());
     }
 
     private void expect(ActivityScenario<ChatConversationActivity> screen, String expected) {

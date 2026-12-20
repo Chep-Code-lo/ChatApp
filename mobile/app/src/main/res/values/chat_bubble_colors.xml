@@ -3,5 +3,4 @@
     <color name="chat_outgoing_text">@color/luma_on_accent</color>
     <color name="chat_outgoing_metadata">#34451C</color>
     <color name="chat_translation_action">@color/luma_accent_text</color>
-    <color name="chat_conversation_background">@color/luma_background</color>
 </resources>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_edit">แก้ไขกลุ่ม</string>
     <string name="group_rename">เปลี่ยนชื่อกลุ่ม</string>
     <string name="group_rename_saved">เปลี่ยนชื่อกลุ่มแล้ว</string>
     <string name="group_edit_save">บันทึก</string>

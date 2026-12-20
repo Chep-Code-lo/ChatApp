@@ -10,7 +10,11 @@
     <string name="ai_ask_message">Preguntar sobre este mensaje</string>
     <string name="ai_settings">Ajustes de IA</string>
     <string name="ai_safety">Comprobar la seguridad</string>
-    <string name="ai_banner">Resumir %1$d mensajes sin leer</string>
+    <plurals name="ai_banner">
+        <item quantity="one">Resumir %1$d mensaje sin leer</item>
+        <item quantity="many">Resumir %1$d mensajes sin leer</item>
+        <item quantity="other">Resumir %1$d mensajes sin leer</item>
+    </plurals>
     <string name="ai_loading">Procesando…</string>
     <string name="ai_failed">No se pudo establecer la conexión. Revisa tu red e inténtalo de nuevo.</string>
     <string name="ai_unavailable">La IA está desactivada o aún no se ha configurado.</string>
@@ -61,8 +65,16 @@
     <string name="ai_dates">Elegir un intervalo de fechas</string>
     <string name="ai_related">Lo que me concierne</string>
     <string name="ai_no_unread">No hay datos sobre los mensajes sin leer al inicio de esta sesión. Elige otro período.</string>
-    <string name="ai_scope">Se han procesado %1$d mensajes.</string>
-    <string name="ai_truncated">La selección se ha limitado a %1$d mensajes procesados.</string>
+    <plurals name="ai_scope">
+        <item quantity="one">Se ha procesado %1$d mensaje.</item>
+        <item quantity="many">Se han procesado %1$d mensajes.</item>
+        <item quantity="other">Se han procesado %1$d mensajes.</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="one">La selección se ha limitado a %1$d mensaje procesado.</item>
+        <item quantity="many">La selección se ha limitado a %1$d mensajes procesados.</item>
+        <item quantity="other">La selección se ha limitado a %1$d mensajes procesados.</item>
+    </plurals>
     <string name="ai_overview">Resumen</string>
     <string name="ai_points">Puntos clave</string>
     <string name="ai_decisions">Decisiones</string>

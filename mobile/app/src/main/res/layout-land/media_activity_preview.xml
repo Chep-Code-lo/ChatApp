@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background">
-    <include layout="@layout/common_toolbar" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:paddingBottom="12dp">
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent">
+    <include android:id="@+id/mediaToolbar" layout="@layout/common_toolbar" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/mediaToolbar"
+        android:baselineAligned="false" android:orientation="horizontal" android:paddingBottom="12dp">
         <FrameLayout android:id="@+id/mediaPreviewStage" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1.25" android:layout_marginHorizontal="16dp">
             <ImageView android:id="@+id/mediaPreviewImage" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@string/media_image_description" android:visibility="gone" />
             <VideoView android:id="@+id/mediaPreviewVideo" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_gravity="center" android:visibility="gone" />
@@ -28,4 +29,4 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </LinearLayout>
-</LinearLayout>
+</RelativeLayout>

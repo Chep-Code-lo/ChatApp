@@ -125,6 +125,7 @@ final class ChatAiWriting {
             });
             chip(ai.host.getString(R.string.ai_regenerate), retry);
             chip(ai.host.getString(R.string.chat_close), this::clear);
+            ChatMotion.stagger(chips);
         });
     }
 

@@ -3,7 +3,6 @@
     <string name="filter_direct">私聊</string>
     <string name="filter_favorites">收藏</string>
     <string name="quick_friend">新增好友</string>
-    <string name="quick_chat">新聊天</string>
     <string name="favorites_empty">暫無收藏。長按對話即可新增。</string>
     <string name="favorite_add">加入收藏</string>
     <string name="favorite_remove">取消收藏</string>
@@ -14,5 +13,4 @@
     <string name="filter_empty">沒有相符的對話</string>
     <string name="chat_begin">開始聊天</string>
     <string name="directory_more">載入更多</string>
-    <string name="nav_files">檔案</string>
 </resources>

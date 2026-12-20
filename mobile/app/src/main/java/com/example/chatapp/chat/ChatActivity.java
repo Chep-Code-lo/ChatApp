@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
 import com.example.chatapp.auth.ProfileActivity;
+import com.example.chatapp.core.navigation.NexaNavigationBar;
 import com.example.chatapp.core.push.PushCoordinator;
 import com.example.chatapp.group.GroupDetailActivity;
 import com.example.chatapp.group.GroupListActivity;
@@ -398,6 +399,20 @@ public abstract class ChatActivity extends AppCompatActivity {
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
         bindTab(R.id.navProfile, ProfileActivity.class);
+        showTabSelection(state == null ? getIntent() : null);
+    }
+
+    @Override protected void onNewIntent(@NonNull Intent intent) {
+        super.onNewIntent(intent);
+        showTabSelection(intent);
+    }
+
+    private void showTabSelection(Intent intent) {
+        View tab = findViewById(R.id.navChat);
+        if (tab != null && tab.getParent() instanceof NexaNavigationBar) {
+            NexaNavigationBar bar = (NexaNavigationBar) tab.getParent();
+            bar.selectFrom(intent == null ? View.NO_ID : intent.getIntExtra(NexaNavigationBar.FROM_TAB, View.NO_ID));
+        }
     }
 
     @Override
@@ -460,8 +475,12 @@ public abstract class ChatActivity extends AppCompatActivity {
         tab.setSelected(getClass() == target);
         tab.setOnClickListener(view -> {
             if (getClass() != target && session == currentSession) {
-                startActivity(new Intent(this, target)
-                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                Intent next = new Intent(this, target)
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                if (tab.getParent() instanceof NexaNavigationBar) {
+                    next.putExtra(NexaNavigationBar.FROM_TAB, ((NexaNavigationBar) tab.getParent()).selectedId());
+                }
+                startActivity(next);
             }
         });
     }

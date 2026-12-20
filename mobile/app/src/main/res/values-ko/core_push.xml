@@ -4,7 +4,6 @@
     <string name="core_push_calls">수신 전화</string>
     <string name="core_push_message">새 메시지가 도착했습니다.</string>
     <string name="core_push_preview">알림 미리보기</string>
-    <string name="core_push_preview_hint">이 기기에 보낸 사람 이름과 메시지를 표시합니다.</string>
     <string name="core_push_reaction">내 메시지에 반응이 추가되었습니다.</string>
     <string name="core_push_reaction_preview">내 메시지에 %1$s 반응을 남겼습니다.</string>
 </resources>

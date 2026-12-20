@@ -4,9 +4,6 @@
     <string name="common_more">Más opciones</string>
     <string name="common_chat">Mensajes</string>
     <string name="common_groups">Grupos</string>
-    <string name="common_media">Multimedia</string>
     <string name="common_profile">Perfil</string>
-    <string name="common_saved">Guardado</string>
     <string name="common_cancel">Cancelar</string>
-    <string name="common_confirm">Confirmar</string>
 </resources>

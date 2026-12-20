@@ -1,5 +1,4 @@
 <resources>
-    <string name="group_edit">Chỉnh sửa nhóm</string>
     <string name="group_rename">Đổi tên nhóm</string>
     <string name="group_rename_saved">Đã đổi tên nhóm.</string>
     <string name="group_edit_save">Lưu</string>

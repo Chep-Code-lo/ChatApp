@@ -5,8 +5,6 @@
     <string name="group_requests_sent">보낸 요청</string>
     <string name="group_requests_no_received">응답할 친구 요청이 없습니다.</string>
     <string name="group_requests_no_sent">응답을 기다리는 요청이 없습니다.</string>
-    <string name="group_requests_user">사용자 번호 %1$d</string>
-    <string name="group_requests_hint">요청을 누르면 이름과 가능한 작업을 확인할 수 있습니다.</string>
     <string name="group_request_accept">수락</string>
     <string name="group_request_reject">거절</string>
     <string name="group_request_cancel">요청 취소</string>
@@ -22,5 +20,4 @@
     <string name="group_contact_processing">처리 중…</string>
     <string name="group_requests_more">더 보기</string>
     <string name="group_requests_retry">새로고침</string>
-    <string name="group_requests_profile_error">이름을 불러오지 못했습니다. 눌러서 다시 시도하세요.</string>
 </resources>

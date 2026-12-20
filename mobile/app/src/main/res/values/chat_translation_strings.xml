@@ -1,25 +1,19 @@
 <resources>
     <string name="chat_translate_message">Dịch tin nhắn</string>
     <string name="chat_translation_hide">Ẩn bản dịch</string>
-    <string name="chat_translation_retry">Thử lại</string>
-    <string name="chat_translation_settings">Cài đặt dịch tin nhắn</string>
-    <string name="chat_translation_enabled">Dịch tin nhắn</string>
-    <string name="chat_translation_auto">Tự động dịch khi xem</string>
-    <string name="chat_translation_disabled">Dịch tin nhắn đang tắt</string>
     <string name="chat_translation_language">Ngôn ngữ dịch</string>
     <string name="chat_translation_target">Dịch sang %1$s</string>
-    <string name="chat_translation_app_language">Theo ngôn ngữ ứng dụng</string>
-    <string name="chat_translation_app_target">Theo ngôn ngữ ứng dụng (%1$s)</string>
     <string name="chat_translation_pair">%1$s → %2$s</string>
     <string name="chat_translation_attribution">Bản dịch tự động</string>
-    <string name="chat_message_saved_at">%1$s, %2$s</string>
     <string name="chat_translation_loading">Đang dịch…</string>
     <string name="chat_translation_loading_languages">Đang tải ngôn ngữ…</string>
     <string name="chat_translation_languages_failed">Chưa tải được danh sách ngôn ngữ. Hãy thử lại sau.</string>
     <string name="chat_translation_unavailable">Dịch vụ dịch tạm thời không khả dụng. Hãy thử lại sau.</string>
     <string name="chat_translation_not_found">Không tìm thấy tin nhắn hoặc bạn không còn quyền xem.</string>
     <string name="chat_translation_limited">Bạn đã đạt giới hạn dịch tin nhắn. Hãy thử lại sau.</string>
-    <string name="chat_translation_wait">Bạn đã đạt giới hạn dịch tin nhắn. Hãy thử lại sau %1$d giây.</string>
+    <plurals name="chat_translation_wait">
+        <item quantity="other">Bạn đã đạt giới hạn dịch tin nhắn. Hãy thử lại sau %1$d giây.</item>
+    </plurals>
     <string name="chat_translation_invalid">Không thể dịch tin nhắn này sang ngôn ngữ đã chọn.</string>
     <string name="chat_translation_failed">Chưa thể dịch tin nhắn. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
     <string name="chat_conversation_message_hint">Nhập tin nhắn…</string>

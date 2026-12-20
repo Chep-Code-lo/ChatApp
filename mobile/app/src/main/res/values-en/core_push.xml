@@ -4,7 +4,6 @@
     <string name="core_push_calls">Incoming calls</string>
     <string name="core_push_message">You have a new message.</string>
     <string name="core_push_preview">Notification previews</string>
-    <string name="core_push_preview_hint">Show the sender’s name and message on this device.</string>
     <string name="core_push_reaction">Someone reacted to your message.</string>
     <string name="core_push_reaction_preview">Reacted %1$s to your message.</string>
 </resources>

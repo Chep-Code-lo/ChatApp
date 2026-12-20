@@ -12,6 +12,7 @@ import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.lifecycle.Lifecycle;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.core.push.PushCoordinator;
 import com.example.chatapp.group.GroupAddFriendActivity;
 import com.example.chatapp.group.GroupCreateActivity;
@@ -127,7 +128,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         boolean known = complete && unread > 0;
         badge.setVisibility(known ? View.VISIBLE : View.GONE);
         badge.setText(known ? ConversationRow.badge(unread) : null);
-        findViewById(R.id.navChat).setStateDescription(known ? getString(R.string.chat_unread_count, unread) : null);
+        findViewById(R.id.navChat).setStateDescription(known ? QuantityText.format(getResources(), R.plurals.chat_unread_count, unread) : null);
         if (filter == R.id.filterAll) return rows;
         List<ConversationRow> result = new ArrayList<>();
         for (ConversationRow row : rows) {
@@ -251,7 +252,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
 
     @Override
     protected void showInitialScreen(Bundle state) {
-        showDirectory(R.layout.chat_activity_list, R.string.chat_title, R.string.chat_count,
+        showDirectory(R.layout.chat_activity_list, R.string.chat_title, R.plurals.chat_count,
                 ChatDirectoryQuery.Source.CONVERSATIONS);
         favorites = getSharedPreferences("favorites." + accountId(), MODE_PRIVATE);
         showFriends(List.of());
@@ -266,7 +267,6 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         findViewById(R.id.socialBell).setOnClickListener(v -> startActivity(
                 new Intent(this, GroupFriendRequestsActivity.class).putExtra(GroupFriendRequestsActivity.ACTIVITY, true)));
         findViewById(R.id.chatMore).setOnClickListener(this::more);
-        findViewById(R.id.chatNew).setOnClickListener(v -> startActivity(new Intent(this, GroupAddFriendActivity.class)));
         ImageView search = findViewById(R.id.actionButton);
         search.setVisibility(View.VISIBLE);
         search.setContentDescription(getString(R.string.chat_search));

@@ -9,6 +9,7 @@ import android.widget.Toast;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.auth.profile.AccountWork;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class ChangePasswordActivity extends RecoveryActivity {
@@ -57,7 +58,7 @@ public class ChangePasswordActivity extends RecoveryActivity {
         repeatLayout.setEnabled(!work.busy());
         submitButton.setEnabled(!work.busy() && left <= 0);
         if (left > 0) {
-            submitButton.setText(getString(R.string.auth_request_wait, (left + 999) / 1000));
+            submitButton.setText(QuantityText.format(getResources(), R.plurals.auth_request_wait, (left + 999) / 1000));
             submitButton.postDelayed(countdown, Math.min(1000, left));
         } else submitButton.setText(work.busy() ? R.string.auth_account_wait : R.string.auth_change_password);
     }

@@ -6,6 +6,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -66,7 +67,7 @@ final class ChatAi {
         TextView banner = host.findViewById(R.id.chatAiUnread);
         if (state.unreadToken == null || state.unread < 3) return;
         banner.setVisibility(View.VISIBLE);
-        banner.setText(host.getString(R.string.ai_banner, state.unread));
+        banner.setText(QuantityText.format(host.getResources(), R.plurals.ai_banner, state.unread));
         banner.setOnClickListener(v -> history.unread());
     }
 

@@ -16,7 +16,9 @@
     <string name="group_invite_copy">Sao chép mã</string>
     <string name="group_invite_join_denied">Bạn cần liên hệ quản trị viên để được thêm lại vào nhóm.</string>
     <string name="group_invite_retry">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.</string>
-    <string name="group_invite_wait">Hãy thử lại sau %1$d giây.</string>
+    <plurals name="group_invite_wait">
+        <item quantity="other">Hãy thử lại sau %1$d giây.</item>
+    </plurals>
     <string name="group_invite_uncertain">Chưa xác nhận được kết quả. Kiểm tra lại danh sách trước khi thử lại.</string>
     <string name="group_invite_expired">Mã mời không hợp lệ, đã hết hạn hoặc bị thu hồi.</string>
 </resources>

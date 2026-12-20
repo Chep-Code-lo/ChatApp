@@ -3,7 +3,6 @@
     <string name="filter_direct">ส่วนตัว</string>
     <string name="filter_favorites">รายการโปรด</string>
     <string name="quick_friend">เพิ่มเพื่อน</string>
-    <string name="quick_chat">แชตใหม่</string>
     <string name="favorites_empty">ยังไม่มีรายการโปรด กดแชตค้างไว้เพื่อเพิ่มที่นี่</string>
     <string name="favorite_add">เพิ่มในรายการโปรด</string>
     <string name="favorite_remove">นำออกจากรายการโปรด</string>
@@ -14,5 +13,4 @@
     <string name="filter_empty">ไม่พบแชตที่ตรงกัน</string>
     <string name="chat_begin">เริ่มแชต</string>
     <string name="directory_more">โหลดเพิ่ม</string>
-    <string name="nav_files">ไฟล์</string>
 </resources>

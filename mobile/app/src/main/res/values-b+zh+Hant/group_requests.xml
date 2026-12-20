@@ -5,8 +5,6 @@
     <string name="group_requests_sent">送出的邀請</string>
     <string name="group_requests_no_received">目前沒有需要你回覆的邀請。</string>
     <string name="group_requests_no_sent">目前沒有等待回覆的邀請。</string>
-    <string name="group_requests_user">使用者編號 %1$d</string>
-    <string name="group_requests_hint">點選邀請即可查看姓名並選擇操作。</string>
     <string name="group_request_accept">接受</string>
     <string name="group_request_reject">拒絕</string>
     <string name="group_request_cancel">收回</string>
@@ -22,5 +20,4 @@
     <string name="group_contact_processing">處理中…</string>
     <string name="group_requests_more">顯示更多</string>
     <string name="group_requests_retry">重新載入</string>
-    <string name="group_requests_profile_error">無法載入姓名，請點選重試。</string>
 </resources>

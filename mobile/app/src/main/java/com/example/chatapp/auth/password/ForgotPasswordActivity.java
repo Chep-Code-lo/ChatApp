@@ -8,6 +8,7 @@ import android.os.SystemClock;
 import android.widget.EditText;
 
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class ForgotPasswordActivity extends RecoveryActivity {
@@ -55,7 +56,7 @@ public class ForgotPasswordActivity extends RecoveryActivity {
         phoneLayout.setEnabled(!flow.busy());
         submitButton.setEnabled(!flow.busy() && left <= 0);
         if (left > 0) {
-            submitButton.setText(getString(R.string.auth_request_wait, (left + 999) / 1000));
+            submitButton.setText(QuantityText.format(getResources(), R.plurals.auth_request_wait, (left + 999) / 1000));
             submitButton.postDelayed(countdown, Math.min(1000, left));
         } else submitButton.setText(flow.busy() ? R.string.auth_account_wait : R.string.auth_forgot_submit);
     }

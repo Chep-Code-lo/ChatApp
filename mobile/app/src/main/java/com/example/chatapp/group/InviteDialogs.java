@@ -29,7 +29,7 @@ final class InviteDialogs {
         input.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setHint(R.string.group_invite_hours);
-        input.setText(Integer.toString(24));
+        input.setText(String.format(context.getResources().getConfiguration().getLocales().get(0), "%d", 24));
         input.selectAll();
         AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle(R.string.group_invite_create)

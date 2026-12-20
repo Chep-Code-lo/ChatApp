@@ -9,7 +9,6 @@
     <string name="chat_voice_progress">ボイスメッセージを送信中… %1$d%%</string>
     <string name="chat_voice_retry">再送信</string>
     <string name="chat_call_connecting">接続中…</string>
-    <string name="chat_call_connected">通話中</string>
     <string name="chat_call_accept">応答</string>
     <string name="chat_call_reject">拒否</string>
     <string name="chat_call_end">通話を終了</string>
@@ -22,6 +21,5 @@
     <string name="chat_call_incoming">着信</string>
     <string name="chat_call_outgoing">発信中…</string>
     <string name="chat_call_missed">不在着信</string>
-    <string name="chat_call_declined">通話が拒否されました。</string>
     <string name="chat_call_ended">通話が終了しました。</string>
 </resources>

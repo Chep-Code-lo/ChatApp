@@ -1,5 +1,4 @@
 <resources>
-    <string name="group_edit">Edit group</string>
     <string name="group_rename">Rename group</string>
     <string name="group_rename_saved">Group renamed.</string>
     <string name="group_edit_save">Save</string>

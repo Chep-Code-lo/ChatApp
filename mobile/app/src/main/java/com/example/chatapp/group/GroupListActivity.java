@@ -17,6 +17,8 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.FilteredRows;
+import com.example.chatapp.core.utils.QuantityText;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,7 +32,7 @@ public class GroupListActivity extends GroupActivity {
     }
 
     private final List<JSONObject> groups = new ArrayList<>();
-    private final List<JSONObject> visible = new ArrayList<>();
+    private List<JSONObject> visible = List.of();
     private final Cards cards = new Cards();
     private TextView count, empty;
     private EditText search;
@@ -51,7 +53,7 @@ public class GroupListActivity extends GroupActivity {
             if (joining || (joinDialog != null && joinDialog.isShowing())) return;
             long wait = joinAfter - SystemClock.elapsedRealtime();
             if (wait > 0) {
-                Toast.makeText(this, getString(R.string.group_invite_wait, (wait + 999) / 1000), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, QuantityText.format(getResources(), R.plurals.group_invite_wait, (wait + 999) / 1000), Toast.LENGTH_LONG).show();
                 return;
             }
             joinDialog = InviteDialogs.input(this, false, this::join);
@@ -113,8 +115,7 @@ public class GroupListActivity extends GroupActivity {
         if (loading) return;
         loading = true;
         loaded = false;
-        visible.clear();
-        cards.notifyDataSetChanged();
+        showRows(List.of());
         count.setText("");
         empty.setOnClickListener(null);
         empty.setText(R.string.group_ui_loading);
@@ -142,14 +143,20 @@ public class GroupListActivity extends GroupActivity {
         });
     }
 
+    private void showRows(List<JSONObject> rows) {
+        List<JSONObject> previous = visible;
+        visible = rows;
+        FilteredRows.dispatch(cards, previous, rows);
+    }
+
     private void filter() {
         String term = search.getText().toString().strip().toLowerCase(Locale.ROOT);
-        visible.clear();
+        List<JSONObject> matches = new ArrayList<>();
         for (JSONObject row : groups) {
-            if (row.optString("name").toLowerCase(Locale.ROOT).contains(term)) visible.add(row);
+            if (row.optString("name").toLowerCase(Locale.ROOT).contains(term)) matches.add(row);
         }
-        cards.notifyDataSetChanged();
-        count.setText(getString(R.string.group_ui_group_count, visible.size()));
+        showRows(matches);
+        count.setText(QuantityText.format(getResources(), R.plurals.group_ui_group_count, visible.size()));
         empty.setText(term.isEmpty() ? R.string.group_ui_empty_groups : R.string.group_ui_no_results);
         empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
     }
@@ -177,7 +184,7 @@ public class GroupListActivity extends GroupActivity {
             long unread = row.optLong("unreadCount");
             holder.unread.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
             holder.unread.setText(unread > 99 ? getString(R.string.unread_over_limit) : Long.toString(unread));
-            holder.unread.setContentDescription(getString(R.string.group_ui_unread_count, unread));
+            holder.unread.setContentDescription(QuantityText.format(getResources(), R.plurals.group_ui_unread_count, unread));
             holder.chat.setOnClickListener(view -> startActivity(GroupConversationActivity.intent(GroupListActivity.this, id)));
             holder.detail.setOnClickListener(view -> startActivity(GroupDetailActivity.intent(GroupListActivity.this, id)));
         }

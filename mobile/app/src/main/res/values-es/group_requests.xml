@@ -5,8 +5,6 @@
     <string name="group_requests_sent">Enviadas</string>
     <string name="group_requests_no_received">No tienes solicitudes que responder.</string>
     <string name="group_requests_no_sent">No hay solicitudes pendientes de respuesta.</string>
-    <string name="group_requests_user">Usuario n.º %1$d</string>
-    <string name="group_requests_hint">Toca una solicitud para ver el nombre y las opciones disponibles.</string>
     <string name="group_request_accept">Aceptar</string>
     <string name="group_request_reject">Rechazar</string>
     <string name="group_request_cancel">Retirar</string>
@@ -22,5 +20,4 @@
     <string name="group_contact_processing">Procesando…</string>
     <string name="group_requests_more">Ver más</string>
     <string name="group_requests_retry">Volver a cargar</string>
-    <string name="group_requests_profile_error">No se pudo cargar el nombre. Toca para reintentar.</string>
 </resources>

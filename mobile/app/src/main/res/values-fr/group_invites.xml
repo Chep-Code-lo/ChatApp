@@ -17,7 +17,11 @@
     <string name="group_invite_copy">Copier le code</string>
     <string name="group_invite_join_denied">Contactez un administrateur pour réintégrer le groupe.</string>
     <string name="group_invite_retry">Trop de tentatives. Réessayez plus tard.</string>
-    <string name="group_invite_wait">Réessayez dans %1$d s.</string>
+    <plurals name="group_invite_wait">
+        <item quantity="one">Réessayez dans %1$d s.</item>
+        <item quantity="many">Réessayez dans %1$d s.</item>
+        <item quantity="other">Réessayez dans %1$d s.</item>
+    </plurals>
     <string name="group_invite_uncertain">Impossible de confirmer le résultat. Vérifiez la liste avant de réessayer.</string>
     <string name="group_invite_expired">Ce code d’invitation est invalide, expiré ou révoqué.</string>
 </resources>

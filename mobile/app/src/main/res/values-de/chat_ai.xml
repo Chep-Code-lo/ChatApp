@@ -10,7 +10,10 @@
     <string name="ai_ask_message">Frage zu dieser Nachricht stellen</string>
     <string name="ai_settings">KI-Einstellungen</string>
     <string name="ai_safety">Sicherheit prüfen</string>
-    <string name="ai_banner">%1$d ungelesene Nachrichten zusammenfassen</string>
+    <plurals name="ai_banner">
+        <item quantity="one">%1$d ungelesene Nachricht zusammenfassen</item>
+        <item quantity="other">%1$d ungelesene Nachrichten zusammenfassen</item>
+    </plurals>
     <string name="ai_loading">Wird bearbeitet…</string>
     <string name="ai_failed">Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.</string>
     <string name="ai_unavailable">Die KI ist deaktiviert oder noch nicht eingerichtet.</string>
@@ -61,8 +64,14 @@
     <string name="ai_dates">Zeitraum wählen</string>
     <string name="ai_related">Was mich betrifft</string>
     <string name="ai_no_unread">Für diese Sitzung liegen keine Angaben zu ungelesenen Nachrichten vor. Wähle einen anderen Zeitraum.</string>
-    <string name="ai_scope">%1$d Nachrichten verarbeitet.</string>
-    <string name="ai_truncated">Die Auswahl wurde auf %1$d verarbeitete Nachrichten begrenzt.</string>
+    <plurals name="ai_scope">
+        <item quantity="one">%1$d Nachricht verarbeitet.</item>
+        <item quantity="other">%1$d Nachrichten verarbeitet.</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="one">Die Auswahl wurde auf %1$d verarbeitete Nachricht begrenzt.</item>
+        <item quantity="other">Die Auswahl wurde auf %1$d verarbeitete Nachrichten begrenzt.</item>
+    </plurals>
     <string name="ai_overview">Überblick</string>
     <string name="ai_points">Wichtige Punkte</string>
     <string name="ai_decisions">Entscheidungen</string>

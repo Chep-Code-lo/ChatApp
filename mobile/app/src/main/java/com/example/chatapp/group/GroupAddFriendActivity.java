@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.button.MaterialButton;
 import java.util.HashSet;
 import java.util.List;
@@ -176,7 +177,7 @@ public class GroupAddFriendActivity extends GroupActivity {
     private boolean waiting() {
         int seconds = query.waitSeconds();
         if (seconds <= 0) return false;
-        Toast.makeText(this, getString(R.string.group_invite_wait, seconds), Toast.LENGTH_LONG).show();
+        Toast.makeText(this, QuantityText.format(getResources(), R.plurals.group_invite_wait, seconds), Toast.LENGTH_LONG).show();
         return true;
     }
 
@@ -287,7 +288,7 @@ public class GroupAddFriendActivity extends GroupActivity {
         if (chatId > 0) adapter.filter(search.getText().toString());
         int size = adapter.getItemCount();
         showStatus(size == 0 ? R.string.group_ui_no_user_results : 0);
-        count.setText(getString(R.string.group_ui_contact_count, size));
+        count.setText(QuantityText.format(getResources(), R.plurals.group_ui_contact_count, size));
     }
 
     private void renderAction() {
@@ -382,7 +383,8 @@ public class GroupAddFriendActivity extends GroupActivity {
             return confirmed;
         }, confirmed -> {
             String result = confirmed == selected.size() ? getString(R.string.group_ui_request_success)
-                    : getString(R.string.group_ui_request_incomplete, confirmed, selected.size());
+                    : getResources().getQuantityString(R.plurals.group_ui_request_incomplete,
+                            selected.size(), confirmed, selected.size());
             Toast.makeText(this, result, Toast.LENGTH_LONG).show();
             sending = false;
             adapter.lock(false);

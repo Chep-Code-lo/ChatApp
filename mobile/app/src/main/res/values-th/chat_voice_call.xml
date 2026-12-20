@@ -9,7 +9,6 @@
     <string name="chat_voice_progress">กำลังส่งข้อความเสียง… %1$d%%</string>
     <string name="chat_voice_retry">ส่งอีกครั้ง</string>
     <string name="chat_call_connecting">กำลังเชื่อมต่อ…</string>
-    <string name="chat_call_connected">กำลังสนทนา</string>
     <string name="chat_call_accept">รับสาย</string>
     <string name="chat_call_reject">ปฏิเสธ</string>
     <string name="chat_call_end">วางสาย</string>
@@ -22,6 +21,5 @@
     <string name="chat_call_incoming">สายเรียกเข้า</string>
     <string name="chat_call_outgoing">กำลังโทร…</string>
     <string name="chat_call_missed">สายที่ไม่ได้รับ</string>
-    <string name="chat_call_declined">สายถูกปฏิเสธ</string>
     <string name="chat_call_ended">สิ้นสุดการโทรแล้ว</string>
 </resources>

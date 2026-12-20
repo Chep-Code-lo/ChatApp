@@ -1,0 +1,9 @@
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="245" android:interpolator="@interpolator/nexa_arrive"
+    android:shareInterpolator="true">
+    <translate android:fromXDelta="-5%p" android:toXDelta="0" />
+    <scale android:fromXScale="0.975" android:toXScale="1"
+        android:fromYScale="0.975" android:toYScale="1"
+        android:pivotX="50%" android:pivotY="50%" />
+    <alpha android:fromAlpha="0.84" android:toAlpha="1" />
+</set>

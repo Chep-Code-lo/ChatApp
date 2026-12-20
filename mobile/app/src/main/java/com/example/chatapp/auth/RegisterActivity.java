@@ -22,6 +22,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class RegisterActivity extends AppCompatActivity {
@@ -139,7 +140,7 @@ public class RegisterActivity extends AppCompatActivity {
         submitButton.setEnabled(!busy && remaining <= 0);
         submitButton.setText(busy ? R.string.auth_register_sending : R.string.auth_register_submit);
         if (remaining > 0) {
-            status.setText(getString(R.string.auth_request_wait, (remaining + 999) / 1000));
+            status.setText(QuantityText.format(getResources(), R.plurals.auth_request_wait, (remaining + 999) / 1000));
             status.setVisibility(View.VISIBLE);
             submitButton.postDelayed(countdown, Math.min(remaining, 1000));
         } else if (retryAt != 0) {

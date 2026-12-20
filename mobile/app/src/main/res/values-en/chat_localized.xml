@@ -29,6 +29,9 @@
     <string name="chat_translation_unavailable">Translation is temporarily unavailable. Try again later.</string>
     <string name="chat_translation_not_found">Message unavailable or you no longer have access.</string>
     <string name="chat_translation_limited">Translation limit reached. Try again later.</string>
-    <string name="chat_translation_wait">Translation limit reached. Try again in %1$d s.</string>
+    <plurals name="chat_translation_wait">
+        <item quantity="one">Translation limit reached. Try again in %1$d s.</item>
+        <item quantity="other">Translation limit reached. Try again in %1$d s.</item>
+    </plurals>
     <string name="chat_translation_invalid">Can’t translate this message into the selected language.</string>
 </resources>

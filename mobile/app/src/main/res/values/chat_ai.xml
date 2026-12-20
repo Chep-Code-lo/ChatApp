@@ -10,7 +10,9 @@
     <string name="ai_ask_message">Hỏi AI về tin nhắn này</string>
     <string name="ai_settings">Cài đặt AI</string>
     <string name="ai_safety">Kiểm tra an toàn</string>
-    <string name="ai_banner">Tóm tắt %1$d tin nhắn chưa đọc</string>
+    <plurals name="ai_banner">
+        <item quantity="other">Tóm tắt %1$d tin nhắn chưa đọc</item>
+    </plurals>
     <string name="ai_loading">Đang xử lý…</string>
     <string name="ai_failed">Chưa thể kết nối. Hãy kiểm tra mạng rồi thử lại.</string>
     <string name="ai_unavailable">AI đang tắt hoặc chưa được cấu hình.</string>
@@ -61,8 +63,12 @@
     <string name="ai_dates">Chọn khoảng ngày</string>
     <string name="ai_related">Liên quan đến tôi</string>
     <string name="ai_no_unread">Không có mốc tin chưa đọc khi mở chat. Hãy chọn phạm vi khác.</string>
-    <string name="ai_scope">Đã xử lý %1$d tin nhắn.</string>
-    <string name="ai_truncated">Đã giới hạn phạm vi, chỉ xử lý %1$d tin nhắn.</string>
+    <plurals name="ai_scope">
+        <item quantity="other">Đã xử lý %1$d tin nhắn.</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="other">Đã giới hạn phạm vi, chỉ xử lý %1$d tin nhắn.</item>
+    </plurals>
     <string name="ai_overview">Tổng quan</string>
     <string name="ai_points">Nội dung quan trọng</string>
     <string name="ai_decisions">Quyết định</string>

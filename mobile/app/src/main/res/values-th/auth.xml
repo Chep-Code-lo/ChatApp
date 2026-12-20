@@ -1,14 +1,7 @@
 <resources>
     <string name="auth_brand">QALL</string>
-    <string name="auth_preview_note">ตัวอย่าง · ยังไม่ซิงค์</string>
-    <string name="auth_leave_preview">ออกจากตัวอย่าง</string>
-    <string name="auth_leave_note">การเปลี่ยนแปลงจะถูกยกเลิก คุณยังคงเข้าสู่ระบบอยู่</string>
     <string name="auth_recovery_missing">เปิดหน้ากู้บัญชีไม่ได้</string>
     <string name="auth_register_route_missing">เปิดหน้าสมัครไม่ได้</string>
-    <string name="auth_name_error">กรอกชื่อ 2–60 ตัวอักษร</string>
-    <string name="auth_password_error">ใช้อย่างน้อย 8 ตัวอักษร</string>
-    <string name="auth_local_email">ยังไม่มีอีเมล</string>
-    <string name="auth_photo_pending">รูปใหม่จะแสดงเมื่อบันทึก</string>
     <string name="auth_login_unavailable">เข้าสู่ระบบไม่ได้ ยังไม่ได้ส่งข้อมูล</string>
     <string name="auth_settings_title">ธีมและภาษา</string>
     <string name="auth_change_password">เปลี่ยนรหัสผ่าน</string>
@@ -35,13 +28,12 @@
     <string name="auth_theme_system">ตามระบบ</string>
     <string name="auth_theme_light">สว่าง</string>
     <string name="auth_theme_dark">มืด</string>
-    <string name="auth_guest">โปรไฟล์ QALL</string>
-    <string name="auth_no_bio">แนะนำตัวสั้น ๆ</string>
-    <string name="auth_photo_loading">กำลังโหลดรูป…</string>
     <string name="auth_session_unavailable">บันทึกเซสชันอย่างปลอดภัยไม่ได้ โปรดเข้าสู่ระบบใหม่</string>
     <string name="auth_login_incomplete">กรุณาสมัครให้เสร็จก่อนเข้าสู่ระบบ</string>
     <string name="auth_login_limited">ลองหลายครั้งเกินไป โปรดลองใหม่ภายหลัง</string>
-    <string name="auth_login_wait">เข้าสู่ระบบอีกครั้งใน %1$d วินาที</string>
+    <plurals name="auth_login_wait">
+        <item quantity="other">เข้าสู่ระบบอีกครั้งใน %1$d วินาที</item>
+    </plurals>
     <string name="auth_login_validation">ตรวจสอบเบอร์โทรและรหัสผ่าน</string>
     <string name="auth_login_service">เข้าสู่ระบบไม่ได้ชั่วคราว</string>
     <string name="auth_login_network">ตรวจสอบอินเทอร์เน็ต</string>
@@ -60,7 +52,9 @@
     <string name="auth_otp_label">รหัสยืนยัน</string>
     <string name="auth_otp_verify">ยืนยัน</string>
     <string name="auth_otp_resend">ส่งรหัสอีกครั้ง</string>
-    <string name="auth_otp_wait">ส่งใหม่ใน %1$d วินาที</string>
+    <plurals name="auth_otp_wait">
+        <item quantity="other">ส่งใหม่ใน %1$d วินาที</item>
+    </plurals>
     <string name="auth_otp_invalid">กรอกตัวเลข 6 หลัก</string>
     <string name="auth_otp_expired">รหัสหมดอายุ กรุณาขอรหัสใหม่</string>
     <string name="auth_otp_missing">ไม่มีข้อมูลยืนยัน โปรดย้อนกลับ</string>
@@ -74,7 +68,9 @@
     <string name="auth_register_validation">ตรวจสอบข้อมูลที่กรอก</string>
     <string name="auth_register_service">บริการยืนยันไม่พร้อมใช้งานชั่วคราว</string>
     <string name="auth_request_limit">ส่งคำขอมากเกินไป</string>
-    <string name="auth_request_wait">ลองใหม่ใน %1$d วินาที</string>
+    <plurals name="auth_request_wait">
+        <item quantity="other">ลองใหม่ใน %1$d วินาที</item>
+    </plurals>
     <string name="auth_request_invalid">ยืนยันผลไม่ได้ โปรดลองใหม่ภายหลัง</string>
     <string name="auth_request_network">ขาดการเชื่อมต่อ ตรวจสอบเครือข่ายและอีเมล</string>
     <string name="auth_register_done">สมัครสำเร็จ เข้าสู่ระบบได้แล้ว</string>
@@ -108,11 +104,9 @@
     <string name="auth_profile_title">โปรไฟล์ของฉัน</string>
     <string name="auth_profile_photo">รูปโปรไฟล์</string>
     <string name="auth_edit_profile">แก้ไขโปรไฟล์</string>
-    <string name="auth_dark_mode">โหมดมืด</string>
     <string name="auth_logout">ออกจากระบบ</string>
     <string name="auth_edit_title">แก้ไขโปรไฟล์</string>
     <string name="auth_change_photo">เลือกรูป</string>
-    <string name="auth_remove_photo">ใช้ชื่อย่อ</string>
     <string name="auth_bio">เกี่ยวกับฉัน</string>
     <string name="auth_save_profile">บันทึก</string>
     <string name="auth_email_error">กรอกอีเมลที่ถูกต้อง</string>
@@ -132,7 +126,6 @@
     <string name="auth_profile_loading">กำลังโหลดโปรไฟล์…</string>
     <string name="auth_profile_load_failed">โหลดโปรไฟล์ไม่ได้</string>
     <string name="auth_saved">บันทึกโปรไฟล์แล้ว</string>
-    <string name="auth_account_exists">มีบัญชีนี้แล้ว กรุณาเข้าสู่ระบบ</string>
     <string name="auth_delete_account">ลบบัญชี</string>
     <string name="auth_delete_account_title">ลบบัญชีไหม</string>
     <string name="auth_delete_account_body">บัญชีของคุณจะถูกปิดใช้งานอย่างถาวรและออกจากระบบในทุกอุปกรณ์ โปรดป้อนรหัสผ่านปัจจุบันเพื่อยืนยัน</string>

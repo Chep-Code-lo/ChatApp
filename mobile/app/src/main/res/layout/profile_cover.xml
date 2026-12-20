@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent" android:layout_height="200dp">
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <com.google.android.material.imageview.ShapeableImageView
-        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:layout_width="match_parent" android:layout_height="200dp"
         android:importantForAccessibility="no" android:scaleType="centerCrop"
         android:src="@drawable/profile_cover_art" app:shapeAppearanceOverlay="@style/ProfileCoverShape" />
     <com.google.android.material.imageview.ShapeableImageView
-        android:id="@+id/profileCover" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:id="@+id/profileCover" android:layout_width="match_parent" android:layout_height="200dp"
         android:contentDescription="@string/profile_cover" android:visibility="gone"
         android:scaleType="centerCrop" app:shapeAppearanceOverlay="@style/ProfileCoverShape" />
     <com.google.android.material.button.MaterialButton
@@ -17,4 +16,4 @@
         android:text="@string/profile_add_cover" android:textSize="13sp" android:visibility="gone"
         android:paddingHorizontal="16dp" app:icon="@drawable/lucide_camera" app:iconSize="18dp"
         app:iconGravity="textStart" app:backgroundTint="@color/luma_surface" app:strokeWidth="0dp" />
-</FrameLayout>
+</merge>

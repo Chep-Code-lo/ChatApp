@@ -5,7 +5,6 @@
     android:id="@+id/screenRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/luma_background"
     android:orientation="vertical"
     tools:context=".group.GroupCreateActivity">
 
@@ -114,7 +113,7 @@
                 android:text="@string/group_ui_pick_members"
                 android:textAppearance="@style/Text.Luma.Body15" />
 
-            <EditText
+            <EditText android:importantForAutofill="no"
                 android:id="@+id/groupCreateSearchInput"
                 style="@style/Widget.Luma.EditText"
                 android:layout_width="match_parent"

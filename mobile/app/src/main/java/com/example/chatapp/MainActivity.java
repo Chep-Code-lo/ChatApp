@@ -1,8 +1,10 @@
 package com.example.chatapp;
 
+import android.animation.ValueAnimator;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.view.animation.AnimationUtils;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -55,7 +57,14 @@ public class MainActivity extends AppCompatActivity {
                     com.example.chatapp.core.push.PushCoordinator.get(this).clearTarget();
                     findViewById(R.id.coreChecking).setVisibility(View.GONE);
                     findViewById(R.id.coreRestoreError).setVisibility(View.GONE);
-                    findViewById(R.id.welcome).setVisibility(View.VISIBLE);
+                    View welcome = findViewById(R.id.welcome);
+                    if (savedInstanceState == null && welcome.getVisibility() != View.VISIBLE
+                            && ValueAnimator.areAnimatorsEnabled()) {
+                        findViewById(R.id.welcomeActions).startAnimation(
+                                AnimationUtils.loadAnimation(this, R.anim.nexa_welcome));
+                    }
+                    getWindow().setBackgroundDrawableResource(R.color.luma_on_accent);
+                    welcome.setVisibility(View.VISIBLE);
                     break;
                 default:
                     boolean checking = state == SessionRestore.State.CHECKING;

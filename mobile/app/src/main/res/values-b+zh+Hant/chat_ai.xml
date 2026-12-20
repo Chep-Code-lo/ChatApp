@@ -10,7 +10,9 @@
     <string name="ai_ask_message">詢問這則訊息的內容</string>
     <string name="ai_settings">AI 設定</string>
     <string name="ai_safety">檢查安全性</string>
-    <string name="ai_banner">摘要 %1$d 則未讀訊息</string>
+    <plurals name="ai_banner">
+        <item quantity="other">摘要 %1$d 則未讀訊息</item>
+    </plurals>
     <string name="ai_loading">處理中…</string>
     <string name="ai_failed">無法連線。請檢查網路後再試一次。</string>
     <string name="ai_unavailable">AI 已停用或尚未設定。</string>
@@ -61,8 +63,12 @@
     <string name="ai_dates">選擇日期範圍</string>
     <string name="ai_related">與我相關</string>
     <string name="ai_no_unread">未記錄此次開啟聊天室時的未讀範圍。請選擇其他範圍。</string>
-    <string name="ai_scope">已處理 %1$d 則訊息。</string>
-    <string name="ai_truncated">受範圍限制，僅處理了 %1$d 則訊息。</string>
+    <plurals name="ai_scope">
+        <item quantity="other">已處理 %1$d 則訊息。</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="other">受範圍限制，僅處理了 %1$d 則訊息。</item>
+    </plurals>
     <string name="ai_overview">概覽</string>
     <string name="ai_points">重點</string>
     <string name="ai_decisions">決議事項</string>

@@ -7,6 +7,7 @@ import androidx.core.view.OneShotPreDrawListener;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.chat.ChatDirectoryQuery.Source;
 import com.example.chatapp.group.GroupConversationActivity;
 import java.util.LinkedHashSet;
@@ -20,6 +21,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
     private final LinkedHashSet<String> refreshPages = new LinkedHashSet<>();
     private final Runnable reconcileDirectory = this::refreshDirectory;
     private boolean returning;
+    private boolean revealedRows;
     private boolean refreshTop;
     private static final long DEBOUNCE_MS = 300;
     private boolean failed, retryFirst;
@@ -349,6 +351,10 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         boolean filtering = !failed && query.hasMore() && needsFilteredPage(rows);
         if (filtering && foreground && loading == 0) loadRows(false);
         conversationAdapter.submitList(rows, () -> {
+            if (!revealedRows && !rows.isEmpty() && owner == query) {
+                revealedRows = true;
+                ChatMotion.firstRows(list);
+            }
             if (loading != 0 || !morePending || query != owner) return;
             morePending = false;
             OneShotPreDrawListener.add(list, () -> {
@@ -361,10 +367,10 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             count.setText(query.keyword.isEmpty() ? R.string.chat_load_failed : R.string.chat_search_failed);
             if (loading == 0) count.setOnClickListener(view -> loadRows(retryFirst));
         } else if (searchScreen && loading == 0 && query.hasMore()) {
-            count.setText(getString(R.string.chat_search_more, rows.size()));
+            count.setText(QuantityText.format(getResources(), R.plurals.chat_search_more, rows.size()));
             count.setOnClickListener(view -> loadRows(false));
         } else {
-            count.setText(getString(countLabel, rows.size()));
+            count.setText(QuantityText.format(getResources(), countLabel, rows.size()));
         }
         if (!searchScreen) {
             boolean more = canPageManually() && query.hasMore() && !failed && loading == 0;

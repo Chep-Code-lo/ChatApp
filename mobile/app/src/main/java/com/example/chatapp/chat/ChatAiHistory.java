@@ -2,6 +2,7 @@ package com.example.chatapp.chat;
 
 import android.widget.EditText;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -77,8 +78,8 @@ final class ChatAiHistory {
             }
             if ("UNREAD".equals(scope)) ai.dismissBanner();
             ai.page(R.string.ai_summary);
-            ai.sheet.text(ai.host.getString(data.optBoolean("truncated") ? R.string.ai_truncated
-                    : R.string.ai_scope, data.optInt("messageCount")));
+            ai.sheet.text(QuantityText.format(ai.host.getResources(), data.optBoolean("truncated") ? R.plurals.ai_truncated
+                    : R.plurals.ai_scope, data.optInt("messageCount")));
             StringBuilder copy = new StringBuilder(data.optString("overview"));
             ai.sheet.label(R.string.ai_overview);
             ai.sheet.text(copy.toString());

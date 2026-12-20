@@ -8,7 +8,6 @@ import android.view.LayoutInflater;
 import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -291,7 +290,8 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
                 androidx.core.graphics.ColorUtils.setAlphaComponent(color,34)));
         icon.setColorFilter(color);
         view.<TextView>findViewById(R.id.callSummary).setText(row.videoCall ? R.string.chat_video_call : R.string.media_voice_call);
-        view.<TextView>findViewById(R.id.callInfo).setText(row.body + " · " + row.time);
+        view.<TextView>findViewById(R.id.callInfo).setText(context.getString(
+                R.string.media_item_metadata, row.body, row.time));
         holder.date.setVisibility(position == 0 || !row.day.equals(item(position-1).day) ? View.VISIBLE : View.GONE);
         holder.date.setText(java.time.LocalDate.parse(row.day).format(java.time.format.DateTimeFormatter
                 .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(context.getResources()
@@ -413,7 +413,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             return;
         }
         int gravity = row.own ? Gravity.END : Gravity.START;
-        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) holder.cluster.getLayoutParams();
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) holder.cluster.getLayoutParams();
         if (params.gravity != gravity) {
             params.gravity = gravity;
             holder.cluster.setLayoutParams(params);
@@ -566,6 +566,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     @Override
     public void onViewRecycled(Holder holder) {
+        if (holder.cluster != null) holder.cluster.clearAnimation();
         if (holder.voice != null) playVoice.unbind(holder.voice);
         if (holder.files != null) clearImages(holder.files);
         if (holder.card != null) clearContact(holder.card);

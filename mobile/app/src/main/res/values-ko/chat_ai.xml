@@ -10,7 +10,9 @@
     <string name="ai_ask_message">이 메시지에 대해 질문하기</string>
     <string name="ai_settings">AI 설정</string>
     <string name="ai_safety">안전 확인</string>
-    <string name="ai_banner">읽지 않은 메시지 %1$d개 요약</string>
+    <plurals name="ai_banner">
+        <item quantity="other">읽지 않은 메시지 %1$d개 요약</item>
+    </plurals>
     <string name="ai_loading">처리 중…</string>
     <string name="ai_failed">연결할 수 없어요. 네트워크 상태를 확인하고 다시 시도해 주세요.</string>
     <string name="ai_unavailable">AI가 꺼져 있거나 아직 설정되지 않았어요.</string>
@@ -61,8 +63,12 @@
     <string name="ai_dates">기간 선택</string>
     <string name="ai_related">나와 관련된 내용</string>
     <string name="ai_no_unread">채팅을 열었을 때의 읽지 않은 메시지 정보가 없어요. 다른 범위를 선택해 주세요.</string>
-    <string name="ai_scope">메시지 %1$d개를 처리했어요.</string>
-    <string name="ai_truncated">범위를 제한해 메시지 %1$d개만 처리했어요.</string>
+    <plurals name="ai_scope">
+        <item quantity="other">메시지 %1$d개를 처리했어요.</item>
+    </plurals>
+    <plurals name="ai_truncated">
+        <item quantity="other">범위를 제한해 메시지 %1$d개만 처리했어요.</item>
+    </plurals>
     <string name="ai_overview">개요</string>
     <string name="ai_points">핵심 내용</string>
     <string name="ai_decisions">결정 사항</string>
