@@ -115,4 +115,6 @@
     <string name="media_choose_target">チャットを選択</string>
     <string name="media_choose_target_hint">%1$s と共有するものを選択します。タップしてチャットを切り替えられます。</string>
     <string name="media_group_target">グループ · %1$s</string>
+    <string name="media_targets_empty">チャットはまだありません</string>
+    <string name="media_targets_error">チャットを読み込めませんでした。</string>
 </resources>

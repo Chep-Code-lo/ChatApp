@@ -115,4 +115,6 @@
     <string name="media_choose_target">选择聊天</string>
     <string name="media_choose_target_hint">选择要与%1$s分享的内容。点按可切换聊天。</string>
     <string name="media_group_target">群组 · %1$s</string>
+    <string name="media_targets_empty">暂无聊天</string>
+    <string name="media_targets_error">无法加载聊天列表。</string>
 </resources>

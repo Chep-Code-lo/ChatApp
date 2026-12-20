@@ -330,8 +330,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
         bindTab(R.id.navProfile, ProfileActivity.class);
-        View media = findViewById(R.id.navMedia);
-        if (media != null) media.setEnabled(false);
+        bindTab(R.id.navMedia, MediaTabActivity.class);
     }
 
     @Override

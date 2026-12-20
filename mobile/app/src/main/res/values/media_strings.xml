@@ -115,4 +115,6 @@
     <string name="media_choose_target">Chọn cuộc trò chuyện</string>
     <string name="media_choose_target_hint">Đang chọn nội dung cho %1$s. Nhấn để đổi cuộc trò chuyện.</string>
     <string name="media_group_target">Nhóm · %1$s</string>
+    <string name="media_targets_empty">Chưa có cuộc trò chuyện nào</string>
+    <string name="media_targets_error">Không thể tải danh sách trò chuyện.</string>
 </resources>

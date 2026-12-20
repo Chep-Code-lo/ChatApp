@@ -48,6 +48,13 @@ public class ChatConversationActivity extends ChatActivity {
     private ChatTranslation translation;
     private MediaPreviewDialog preview;
     private ChatVoiceComposer voice;
+    private Runnable attachmentPicker;
+    private MediaLaunch launch;
+
+    public static final class MediaLaunch extends ViewModel {
+        private Object owner;
+        private MediaTabActivity.Action pending;
+    }
     private boolean group, loaded, searchPaused, groupClosed;
     private int memberCount;
     private long highlighted;
@@ -91,6 +98,13 @@ public class ChatConversationActivity extends ChatActivity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (isFinishing()) return;
+        launch = new ViewModelProvider(this).get(MediaLaunch.class);
+        if (launch.owner != sessionIdentity()) {
+            launch.owner = sessionIdentity();
+            // Only an explicit, fresh navigation may request the mic, a picker or a call.
+            launch.pending = state == null ? MediaTabActivity.takeAction(getIntent()) : null;
+        }
         if (state != null && !isFinishing()) history.seek(state.getLong(MESSAGE_ID, 0));
     }
 
@@ -161,10 +175,10 @@ public class ChatConversationActivity extends ChatActivity {
         ViewCompat.replaceAccessibilityAction(replyTarget, AccessibilityActionCompat.ACTION_CLICK,
                 getString(R.string.chat_reply_original), (view, args) -> view.performClick());
         attachButton = findViewById(group ? R.id.groupAttachmentButton : R.id.chatAttachButton);
-        Runnable picker = MediaPickerDialog.bind(this, session.identity, session.user, id,
+        attachmentPicker = MediaPickerDialog.bind(this, session.identity, session.user, id,
                 session.files, this::onUploaded, group && getResources().getBoolean(R.bool.chat_shared_voice_enabled)
                         ? () -> openPicker(voice::record) : null);
-        attachButton.setOnClickListener(view -> openPicker(picker));
+        attachButton.setOnClickListener(view -> openPicker(attachmentPicker));
         setReply(selection.target);
         findViewById(group ? R.id.groupSendButton : R.id.chatSendButton).setOnClickListener(view -> send());
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -324,6 +338,7 @@ public class ChatConversationActivity extends ChatActivity {
                 showHistoryStatus(R.string.chat_empty_conversation, false);
             }
             OneShotPreDrawListener.add(list, this::markVisible);
+            if (launch.pending != null) list.post(this::openMediaShortcut);
             boolean atTop = olderPending && history.before() != null && !list.canScrollVertically(-1);
             olderPending = false;
             if (!foreground) return;
@@ -336,6 +351,7 @@ public class ChatConversationActivity extends ChatActivity {
             }
         }, () -> {
             fetching = false;
+            launch.pending = null;
             boolean missedSync = refreshPending && foreground && history.target() == 0;
             refreshPending = false;
             olderPending = false;
@@ -454,6 +470,36 @@ public class ChatConversationActivity extends ChatActivity {
 
     private boolean canSend() {
         return foreground && sessionIdentity() != null && loaded && history.target() == 0 && !groupClosed;
+    }
+
+    @Override protected void onPostResume() {
+        super.onPostResume();
+        if (launch != null && launch.pending != null && loaded) openMediaShortcut();
+    }
+
+    private void openMediaShortcut() {
+        if (launch.pending == null || !getLifecycle().getCurrentState().isAtLeast(
+                androidx.lifecycle.Lifecycle.State.RESUMED)) return;
+        MediaTabActivity.Action action = launch.pending;
+        launch.pending = null;
+        if (!canSend() || calls.isActive() || isFinishing() || isDestroyed()) return;
+        switch (action) {
+            case VISUAL:
+            case DOCUMENT:
+                openPicker(() -> {
+                    if (!calls.isActive()) MediaPickerDialog.openFromTab(this, attachmentPicker,
+                            action == MediaTabActivity.Action.VISUAL);
+                });
+                break;
+            case VOICE:
+                if (!group || getResources().getBoolean(R.bool.chat_shared_voice_enabled)) openPicker(voice::record);
+                break;
+            case CALL:
+                if (!group) findViewById(R.id.chatCallButton).performClick();
+                break;
+            default:
+                break;
+        }
     }
 
     private void updateAttachButton() {
@@ -759,6 +805,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     @Override
     protected void onStop() {
+        if (launch != null && !isChangingConfigurations()) launch.pending = null;
         closePreview();
         if (reactions != null) reactions.close();
         if (forward != null) forward.close();

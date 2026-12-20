@@ -115,4 +115,6 @@
     <string name="media_choose_target">เลือกแชท</string>
     <string name="media_choose_target_hint">เลือกสิ่งที่จะแชร์กับ %1$s แตะเพื่อเปลี่ยนแชท</string>
     <string name="media_group_target">กลุ่ม · %1$s</string>
+    <string name="media_targets_empty">ยังไม่มีการสนทนา</string>
+    <string name="media_targets_error">โหลดรายการสนทนาไม่ได้</string>
 </resources>

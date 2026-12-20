@@ -115,4 +115,6 @@
     <string name="media_choose_target">Elegir un chat</string>
     <string name="media_choose_target_hint">Elige qué compartir con %1$s. Toca para cambiar de chat.</string>
     <string name="media_group_target">Grupo · %1$s</string>
+    <string name="media_targets_empty">Aún no hay conversaciones</string>
+    <string name="media_targets_error">No se pudieron cargar las conversaciones.</string>
 </resources>

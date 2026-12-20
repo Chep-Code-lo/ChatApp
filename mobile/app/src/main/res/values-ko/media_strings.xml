@@ -115,4 +115,6 @@
     <string name="media_choose_target">채팅 선택</string>
     <string name="media_choose_target_hint">%1$s 님과 공유할 항목을 선택하세요. 탭하면 채팅을 전환할 수 있습니다.</string>
     <string name="media_group_target">그룹 · %1$s</string>
+    <string name="media_targets_empty">아직 대화가 없습니다</string>
+    <string name="media_targets_error">대화 목록을 불러오지 못했습니다.</string>
 </resources>

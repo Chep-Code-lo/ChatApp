@@ -219,6 +219,15 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
         }
     }
 
+    /** Use the existing bound picker, including its preview, upload and one-shot handoff. */
+    public static void openFromTab(FragmentActivity host, Runnable openPicker, boolean visual) {
+        FragmentManager manager = host.getSupportFragmentManager();
+        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null) return;
+        openPicker.run();
+        MediaPickerDialog picker = (MediaPickerDialog) manager.findFragmentByTag(TAG);
+        if (picker != null && picker.isResumed() && picker.active()) picker.pick(visual);
+    }
+
     private void pick(boolean isVisual) {
         if (!active()) {
             cancelPicker();

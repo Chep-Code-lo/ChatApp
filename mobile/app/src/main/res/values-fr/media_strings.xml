@@ -115,4 +115,6 @@
     <string name="media_choose_target">Choisir une discussion</string>
     <string name="media_choose_target_hint">Choisissez ce que vous souhaitez partager avec %1$s. Appuyez pour changer de discussion.</string>
     <string name="media_group_target">Groupe · %1$s</string>
+    <string name="media_targets_empty">Aucune discussion pour le moment</string>
+    <string name="media_targets_error">Impossible de charger les discussions.</string>
 </resources>

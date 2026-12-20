@@ -115,4 +115,6 @@
     <string name="media_choose_target">選取聊天室</string>
     <string name="media_choose_target_hint">選取要與%1$s分享的內容。輕觸即可切換聊天室。</string>
     <string name="media_group_target">群組 · %1$s</string>
+    <string name="media_targets_empty">還沒有聊天室</string>
+    <string name="media_targets_error">無法載入聊天室清單。</string>
 </resources>

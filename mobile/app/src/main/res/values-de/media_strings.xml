@@ -115,4 +115,6 @@
     <string name="media_choose_target">Chat auswählen</string>
     <string name="media_choose_target_hint">Wähle aus, was du mit %1$s teilen möchtest. Tippe hier, um den Chat zu wechseln.</string>
     <string name="media_group_target">Gruppe · %1$s</string>
+    <string name="media_targets_empty">Noch keine Chats</string>
+    <string name="media_targets_error">Chats konnten nicht geladen werden.</string>
 </resources>
