@@ -1,6 +1,7 @@
 package com.example.chatapp.chat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.fail;
 
@@ -157,6 +158,18 @@ public class ChatSearchFlowTest {
                 2, () -> "fixture", List.of(), offline));
         try (ActivityScenario<ChatListActivity> scenario =
                      ActivityScenario.launch(new Intent(context, ChatListActivity.class))) {
+            await(ChatListActivity.class, "unclipped unread count", activity -> {
+                android.widget.TextView badge = activity.findViewById(R.id.navUnread);
+                if (!badge.isShown() || badge.getWidth() == 0 || badge.isLayoutRequested()) return false;
+                android.graphics.Rect bounds = new android.graphics.Rect();
+                if (!badge.getGlobalVisibleRect(bounds)) return false;
+                assertEquals(badge.getHeight(), bounds.height());
+                assertEquals(badge.getWidth(), bounds.width());
+                android.graphics.Rect icon = new android.graphics.Rect();
+                activity.findViewById(R.id.navChatIcon).getGlobalVisibleRect(icon);
+                assertFalse(android.graphics.Rect.intersects(icon, bounds));
+                return true;
+            });
             await(ChatListActivity.class, "all conversations and unread count", activity -> {
                 RecyclerView list = activity.findViewById(R.id.chatSearchList);
                 android.view.ViewGroup strip = activity.findViewById(R.id.contactStrip);
