@@ -12,5 +12,7 @@
     <string name="profile_unblocked">Unblocked.</string>
     <string name="profile_shared">Contact shared.</string>
     <string name="profile_choose">Choose a conversation to share this contact.</string>
-    <string name="profile_card">Contact · %1$s\nView profile  #%2$s</string>
+    <string name="profile_card">Contact</string>
+    <string name="profile_card_open">View profile</string>
+    <string name="profile_card_preview">Contact · %1$s</string>
 </resources>

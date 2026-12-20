@@ -12,5 +12,7 @@
     <string name="profile_unblocked">เลิกบล็อกแล้ว</string>
     <string name="profile_shared">แชร์นามบัตรแล้ว</string>
     <string name="profile_choose">เลือกแชทเพื่อแชร์นามบัตร</string>
-    <string name="profile_card">นามบัตร · %1$s\nดูโปรไฟล์  #%2$s</string>
+    <string name="profile_card">นามบัตร</string>
+    <string name="profile_card_open">ดูโปรไฟล์</string>
+    <string name="profile_card_preview">นามบัตร · %1$s</string>
 </resources>

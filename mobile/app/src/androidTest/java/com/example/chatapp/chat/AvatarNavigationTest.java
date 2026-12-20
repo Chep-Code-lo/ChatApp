@@ -67,7 +67,7 @@ public class AvatarNavigationTest {
                         + "\"text\":\"QALL · Lan\\nqall://user/3\",\"sender\":{\"userId\":\"3\",\"displayName\":\"Lan\"},"
                         + "\"createdAt\":\"2026-12-17T18:15:45Z\",\"attachments\":[]}],\"syncCursor\":\"s71\",\"hasMore\":false}"
                         : "{\"items\":[],\"hasMore\":false}";
-            } else if (path.equals("/api/v1/files/25/thumbnail")) {
+            } else if (path.equals("/api/v1/files/25/thumbnail") || path.equals("/api/v1/files/26/thumbnail")) {
                 android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
                         24, 10, android.graphics.Bitmap.Config.ARGB_8888);
                 bitmap.eraseColor(0xff345678);
@@ -79,7 +79,7 @@ public class AvatarNavigationTest {
                                 okhttp3.MediaType.get("image/jpeg"))).build();
             } else if (path.equals("/api/v1/users/3")) {
                 body = "{\"userId\":\"" + (wrongUser ? "4" : "3") + "\",\"displayName\":\"Lan\",\"bio\":\"Hello\","
-                        + (historyCard ? "\"coverFileId\":\"25\"," : "")
+                        + (historyCard ? "\"coverFileId\":\"25\",\"avatarFileId\":\"26\"," : "")
                         + "\"friend\":" + friend + ",\"blockedByMe\":" + blocked + ",\"canContact\":" + !blocked + "}";
             } else if (path.equals("/api/v1/users/me/blocks/3")) {
                 blocked = chain.request().method().equals("PUT");
@@ -214,7 +214,13 @@ public class AvatarNavigationTest {
         historyCard = true;
         try (ActivityScenario<ChatConversationActivity> screen =
                      ActivityScenario.launch(ChatConversationActivity.intent(app, 17, 0))) {
-            click(ChatConversationActivity.class, R.id.chatMessageText);
+            await(ChatConversationActivity.class, a -> text(a, R.id.chatContactName, "Lan")
+                    && text(a, R.id.chatContactOpen, a.getString(R.string.profile_card_open))
+                    && a.<android.widget.ImageView>findViewById(R.id.chatContactAvatar).getDrawable()
+                            instanceof android.graphics.drawable.BitmapDrawable
+                    && !a.findViewById(R.id.chatMessageText).isShown());
+            assertTrue(paths.contains("/api/v1/files/26/thumbnail"));
+            click(ChatConversationActivity.class, R.id.chatContactCard);
             verifyProfile();
             await(PublicProfileActivity.class, a -> a.findViewById(R.id.profileCover).isShown()
                     && !a.findViewById(R.id.profileCoverAction).isShown());

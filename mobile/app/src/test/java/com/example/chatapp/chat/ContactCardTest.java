@@ -4,6 +4,16 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class ContactCardTest {
+    @Test public void contactHasANameAndDoesNotOfferTextTranslation() {
+        MessageRow card = new MessageRow(5, false, "Minh", ContactCard.encode(6, "David"), "", false);
+        assertEquals("David", card.contact.name);
+        assertEquals(6, card.contact.id);
+        assertFalse(card.textMessage);
+        MessageRow text = new MessageRow(6, true, "Minh", "QALL · David", "", false);
+        assertNull(text.contact);
+        assertTrue(text.textMessage);
+    }
+
     @Test public void onlyExactInternalCardsCanNavigate() {
         long id = 9007199254740993L;
         assertEquals(id, ContactCard.user(ContactCard.encode(id, "An\nBình")));

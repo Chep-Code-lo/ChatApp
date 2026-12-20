@@ -7,6 +7,9 @@ import android.os.Looper;
 import android.util.LruCache;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
+import com.example.chatapp.R;
+import org.json.JSONObject;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -21,6 +24,15 @@ final class ChatThumbnails {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 15, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(40), new ThreadPoolExecutor.DiscardOldestPolicy());
+    private static final class Profile {
+        final String name;
+        final long avatarId;
+        Profile(String name, long avatarId) {
+            this.name = name;
+            this.avatarId = avatarId;
+        }
+    }
+    private final LruCache<Long, Profile> profiles = new LruCache<>(32);
     private final LruCache<String, Bitmap> cache = new LruCache<>(6);
 
     ChatThumbnails(ChatData data, BooleanSupplier active) {
@@ -41,6 +53,38 @@ final class ChatThumbnails {
         view.setImageDrawable(new InitialsDrawable(name));
         view.setVisibility(View.VISIBLE);
         if (fileId > 0) load(view, Long.toString(fileId));
+    }
+
+    void contact(View card, ContactCard contact) {
+        ImageView image = card.findViewById(R.id.chatContactAvatar);
+        TextView name = card.findViewById(R.id.chatContactName);
+        Profile cached = profiles.get(contact.id);
+        name.setText(cached == null ? contact.name : cached.name);
+        avatar(image, name.getText().toString(), cached == null ? 0 : cached.avatarId);
+        if (cached != null || workers.isShutdown() || !active.getAsBoolean()) return;
+        WeakReference<View> target = new WeakReference<>(card);
+        card.setTag(target);
+        workers.execute(() -> {
+            if (target.get() == null || !active.getAsBoolean()) return;
+            try {
+                JSONObject profile = data.getShared("/users/" + contact.id);
+                if (ChatData.id(profile, "userId") != contact.id
+                        || !(profile.opt("displayName") instanceof String)) return;
+                String display = profile.getString("displayName").strip();
+                if (display.isBlank()) return;
+                Profile result = new Profile(display, ChatData.id(profile, "avatarFileId"));
+                main.post(() -> {
+                    if (workers.isShutdown() || !active.getAsBoolean()) return;
+                    profiles.put(contact.id, result);
+                    View current = target.get();
+                    if (current == null || current.getTag() != target) return;
+                    current.<TextView>findViewById(R.id.chatContactName).setText(result.name);
+                    avatar(current.findViewById(R.id.chatContactAvatar), result.name, result.avatarId);
+                });
+            } catch (IOException | org.json.JSONException ignored) {
+                // Offline cards keep the shared name and initials. Opening still verifies the ID.
+            }
+        });
     }
 
     void load(ImageView view, String fileId) {
@@ -110,5 +154,6 @@ final class ChatThumbnails {
         workers.shutdownNow();
         main.removeCallbacksAndMessages(null);
         cache.evictAll();
+        profiles.evictAll();
     }
 }

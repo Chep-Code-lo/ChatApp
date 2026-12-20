@@ -12,5 +12,7 @@
     <string name="profile_unblocked">차단을 해제했습니다.</string>
     <string name="profile_shared">연락처를 공유했습니다.</string>
     <string name="profile_choose">연락처를 공유할 대화를 선택하세요.</string>
-    <string name="profile_card">연락처 · %1$s\n프로필 보기  #%2$s</string>
+    <string name="profile_card">연락처</string>
+    <string name="profile_card_open">프로필 보기</string>
+    <string name="profile_card_preview">연락처 · %1$s</string>
 </resources>

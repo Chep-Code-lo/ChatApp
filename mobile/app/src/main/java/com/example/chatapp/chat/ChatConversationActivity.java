@@ -709,7 +709,8 @@ public class ChatConversationActivity extends ChatActivity {
         }
         String name = reply.senderName.isBlank() ? getString(R.string.chat_reply_unknown) : reply.senderName;
         sender.setText(getString(R.string.chat_reply_sender, name));
-        preview.setText(reply.preview.isBlank() ? getString(R.string.chat_file) : reply.preview);
+        preview.setText(reply.preview.isBlank() ? getString(R.string.chat_file)
+                : MessageAdapter.contactPreview(this, reply.preview));
     }
 
     private void send() {
