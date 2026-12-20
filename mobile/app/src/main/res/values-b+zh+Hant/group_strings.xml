@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_ui_toolbar">群組與好友</string>
     <string name="group_ui_title">在一起。</string>
     <string name="group_ui_subtitle">小小的群組，有聊不完的話題。</string>
     <string name="group_ui_create">建立群組</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_ui_toolbar">กลุ่มและเพื่อน</string>
     <string name="group_ui_title">อยู่ด้วยกัน</string>
     <string name="group_ui_subtitle">กลุ่มเล็ก ๆ ที่มีเรื่องให้คุยมากมาย</string>
     <string name="group_ui_create">สร้างกลุ่ม</string>

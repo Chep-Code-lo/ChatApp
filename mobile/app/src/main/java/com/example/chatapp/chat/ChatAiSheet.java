@@ -4,9 +4,9 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Chronometer;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.widget.NestedScrollView;
@@ -24,6 +24,7 @@ final class ChatAiSheet {
     private LinearLayout content;
     private TextView heading;
     private NestedScrollView scroll;
+    private Chronometer elapsed;
 
     ChatAiSheet(ChatActivity host, Runnable onDismiss) {
         this.host = host;
@@ -33,7 +34,10 @@ final class ChatAiSheet {
     private void inflate() {
         dialog = new BottomSheetDialog(host);
         dialog.setContentView(R.layout.chat_ai_sheet);
-        dialog.setOnDismissListener(d -> onDismiss.run());
+        dialog.setOnDismissListener(d -> {
+            stopTimer();
+            onDismiss.run();
+        });
         dialog.setOnShowListener(d -> dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED));
         heading = dialog.findViewById(R.id.aiTitle);
         content = dialog.findViewById(R.id.aiContent);
@@ -43,6 +47,7 @@ final class ChatAiSheet {
 
     void page(int title) {
         if (dialog == null) inflate();
+        stopTimer();
         heading.setText(title);
         content.removeAllViews();
         scroll.scrollTo(0, 0);
@@ -53,8 +58,16 @@ final class ChatAiSheet {
 
     void loading(int title) {
         page(title);
-        content.addView(new ProgressBar(host), ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        text(host.getString(R.string.ai_loading)).setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        host.getLayoutInflater().inflate(R.layout.chat_ai_loading, content, true);
+        elapsed = content.findViewById(R.id.aiElapsed);
+        elapsed.start();
+    }
+
+    private void stopTimer() {
+        if (elapsed != null) {
+            elapsed.stop();
+            elapsed = null;
+        }
     }
 
     TextView text(String value) {

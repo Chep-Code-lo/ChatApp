@@ -5,10 +5,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
-import android.widget.ImageView;
 import android.widget.TextView;
 import com.example.chatapp.R;
 import com.example.chatapp.chat.ChatDirectoryQuery.Source;
@@ -62,13 +60,6 @@ public final class ChatSearchActivity extends ChatDirectoryActivity {
         } else if (mode == Source.USERS) {
             heading.setText(R.string.chat_search_people);
             input.setHint(R.string.chat_search_person_hint);
-        } else {
-            ImageView people = findViewById(R.id.actionButton);
-            people.setVisibility(View.VISIBLE);
-            people.setImageResource(R.drawable.lucide_user);
-            people.setContentDescription(getString(R.string.chat_search_people));
-            people.setOnClickListener(view -> startActivity(new Intent(this, ChatSearchActivity.class)
-                    .putExtra(PEOPLE, true)));
         }
         input.setOnEditorActionListener((view, action, event) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH) {

@@ -40,7 +40,7 @@ public class GroupListActivity extends GroupActivity {
     private AlertDialog joinDialog;
 
     @Override protected void showInitialScreen(Bundle state) {
-        screen(R.layout.group_activity_list, R.string.group_ui_toolbar);
+        screen(R.layout.group_activity_list, R.string.common_groups);
         count = findViewById(R.id.groupListCount);
         empty = findViewById(R.id.groupListEmpty);
         search = findViewById(R.id.groupListSearchInput);

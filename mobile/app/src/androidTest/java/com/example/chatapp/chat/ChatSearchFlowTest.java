@@ -234,6 +234,9 @@ public class ChatSearchFlowTest {
         try (ActivityScenario<ChatSearchActivity> scenario =
                      ActivityScenario.launch(new Intent(context, ChatSearchActivity.class))) {
             scenario.onActivity(activity -> {
+                View people = activity.findViewById(R.id.actionButton);
+                assertFalse(people.isShown());
+                assertFalse(people.hasOnClickListeners());
                 EditText input = activity.findViewById(R.id.chatSearchInput);
                 input.setText("old");
                 input.setText("x");

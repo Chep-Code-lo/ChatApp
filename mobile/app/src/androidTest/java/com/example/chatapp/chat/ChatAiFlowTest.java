@@ -6,6 +6,8 @@ import android.app.Instrumentation;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.os.SystemClock;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,6 +21,8 @@ import com.example.chatapp.R;
 import java.net.URI;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import okhttp3.OkHttpClient;
@@ -39,6 +43,7 @@ public class ChatAiFlowTest {
     private final List<String> log = new CopyOnWriteArrayList<>();
     private ActivityScenario<ChatConversationActivity> screen;
     private volatile boolean timeout;
+    private volatile CountDownLatch pendingRewrite;
     private final Context context = new ContextWrapper(runner.getTargetContext().getApplicationContext()) {
         @Override public void startActivity(Intent intent) {}
     };
@@ -63,6 +68,46 @@ public class ChatAiFlowTest {
                 .remove("870021.88107.context").remove("870021.88107.auto")
                 .remove("870021.88107.fallback").remove("870021.language").apply();
         assertFalse(log.stream().anyMatch(r -> r.startsWith("POST /conversations/88107/messages")));
+    }
+
+    @Test public void loadingShowsElapsedTimeAndLeavesWithTheResult() {
+        pendingRewrite = new CountDownLatch(1);
+        View[] wave = new View[1];
+        try {
+            screen.onActivity(host -> draft(host).setText("draft"));
+            button(R.id.chatAiWrite);
+            text(context.getResources().getStringArray(R.array.ai_modes)[0], true);
+            await(host -> {
+                for (View root : WindowInspector.getGlobalWindowViews()) {
+                    View view = root.findViewById(R.id.aiWave);
+                    if (view != null && view.isShown() && view.getWidth() > 0) {
+                        wave[0] = view;
+                        return true;
+                    }
+                }
+                return false;
+            });
+            text(context.getString(R.string.ai_loading), false);
+            if (android.animation.ValueAnimator.areAnimatorsEnabled()) {
+                Bitmap[] first = new Bitmap[1];
+                screen.onActivity(host -> first[0] = frame(wave[0]));
+                await(host -> !first[0].sameAs(frame(wave[0])));
+            }
+            await(host -> {
+                android.widget.Chronometer timer = wave[0].getRootView().findViewById(R.id.aiElapsed);
+                return timer.isShown() && SystemClock.elapsedRealtime() - timer.getBase() >= 1000;
+            });
+        } finally {
+            pendingRewrite.countDown();
+        }
+        text("Revised draft", false);
+        screen.onActivity(host -> assertFalse(wave[0].isAttachedToWindow()));
+    }
+
+    private static Bitmap frame(View view) {
+        Bitmap image = Bitmap.createBitmap(view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(image));
+        return image;
     }
 
     @Test public void draftPreviewApplyCancelAndTimeoutNeverSend() {
@@ -225,6 +270,14 @@ public class ChatAiFlowTest {
                 break;
             case "/conversations/88107/read": status = 204; json = ""; break;
             case "/ai/rewrite":
+                if (pendingRewrite != null) {
+                    try {
+                        if (!pendingRewrite.await(12, TimeUnit.SECONDS)) throw new java.io.IOException("Fixture timed out");
+                    } catch (InterruptedException stopped) {
+                        Thread.currentThread().interrupt();
+                        throw new java.io.IOException(stopped);
+                    }
+                }
                 if (timeout) { status = 504; json = "{\"error\":{\"code\":\"AI_PROVIDER_TIMEOUT\"}}"; }
                 else json = "{\"result\":\"Revised draft\",\"mode\":\"CORRECT_GRAMMAR\"}";
                 break;

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_ui_toolbar">그룹 및 친구</string>
     <string name="group_ui_title">함께하는 공간</string>
     <string name="group_ui_subtitle">작은 그룹에서 나누는 다양한 이야기.</string>
     <string name="group_ui_create">그룹 만들기</string>

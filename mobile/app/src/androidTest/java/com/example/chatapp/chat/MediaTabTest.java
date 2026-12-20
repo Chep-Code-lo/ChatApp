@@ -30,6 +30,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.R;
 import com.example.chatapp.group.GroupConversationActivity;
 import com.example.chatapp.group.GroupListActivity;
+import com.google.android.material.button.MaterialButton;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
@@ -185,9 +186,13 @@ public class MediaTabTest {
             runner.runOnMainSync(() -> {
                 View current = groups.findViewById(R.id.navGroups);
                 assertTrue(current.isSelected());
-                View create = groups.findViewById(R.id.groupCreateButton);
-                View join = groups.findViewById(R.id.groupJoinButton);
+                assertEquals(groups.getString(R.string.common_groups),
+                        groups.<TextView>findViewById(R.id.toolbarTitle).getText().toString());
+                MaterialButton create = groups.findViewById(R.id.groupCreateButton);
+                MaterialButton join = groups.findViewById(R.id.groupJoinButton);
                 assertTrue(create.isShown() && join.isShown());
+                assertEquals(create.getCornerRadius(), join.getCornerRadius());
+                assertEquals(create.getHeight(), join.getHeight());
                 assertSame(create.getParent(), join.getParent());
                 assertEquals(2, ((ViewGroup) create.getParent()).getChildCount());
                 current.performClick();

@@ -1,5 +1,4 @@
 <resources>
-    <string name="group_ui_toolbar">Groups &amp; friends</string>
     <string name="group_ui_title">Together.</string>
     <string name="group_ui_subtitle">A small group. So many stories to share.</string>
     <string name="group_ui_create">Create group</string>

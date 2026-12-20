@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_ui_toolbar">Nhóm &amp; bạn bè</string>
     <string name="group_ui_title">Cùng nhau.</string>
     <string name="group_ui_subtitle">Một nhóm nhỏ. Thật nhiều chuyện để kể.</string>
     <string name="group_ui_create">Tạo nhóm</string>

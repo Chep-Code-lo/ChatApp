@@ -74,7 +74,6 @@
                     android:id="@+id/groupNameInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/group_ui_name_hint"
                     android:imeOptions="actionNext"
                     android:inputType="textCapSentences"
                     android:maxLength="100"

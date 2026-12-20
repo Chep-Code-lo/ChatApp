@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_ui_toolbar">グループと友だち</string>
     <string name="group_ui_title">みんなで一緒に。</string>
     <string name="group_ui_subtitle">小さなグループでも、話題はたくさん。</string>
     <string name="group_ui_create">グループを作成</string>

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="group_ui_toolbar">Gruppen und Freunde</string>
     <string name="group_ui_title">Zusammen.</string>
     <string name="group_ui_subtitle">Eine kleine Gruppe mit viel Gesprächsstoff.</string>
     <string name="group_ui_create">Gruppe erstellen</string>
