@@ -14,6 +14,7 @@ final class MessageRow {
     final String time;
     final String day;
     final boolean playable;
+    final long durationMs;
     final String fileId;
     final List<ChatAttachment> attachments;
     final boolean textMessage;
@@ -37,6 +38,14 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy, String createdAt, boolean videoCall) {
+        this(id, own, sender, body, time, playable, fileId, reply, attachments, textMessage,
+                forwardedBy, createdAt, videoCall, 0);
+    }
+
+    MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
+               ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy,
+               String createdAt, boolean videoCall, long durationMs) {
+        this.durationMs = Math.max(0, durationMs);
         this.day = MessageDisplay.day(createdAt, java.time.ZoneId.systemDefault());
         this.timestamp = timestamp(createdAt);
         this.videoCall = videoCall;
@@ -64,6 +73,7 @@ final class MessageRow {
     }
 
     MessageRow(ChatOutbox.Draft draft, String time) {
+        this.durationMs = 0;
         this.timestamp = timestamp(draft.createdAt);
         this.videoCall = false;
         this.day = MessageDisplay.day(draft.createdAt, java.time.ZoneId.systemDefault());
@@ -89,7 +99,8 @@ final class MessageRow {
     }
 
     boolean sameContent(MessageRow other) {
-        return draft == other.draft && videoCall == other.videoCall && own == other.own && playable == other.playable && sender.equals(other.sender)
+        return draft == other.draft && durationMs == other.durationMs && videoCall == other.videoCall
+                && own == other.own && playable == other.playable && sender.equals(other.sender)
                 && body.equals(other.body) && day.equals(other.day) && time.equals(other.time) && textMessage == other.textMessage
                 && java.util.Objects.equals(forwardedBy, other.forwardedBy)
                 && java.util.Objects.equals(reply, other.reply)

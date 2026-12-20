@@ -5,6 +5,8 @@ import static org.junit.Assert.*;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.Context;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -247,6 +249,29 @@ public class PushCoordinatorTest {
         assertNull(coordinator.peekTarget(bound));
     }
 
+    @Test public void messageAlertsUpgradeOnlyTheOriginalDefaults() {
+        assertTrue(PushNotifications.canUseHeadsUpChannel(null));
+        NotificationChannel original = new NotificationChannel("messages", "Messages",
+                NotificationManager.IMPORTANCE_DEFAULT);
+        assertTrue(PushNotifications.canUseHeadsUpChannel(original));
+        original.setShowBadge(false);
+        assertFalse(PushNotifications.canUseHeadsUpChannel(original));
+        original.setShowBadge(true);
+        original.setSound(null, null);
+        assertFalse(PushNotifications.canUseHeadsUpChannel(original));
+        for (int level : new int[] {NotificationManager.IMPORTANCE_NONE, NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_MIN, NotificationManager.IMPORTANCE_HIGH}) {
+            assertFalse(PushNotifications.canUseHeadsUpChannel(new NotificationChannel("messages", "Messages", level)));
+        }
+    }
+
+    @Test public void freshMessageChannelAllowsSoundAndHeadsUp() {
+        NotificationChannel channel = PushNotifications.newMessageChannel(runner.getTargetContext());
+        assertNotEquals("messages", channel.getId());
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.getImportance());
+        assertNotNull(channel.getSound());
+    }
+
     @Test public void notificationTapIsImmutablePrivateAndNeverAnswersTheCall() {
         Context context = runner.getTargetContext();
         PushNotifications ui = new PushNotifications(context);
@@ -255,6 +280,10 @@ public class PushCoordinatorTest {
         assertNotEquals(ring.contentIntent, chat.contentIntent);
         assertNotEquals(ring.getChannelId(), chat.getChannelId());
         assertEquals(Notification.VISIBILITY_PRIVATE, ring.visibility);
+        assertEquals(Notification.VISIBILITY_PRIVATE, chat.visibility);
+        assertTrue(chat.contentIntent.isImmutable());
+        assertNull(chat.fullScreenIntent);
+        assertTrue((chat.flags & Notification.FLAG_ONLY_ALERT_ONCE) != 0);
         assertEquals(Notification.CATEGORY_CALL, ring.category);
         assertEquals(Notification.CATEGORY_MESSAGE, chat.category);
         assertEquals(12000, ring.getTimeoutAfter());

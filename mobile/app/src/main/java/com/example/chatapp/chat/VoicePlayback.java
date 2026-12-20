@@ -6,260 +6,196 @@ import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Handler;
-import android.widget.Button;
-import android.widget.LinearLayout;
+import android.view.View;
+import android.widget.ImageView;
 import android.widget.SeekBar;
 import android.widget.TextView;
-import androidx.appcompat.app.AlertDialog;
+import android.widget.Toast;
 import com.example.chatapp.R;
 import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.Response;
 
+/** One audio focus owner for draft preview and all voice rows in this conversation. */
 final class VoicePlayback implements AutoCloseable {
     private final Context context;
     private final Handler main;
+    private final ExecutorService decoder;
     private final AudioManager audio;
     private final AudioAttributes attributes = new AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-    private MediaPlayer player;
-    private AlertDialog dialog;
-    private SeekBar seek;
-    private TextView time;
-    private Button toggle;
-    private Call download;
-    private File cache;
     private final AudioFocusRequest focus;
+    private final VoiceDownload download = new VoiceDownload();
+    private MediaPlayer player;
+    private View root;
+    private VoiceWaveform wave;
+    private TextView clock;
+    private boolean prepared;
+    private Future<?> analysis;
 
-    VoicePlayback(Context context, Handler main) {
+    VoicePlayback(Context context, Handler main, ExecutorService decoder) {
         this.context = context;
-        // Delivery of a downloaded file must still run after Activity callbacks are cleared.
         this.main = new Handler(main.getLooper());
+        this.decoder = decoder;
         audio = context.getSystemService(AudioManager.class);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(attributes).setOnAudioFocusChangeListener(change -> {
-                    if (change < 0) {
-                        pause();
-                    }
-                }, main).build();
+                    if (change < 0 && prepared) pause();
+                }, this.main).build();
     }
 
-    private void showPlayer(boolean preview) {
+    boolean owns(View controls) { return root == controls; }
+
+    boolean toggle(View controls) {
+        if (!owns(controls)) return false;
+        if (prepared) {
+            if (player.isPlaying()) pause();
+            else start();
+        } else close();
+        return true;
+    }
+
+    void preview(View controls, File file) {
+        attach(controls);
+        prepare(file, true);
+    }
+
+    void play(View controls, Call call) {
+        attach(controls);
+        clock.setText(R.string.chat_loading);
+        download.fetch(context, main, call, file -> prepare(file, false), this::failed);
+    }
+
+    private void attach(View controls) {
         close();
-        var layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        time = new TextView(context);
-        time.setText(preview ? R.string.media_preview_loading : R.string.chat_loading);
-        seek = new SeekBar(context);
-        seek.setEnabled(false);
-        toggle = new Button(context);
-        toggle.setText(R.string.chat_voice_play);
-        toggle.setEnabled(false);
-        layout.addView(time);
-        layout.addView(seek);
-        layout.addView(toggle);
-        dialog = new AlertDialog.Builder(context).setTitle(R.string.chat_voice_message).setView(layout)
-                .setNegativeButton(preview ? R.string.chat_back : android.R.string.cancel, null).create();
-        dialog.setOnDismissListener(dismissed -> {
-            if (dialog == dismissed) {
-                dialog = null;
-                release();
-            }
-        });
-        dialog.show();
-    }
-
-    void openDraft(File source) {
-        showPlayer(true);
-        // VoiceDraft owns the recording. Only downloaded files belong in cache.
-        prepare(source, true);
-    }
-
-    void open(Call request) {
-        showPlayer(false);
-        download = request;
-        request.enqueue(new Callback() {
-            @Override public void onFailure(Call call, IOException error) {
-                main.post(() -> {
-                    if (download == call) {
-                        time.setText(R.string.chat_load_failed);
-                    }
-                });
-            }
-
-            @Override public void onResponse(Call call, Response response) {
-                File temporary = null;
-                try (response) {
-                    if (!response.isSuccessful() || response.body() == null) {
-                        throw new IOException("Voice download failed");
-                    }
-                    var body = response.body();
-                    VoiceTransfer.validateResponse(response.code(), body.contentLength(), response.header("Content-Range"));
-                    if (body.contentType() == null || !"audio".equals(body.contentType().type())) {
-                        throw new IOException("Invalid voice content type");
-                    }
-                    temporary = File.createTempFile("direct-play-", ".m4a", context.getCacheDir());
-                    try (var output = Files.newOutputStream(temporary.toPath())) {
-                        VoiceTransfer.copy(body.byteStream(), output, body.contentLength());
-                    }
-                    File loaded = temporary;
-                    if (!main.post(() -> {
-                        if (download == call) {
-                            download = null;
-                            cache = loaded;
-                            prepare(loaded, false);
-                        } else {
-                            loaded.delete();
-                        }
-                    })) {
-                        loaded.delete();
-                    }
-                } catch (IOException failure) {
-                    if (temporary != null) {
-                        temporary.delete();
-                    }
-                    onFailure(call, failure);
-                }
-            }
-        });
+        root = controls;
+        wave = root.findViewById(R.id.voiceWave);
+        clock = root.findViewById(R.id.voiceClock);
+        if (clock == null) clock = root.findViewById(android.R.id.message);
     }
 
     private void prepare(File source, boolean preview) {
-        int errorMessage = preview ? R.string.media_unavailable : R.string.chat_load_failed;
         try {
-            player = new MediaPlayer();
-            player.setAudioAttributes(attributes);
-            player.setDataSource(source.getAbsolutePath());
-            player.setOnPreparedListener(prepared -> {
-                if (prepared != player || dialog == null || !dialog.isShowing()) {
-                    return;
-                }
-                seek.setMax(prepared.getDuration());
-                seek.setEnabled(true);
-                toggle.setEnabled(true);
-                update.run();
-                if (preview) {
-                    startPlayback();
-                }
+            MediaPlayer next = new MediaPlayer();
+            player = next;
+            next.setAudioAttributes(attributes);
+            next.setDataSource(source.getAbsolutePath());
+            next.setOnPreparedListener(ready -> {
+                if (ready != player) return;
+                prepared = true;
+                wave.setMax(Math.max(1, ready.getDuration()));
+                wave.setEnabled(true);
+                wave.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onStartTrackingTouch(SeekBar bar) {}
+                    @Override public void onStopTrackingTouch(SeekBar bar) {}
+                    @Override public void onProgressChanged(SeekBar bar, int position, boolean fromUser) {
+                        if (fromUser && ready == player) {
+                            ready.seekTo(position);
+                            clock.setText(duration(position));
+                        }
+                    }
+                });
+                start();
             });
-            player.setOnCompletionListener(completed -> {
-                if (completed == player) {
-                    pause();
-                }
+            next.setOnCompletionListener(done -> {
+                if (player != done) return;
+                pause();
+                done.seekTo(0);
+                wave.setProgress(0);
+                clock.setText(duration(done.getDuration()));
             });
-            player.setOnErrorListener((failed, code, extra) -> {
-                if (failed == player) {
-                    time.setText(errorMessage);
-                    release();
-                }
+            next.setOnErrorListener((broken, code, extra) -> {
+                if (broken == player) failed();
                 return true;
             });
-            player.prepareAsync();
-        } catch (Exception failure) {
-            time.setText(errorMessage);
-            release();
-            return;
+            next.prepareAsync();
+            if (!preview) analysis = decoder.submit(() -> {
+                try {
+                    float[] levels = VoicePcm.decode(source.getAbsolutePath(), null);
+                    main.post(() -> { if (player == next) wave.levels(levels, false); });
+                } catch (Exception ignored) { /* Playback does not depend on waveform analysis. */ }
+            });
+        } catch (Exception error) {
+            failed();
         }
-        toggle.setOnClickListener(view -> {
-            if (player == null) {
-                return;
-            }
-            if (player.isPlaying()) {
-                pause();
-            } else {
-                startPlayback();
-            }
-        });
-        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onStartTrackingTouch(SeekBar bar) {}
-            @Override public void onStopTrackingTouch(SeekBar bar) {}
-            @Override public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {
-                if (fromUser && player != null) {
-                    player.seekTo(progress);
-                    time.setText(duration(progress) + " / " + duration(player.getDuration()));
-                }
-            }
-        });
     }
 
-    private void startPlayback() {
-        if (player == null || dialog == null || !dialog.isShowing()) {
-            return;
-        }
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            return;
-        }
+    private void start() {
         try {
+            if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                failed();
+                return;
+            }
             player.start();
-            toggle.setText(R.string.chat_voice_pause);
+            showPlaying(true);
             main.removeCallbacks(update);
             update.run();
-        } catch (IllegalStateException failure) {
-            time.setText(R.string.media_unavailable);
-            release();
+        } catch (IllegalStateException error) {
+            failed();
+        }
+    }
+
+    private void showPlaying(boolean playing) {
+        ImageView control = root.findViewById(R.id.voicePlay);
+        if (control != null) {
+            control.setImageResource(playing ? R.drawable.voice_ic_pause : R.drawable.voice_ic_play);
+            control.setContentDescription(context.getString(playing ? R.string.chat_voice_pause : R.string.chat_voice_play));
+        } else {
+            TextView button = root.findViewById(android.R.id.button3);
+            button.setText(playing ? R.string.chat_voice_pause : R.string.media_play);
+            button.setCompoundDrawablesWithIntrinsicBounds(0,
+                    playing ? R.drawable.voice_ic_pause : R.drawable.voice_ic_listen, 0, 0);
+            androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(button, context.getColorStateList(R.color.luma_text));
         }
     }
 
     private final Runnable update = new Runnable() {
         @Override public void run() {
-            if (player == null) {
-                return;
-            }
+            if (!prepared) return;
             int position = player.getCurrentPosition();
-            seek.setProgress(position);
-            time.setText(duration(position) + " / " + duration(player.getDuration()));
-            if (player.isPlaying()) {
-                main.postDelayed(this, 250);
-            }
+            wave.setProgress(position);
+            clock.setText(duration(position));
+            if (player.isPlaying()) main.postDelayed(this, 100);
         }
     };
 
     private void pause() {
         main.removeCallbacks(update);
-        if (player != null && toggle.isEnabled() && player.isPlaying()) {
-            player.pause();
-        }
-        if (toggle != null) {
-            toggle.setText(R.string.chat_voice_play);
-        }
+        if (prepared && player.isPlaying()) player.pause();
+        showPlaying(false);
         audio.abandonAudioFocusRequest(focus);
     }
 
-    static String duration(long milliseconds) {
-        return MessageDisplay.duration(milliseconds);
+    static String duration(long ms) {
+        long seconds = Math.max(0, ms / 1000);
+        return String.format(Locale.ROOT, "%02d:%02d", seconds / 60, seconds % 60);
     }
 
-    private void release() {
-        main.removeCallbacks(update);
-        if (toggle != null) {
-            toggle.setEnabled(false);
-            toggle.setOnClickListener(null);
-            seek.setEnabled(false);
-            seek.setOnSeekBarChangeListener(null);
-        }
-        if (download != null) {
-            download.cancel();
-            download = null;
-        }
-        if (player != null) {
-            player.release();
-            player = null;
-        }
-        if (cache != null) {
-            cache.delete();
-            cache = null;
-        }
-        audio.abandonAudioFocusRequest(focus);
+    private void failed() {
+        close();
+        Toast.makeText(context, R.string.media_unavailable, Toast.LENGTH_SHORT).show();
     }
 
     @Override public void close() {
-        if (dialog != null) {
-            dialog.dismiss();
-            dialog = null;
-        }
-        release();
+        if (root == null) return;
+        main.removeCallbacks(update);
+        showPlaying(false);
+        wave.setOnSeekBarChangeListener(null);
+        wave.setEnabled(false);
+        wave.setProgress(0);
+        if (prepared) clock.setText(duration(wave.getMax()));
+        else if (clock.getTag() instanceof CharSequence) clock.setText((CharSequence) clock.getTag());
+        prepared = false;
+        if (analysis != null) analysis.cancel(true);
+        analysis = null;
+        if (player != null) player.release();
+        player = null;
+        root = null;
+        clock = null;
+        wave = null;
+        download.close();
+        audio.abandonAudioFocusRequest(focus);
     }
 }

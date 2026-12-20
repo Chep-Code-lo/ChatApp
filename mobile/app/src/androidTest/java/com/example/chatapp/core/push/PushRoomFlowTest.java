@@ -41,6 +41,8 @@ public class PushRoomFlowTest {
     private static final long A = 9007199254740992L;
     private static final long B = A + 1;
     private static final String ROOM = "/api/v1/conversations/" + A;
+    // REST and WS return the same stored createdAt for each message, even on redelivery.
+    private final Instant timelineStart = Instant.now().minusSeconds(60);
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
     private final List<String> shown = new ArrayList<>();
     private final List<String> active = new ArrayList<>();
@@ -167,10 +169,10 @@ public class PushRoomFlowTest {
         fail("Timed out waiting for " + expected + " confirmed messages");
     }
 
-    private static String message(long room, long id) {
+    private String message(long room, long id) {
         return "{\"conversationId\":\"" + room + "\",\"messageId\":\"" + id + "\","
                 + "\"sender\":{\"userId\":\"3\",\"displayName\":\"Lan\"},\"type\":\"TEXT\","
-                + "\"text\":\"Message " + id + "\",\"attachments\":[],\"createdAt\":\"" + Instant.now() + "\"}";
+                + "\"text\":\"Message " + id + "\",\"attachments\":[],\"createdAt\":\"" + timelineStart.plusSeconds(id) + "\"}";
     }
 
     private Response respond(Request request) throws IOException {

@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">削除</string>
+    <string name="voice_recording">録音中</string>
+    <string name="voice_transcribe">音声を文字に変換</string>
+    <string name="voice_transcribing">文字起こし中…</string>
+    <string name="voice_offline_unavailable">オフライン音声認識が利用できません。言語パックを確認してください。</string>
+    <string name="voice_transcribe_failed">音声を認識できません。タップして再試行してください。</string>
+</resources>

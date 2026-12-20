@@ -1,6 +1,12 @@
 package com.example.chatapp.chat;
 
-import androidx.appcompat.app.AlertDialog;
+import android.app.Dialog;
+import android.view.View;
+import android.widget.TextView;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import okhttp3.Call;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
@@ -8,26 +14,32 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
 import com.example.chatapp.chat.VoiceDraftModel.Phase;
 
-final class ChatVoiceComposer {
+final class ChatVoiceComposer implements MessageAdapter.VoicePlayer {
+    private final ExecutorService decoder = Executors.newSingleThreadExecutor();
+    private final VoiceTranscript transcript;
+    private final boolean group;
     private final ChatConversationActivity activity;
     private final String path;
     private final VoicePlayback playback;
     private final boolean sharedMedia;
     private final VoiceDraftModel model;
-    private AlertDialog voiceDialog;
+    private Dialog voiceDialog;
+    private View controls;
     private Phase shown;
 
-    ChatVoiceComposer(ChatConversationActivity activity, String path) {
+    ChatVoiceComposer(ChatConversationActivity activity, String path, boolean group) {
+        this.group = group;
         this.activity = activity;
         this.path = path;
         sharedMedia = activity.getResources().getBoolean(R.bool.chat_shared_voice_enabled);
-        playback = new VoicePlayback(activity, activity.main);
+        playback = new VoicePlayback(activity, activity.main, decoder);
+        transcript = new VoiceTranscript(activity, decoder);
         model = new ViewModelProvider(activity).get(VoiceDraftModel.class);
         model.bind(activity.sessionIdentity(), path, sharedMedia);
         model.phase.observe(activity, phase -> render());
         model.progress.observe(activity, percent -> {
             if (shown == Phase.UPLOADING && voiceDialog != null) {
-                voiceDialog.setMessage(activity.getString(R.string.chat_voice_progress, percent));
+                ((androidx.appcompat.app.AlertDialog) voiceDialog).setMessage(activity.getString(R.string.chat_voice_progress, percent));
             }
         });
         activity.getLifecycle().addObserver((LifecycleEventObserver) (owner, event) -> {
@@ -45,6 +57,7 @@ final class ChatVoiceComposer {
             return;
         }
         hideDialog();
+        transcript.close();
         playback.close();
         // Ringing alone does not take the microphone. Hand it over only after acceptance.
         if (needsMicrophone) model.finishRecording();
@@ -52,6 +65,7 @@ final class ChatVoiceComposer {
 
     void stop() {
         hideDialog();
+        transcript.close();
         playback.close();
         if (activity.isFinishing() || activity.sessionIdentity() == null
                 || (!activity.isChangingConfigurations() && model.phase.getValue() == Phase.RECORDING)) {
@@ -62,7 +76,9 @@ final class ChatVoiceComposer {
     void close() {
         // ViewModel.onCleared releases the draft on final exit, never on rotation.
         hideDialog();
+        transcript.close();
         playback.close();
+        decoder.shutdownNow();
     }
 
     private boolean active() {
@@ -79,6 +95,7 @@ final class ChatVoiceComposer {
         activity.withMicrophone(() -> {
             if (!active() || activity.calls.isActive()) return;
             playback.close();
+            transcript.close();
             model.record(activity);
         });
     }
@@ -105,59 +122,73 @@ final class ChatVoiceComposer {
     }
 
     private void showDraft(Phase phase, VoiceDraft draft) {
-        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity)
-                .setNegativeButton(android.R.string.cancel, (dialog, button) -> {
-                    if (dialog == voiceDialog) discardVoice();
-                })
-                .setOnCancelListener(dialog -> {
-                    if (dialog == voiceDialog) discardVoice();
-                });
-        if (phase == Phase.RECORDING) {
-            builder.setTitle(R.string.chat_voice_message)
-                    .setMessage(activity.getString(R.string.chat_voice_recording, VoicePlayback.duration(draft.elapsed())))
-                    .setPositiveButton(R.string.chat_voice_stop, (dialog, button) -> {
-                        if (dialog == voiceDialog) model.finishRecording();
-                    });
-        } else {
-            if (phase == Phase.REVIEW) {
-                builder.setTitle(R.string.chat_voice_message).setMessage(R.string.media_record_stopped)
-                        .setNeutralButton(R.string.media_play, null);
-            } else {
-                builder.setMessage(R.string.chat_message_failed);
-            }
-            builder.setPositiveButton(phase == Phase.REVIEW ? R.string.chat_send : R.string.chat_voice_retry,
-                    (dialog, button) -> {
-                        if (dialog != voiceDialog || !active() || activity.calls.isActive()) return;
-                        playback.close();
-                        model.upload(activity.session);
-                    });
-        }
         shown = phase;
-        AlertDialog dialog = builder.show();
-        voiceDialog = dialog;
-        if (phase == Phase.RECORDING) {
-            activity.main.post(recordingClock);
-        } else if (phase == Phase.REVIEW) {
-            // Leave review open underneath the player so Back returns to the draft.
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> {
-                if (voiceDialog == dialog && model.draft() == draft && active() && !activity.calls.isActive()) {
-                    playback.openDraft(draft.file);
-                }
-            });
+        BottomSheetDialog sheet = new BottomSheetDialog(activity);
+        sheet.setContentView(R.layout.chat_voice_sheet);
+        View root = sheet.findViewById(R.id.voiceControls);
+        controls = root;
+        voiceDialog = sheet;
+        sheet.setCanceledOnTouchOutside(false);
+        sheet.setOnCancelListener(dialog -> {
+            if (voiceDialog == sheet) discardVoice();
+        });
+        boolean recording = phase == Phase.RECORDING;
+        TextView primary = root.findViewById(android.R.id.button1);
+        TextView listen = root.findViewById(android.R.id.button3);
+        root.<TextView>findViewById(R.id.voiceHeading).setText(recording ? R.string.voice_recording
+                : phase == Phase.RETRY ? R.string.chat_message_failed : R.string.chat_voice_message);
+        primary.setText(recording ? R.string.chat_voice_stop
+                : phase == Phase.RETRY ? R.string.chat_voice_retry : R.string.chat_send);
+        primary.setCompoundDrawablesWithIntrinsicBounds(0,
+                recording ? R.drawable.voice_action_stop : R.drawable.voice_action_send, 0, 0);
+        primary.setOnClickListener(view -> {
+            if (voiceDialog != sheet || !active() || activity.calls.isActive()) return;
+            if (recording) model.finishRecording();
+            else {
+                playback.close();
+                model.upload(activity.session);
+            }
+        });
+        root.findViewById(android.R.id.button2).setOnClickListener(v -> {
+            if (voiceDialog == sheet) discardVoice();
+        });
+        listen.setEnabled(!recording);
+        listen.setAlpha(recording ? .38f : 1f);
+        listen.setOnClickListener(v -> {
+            if (voiceDialog == sheet && model.draft() == draft && active() && !activity.calls.isActive()
+                    && !playback.toggle(root)) playback.preview(root, draft.file);
+        });
+        sheet.show();
+        sheet.getBehavior().setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+        drawDraft(draft);
+        if (recording) activity.main.postDelayed(recordingClock, 70);
+    }
+
+    private void drawDraft(VoiceDraft draft) {
+        TextView time = controls.findViewById(android.R.id.message);
+        String elapsed = VoicePlayback.duration(draft.elapsed());
+        if (!elapsed.contentEquals(time.getText())) {
+            time.setText(elapsed);
+            if (draft.recording()) time.setContentDescription(activity.getString(R.string.chat_voice_recording, elapsed));
         }
+        VoiceWaveform wave = controls.findViewById(R.id.voiceWave);
+        wave.levels(draft.waveform(), draft.recording());
+        wave.setProgress(draft.recording() ? 0 : wave.getMax());
     }
 
     private final Runnable recordingClock = new Runnable() {
         @Override public void run() {
             VoiceDraft draft = model.draft();
             if (draft == null || !draft.recording() || shown != Phase.RECORDING || !active()) return;
-            voiceDialog.setMessage(activity.getString(R.string.chat_voice_recording, VoicePlayback.duration(draft.elapsed())));
-            activity.main.postDelayed(this, 250);
+            drawDraft(draft);
+            activity.main.postDelayed(this, 70);
         }
     };
 
     private void hideDialog() {
         activity.main.removeCallbacks(recordingClock);
+        if (controls != null && playback.owns(controls)) playback.close();
+        controls = null;
         if (voiceDialog != null) {
             voiceDialog.dismiss();
             voiceDialog = null;
@@ -170,16 +201,45 @@ final class ChatVoiceComposer {
         model.discard();
     }
 
-    void play(long message, String fileId, boolean group) {
-        if (message <= 0 || !active() || activity.calls.isActive() || model.draft() != null) {
-            return;
+    private Call audio(MessageRow row) throws java.io.IOException {
+        return group || (sharedMedia && row.fileId != null)
+                ? activity.session.data.voiceContent(row.fileId)
+                : activity.session.data.audio(path + "/messages/" + row.id + "/audio");
+    }
+
+    @Override public void bind(View root, MessageRow row) {
+        MessageRow previous = (MessageRow) root.getTag();
+        boolean changed = previous == null || previous.id != row.id
+                || !java.util.Objects.equals(previous.fileId, row.fileId);
+        if (changed) {
+            unbind(root);
+            root.<VoiceWaveform>findViewById(R.id.voiceWave).levels(null, false);
+            TextView clock = root.findViewById(R.id.voiceClock);
+            clock.setText(row.durationMs > 0 ? VoicePlayback.duration(row.durationMs) : "--:--");
+            clock.setTag(clock.getText());
+            transcript.bind(root, row.id);
         }
-        try {
-            playback.open(group || (sharedMedia && fileId != null)
-                    ? activity.session.data.voiceContent(fileId)
-                    : activity.session.data.audio(path + "/messages/" + message + "/audio"));
-        } catch (Exception failure) {
-            activity.loadError();
-        }
+        root.setTag(row);
+        root.findViewById(R.id.voicePlay).setOnClickListener(view -> {
+            if (!active() || activity.calls.isActive() || model.draft() != null || playback.toggle(root)) return;
+            try {
+                playback.play(root, audio(row));
+            } catch (Exception failure) {
+                activity.loadError();
+            }
+        });
+        root.findViewById(R.id.voiceTranscribe).setOnClickListener(view -> {
+            if (!active() || activity.calls.isActive() || model.draft() != null) return;
+            playback.close();
+            transcript.toggle(root, row.id, () -> audio(row));
+        });
+    }
+
+    @Override public void unbind(View root) {
+        if (playback.owns(root)) playback.close();
+        transcript.unbind(root);
+        root.setTag(null);
+        root.findViewById(R.id.voicePlay).setOnClickListener(null);
+        root.findViewById(R.id.voiceTranscribe).setOnClickListener(null);
     }
 }

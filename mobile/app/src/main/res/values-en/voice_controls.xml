@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">Delete</string>
+    <string name="voice_recording">Recording</string>
+    <string name="voice_transcribe">Transcribe voice message</string>
+    <string name="voice_transcribing">Transcribing…</string>
+    <string name="voice_offline_unavailable">Offline speech recognition is unavailable for this language. Check the language pack on your device.</string>
+    <string name="voice_transcribe_failed">No speech recognized. Tap again to retry.</string>
+</resources>

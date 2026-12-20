@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">Eliminar</string>
+    <string name="voice_recording">Grabando</string>
+    <string name="voice_transcribe">Transcribir mensaje de voz</string>
+    <string name="voice_transcribing">Transcribiendo…</string>
+    <string name="voice_offline_unavailable">El reconocimiento sin conexión no está disponible. Comprueba el paquete de idioma.</string>
+    <string name="voice_transcribe_failed">No se reconoció la voz. Toca para reintentar.</string>
+</resources>

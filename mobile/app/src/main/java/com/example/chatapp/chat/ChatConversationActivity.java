@@ -135,7 +135,7 @@ public class ChatConversationActivity extends ChatActivity {
         fetching = false;
         conversation = id;
         history.seek(anchor);
-        voice = new ChatVoiceComposer(this, path());
+        voice = new ChatVoiceComposer(this, path(), group);
         setContentView(group ? R.layout.group_activity_conversation : R.layout.chat_activity_conversation);
         ChatInsets.bind(findViewById(R.id.screenRoot));
         extras = new ConversationExtras(this, id);
@@ -165,7 +165,7 @@ public class ChatConversationActivity extends ChatActivity {
         list = findViewById(group ? R.id.groupMessagesRecycler : R.id.chatMessagesList);
         list.setLayoutManager(new LinearLayoutManager(this));
         messageAdapter = new MessageAdapter(session.user,
-                (message, file) -> voice.play(message, file, group), this::failedAction,
+                voice, this::failedAction,
                 this::showActions, this::openOriginal);
         messageAdapter.showSenders(group);
         reactions = new ChatReactions(this, id, messageAdapter, this::canSend);

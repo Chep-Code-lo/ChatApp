@@ -30,7 +30,8 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     private static final Object READ_STATUS = new Object();
     private final long userId;
     interface VoicePlayer {
-        void play(long messageId, String fileId);
+        void bind(View controls, MessageRow row);
+        default void unbind(View controls) {}
     }
 
     private final VoicePlayer playVoice;
@@ -188,7 +189,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         return new MessageRow(ChatData.id(message, "messageId"), own, name, body,
                 ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message),
                 attachments, "TEXT".equals(message.optString("type")) && !body.isBlank(), by,
-                message.optString("createdAt"), false);
+                message.optString("createdAt"), false, voice == null ? 0 : voice.optLong("durationMs"));
     }
 
     private static JSONObject voiceOf(JSONObject message) {
@@ -398,7 +399,8 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             holder.cluster.setLayoutParams(params);
         }
         holder.cluster.setGravity(gravity);
-        holder.bubble.setBackgroundResource(row.own ? R.drawable.chat_bubble_outgoing : R.drawable.chat_bubble_incoming);
+        holder.bubble.setBackgroundResource(row.canPlay() ? R.drawable.voice_bubble
+                : row.own ? R.drawable.chat_bubble_outgoing : R.drawable.chat_bubble_incoming);
         Context context = holder.itemView.getContext();
         holder.itemView.setBackgroundColor(row.id == highlighted
                 ? context.getColor(R.color.luma_tint) : android.graphics.Color.TRANSPARENT);
@@ -414,7 +416,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.sender.setText(row.sender);
         holder.text.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
         holder.text.setText(row.body);
-        holder.text.setVisibility(!row.attachments.isEmpty() && row.body.isBlank() ? View.GONE : View.VISIBLE);
+        holder.text.setVisibility(row.canPlay() || (!row.attachments.isEmpty() && row.body.isBlank()) ? View.GONE : View.VISIBLE);
         holder.time.setTextColor(context.getColor(R.color.luma_secondary));
         holder.time.setText(row.time);
         holder.forwarded.setVisibility(row.forwardedBy == null ? View.GONE : View.VISIBLE);
@@ -432,9 +434,16 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         boolean canAct = row.id > 0 && actions != null;
         holder.bubble.setLongClickable(canAct);
         holder.quote.setLongClickable(canAct);
-        holder.text.setOnClickListener(row.canPlay() ? view -> playVoice.play(row.id, row.fileId) : null);
-        holder.text.setClickable(row.canPlay());
-        holder.text.setLongClickable(canAct && row.canPlay());
+        if (row.canPlay()) {
+            if (holder.voice == null) {
+                holder.voice = holder.itemView.<android.view.ViewStub>findViewById(R.id.voiceStub).inflate();
+            }
+            holder.voice.setVisibility(View.VISIBLE);
+            playVoice.bind(holder.voice, row);
+        } else if (holder.voice != null) {
+            playVoice.unbind(holder.voice);
+            holder.voice.setVisibility(View.GONE);
+        }
     }
 
     private void bindAttachment(Holder holder, MessageRow row) {
@@ -495,6 +504,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     @Override
     public void onViewRecycled(Holder holder) {
+        if (holder.voice != null) playVoice.unbind(holder.voice);
         if (holder.files != null) clearImages(holder.files);
         super.onViewRecycled(holder);
     }
@@ -553,6 +563,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
+        View voice;
         final LinearLayout cluster, files;
         final View bubble, quote;
         final ImageView delivery;

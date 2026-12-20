@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">Löschen</string>
+    <string name="voice_recording">Aufnahme</string>
+    <string name="voice_transcribe">Sprachnachricht transkribieren</string>
+    <string name="voice_transcribing">Wird transkribiert…</string>
+    <string name="voice_offline_unavailable">Offline-Spracherkennung nicht verfügbar. Prüfe das Sprachpaket.</string>
+    <string name="voice_transcribe_failed">Keine Sprache erkannt. Zum Wiederholen erneut tippen.</string>
+</resources>

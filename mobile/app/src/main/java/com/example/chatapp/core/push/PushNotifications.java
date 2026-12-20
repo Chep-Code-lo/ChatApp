@@ -15,19 +15,56 @@ import com.example.chatapp.R;
 
 final class PushNotifications implements PushCoordinator.Notices {
     private static final String CALLS = "calls";
-    private static final String MESSAGES = "messages";
+    private static final String LEGACY_MESSAGES = "messages";
+    private static final String MESSAGES = "messages_heads_up";
     private static final String PREFIX = "chatapp.push.";
     private static final int NOTICE = 1;
     private final Context app;
     private final NotificationManager manager;
+    private final String messageChannel;
 
     PushNotifications(Context app) {
         this.app = app;
         manager = app.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CALLS,
                 app.getString(R.string.core_push_calls), NotificationManager.IMPORTANCE_HIGH));
-        manager.createNotificationChannel(new NotificationChannel(MESSAGES,
-                app.getString(R.string.core_push_messages), NotificationManager.IMPORTANCE_DEFAULT));
+        messageChannel = ensureMessageChannel();
+    }
+
+    private String ensureMessageChannel() {
+        // Android cannot raise an existing channel's importance. Only migrate the original defaults.
+        NotificationChannel legacy = manager.getNotificationChannel(LEGACY_MESSAGES);
+        boolean migrate = canUseHeadsUpChannel(legacy);
+        if (!migrate && manager.getNotificationChannel(MESSAGES) == null) {
+            return LEGACY_MESSAGES;
+        }
+        manager.createNotificationChannel(newMessageChannel(app));
+        if (legacy != null && migrate) {
+            for (StatusBarNotification active : manager.getActiveNotifications()) {
+                if (LEGACY_MESSAGES.equals(active.getNotification().getChannelId())) return MESSAGES;
+            }
+            manager.deleteNotificationChannel(LEGACY_MESSAGES);
+        }
+        return MESSAGES;
+    }
+
+    static NotificationChannel newMessageChannel(Context context) {
+        return new NotificationChannel(MESSAGES, context.getString(R.string.core_push_messages),
+                NotificationManager.IMPORTANCE_HIGH);
+    }
+
+    static boolean canUseHeadsUpChannel(NotificationChannel legacy) {
+        if (legacy == null) return true;
+        NotificationChannel defaults = new NotificationChannel(LEGACY_MESSAGES, legacy.getName(),
+                NotificationManager.IMPORTANCE_DEFAULT);
+        return legacy.getImportance() == defaults.getImportance()
+                && !legacy.hasUserSetImportance() && !legacy.hasUserSetSound()
+                && java.util.Objects.equals(legacy.getSound(), defaults.getSound())
+                && legacy.getLockscreenVisibility() == defaults.getLockscreenVisibility()
+                && legacy.shouldVibrate() == defaults.shouldVibrate()
+                && legacy.shouldShowLights() == defaults.shouldShowLights()
+                && legacy.canShowBadge() == defaults.canShowBadge()
+                && legacy.canBypassDnd() == defaults.canBypassDnd();
     }
 
     @Override public void requestOnce(Activity activity) {
@@ -43,7 +80,7 @@ final class PushNotifications implements PushCoordinator.Notices {
         Intent open = PushEntryActivity.intent(app, event, accountId, lifetime);
         PendingIntent tap = PendingIntent.getActivity(app, 0, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        return new Notification.Builder(app, event.call ? CALLS : MESSAGES)
+        return new Notification.Builder(app, event.call ? CALLS : messageChannel)
                 .setSmallIcon(event.call ? R.drawable.lucide_phone_incoming : R.drawable.lucide_message_circle)
                 .setContentTitle(app.getString(event.call ? R.string.chat_call_incoming : R.string.app_name))
                 .setContentText(event.call ? event.callerName : app.getString(R.string.core_push_message))
