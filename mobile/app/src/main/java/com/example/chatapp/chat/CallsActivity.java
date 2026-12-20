@@ -15,7 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Voice calls use friend IDs directly. Opening the tab never places a call. */
+/** Resolve a direct conversation for video only after the user chooses that action. */
 public final class CallsActivity extends ChatActivity {
     private final Map<Long, ConversationRow> people = new LinkedHashMap<>();
     private ConversationAdapter adapter;
@@ -25,7 +25,7 @@ public final class CallsActivity extends ChatActivity {
     @Override protected void showInitialScreen(Bundle state) {
         setContentView(R.layout.chat_activity_calls);
         bindScreenInsets();
-        ((TextView) findViewById(R.id.toolbarTitle)).setText(R.string.media_voice_call);
+        ((TextView) findViewById(R.id.toolbarTitle)).setText(R.string.media_call_title);
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
         ImageView add = findViewById(R.id.actionButton);
         add.setVisibility(View.VISIBLE);
@@ -96,7 +96,14 @@ public final class CallsActivity extends ChatActivity {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.call_confirm, person.title))
                 .setNegativeButton(R.string.common_cancel, null)
-                .setPositiveButton(R.string.chat_call, (dialog, which) -> {
+                .setNeutralButton(R.string.media_video_call, (dialog, which) -> {
+                    if (!foreground || sessionIdentity() == null || calls.isActive()) return;
+                    long me = accountId();
+                    runWhile(() -> foreground && !calls.isActive(),
+                            () -> ChatData.directConversationId(session.data.openDirectConversation(person.id), me, person.id),
+                            id -> rooms.start(id,true), this::loadError);
+                })
+                .setPositiveButton(R.string.media_voice_call, (dialog, which) -> {
                     if (foreground && sessionIdentity() != null) calls.start(person.id);
                 }).show();
     }

@@ -25,6 +25,7 @@ final class DirectVoicePeer implements AutoCloseable {
         void signal(String kind, String payload);
         void media(boolean connected);
         void audioChanged();
+        default void video(org.webrtc.VideoTrack track) {}
     }
 
     private static boolean initialized;
@@ -44,6 +45,9 @@ final class DirectVoicePeer implements AutoCloseable {
         @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added) { routeChanged(); }
         @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed) { routeChanged(); }
     };
+    private PeerConnectionFactory sharedFactory;
+    private AudioTrack sharedAudio;
+    private org.webrtc.VideoTrack sharedVideo;
     private PeerConnectionFactory factory;
     private PeerConnection connection;
     private AudioSource source;
@@ -65,6 +69,15 @@ final class DirectVoicePeer implements AutoCloseable {
         this.audio = this.context.getSystemService(AudioManager.class);
     }
 
+    // Borrowed tracks outlive individual links. Only the room owns their capture pipeline.
+    void open(boolean caller, PeerConnectionFactory owner, AudioTrack audio, org.webrtc.VideoTrack video) {
+        if (closed || connection != null) return;
+        sharedFactory = owner;
+        sharedAudio = audio;
+        sharedVideo = video;
+        open(caller);
+    }
+
     void open(boolean caller) {
         if (closed || connection != null) {
             return;
@@ -80,7 +93,7 @@ final class DirectVoicePeer implements AutoCloseable {
 
     private void openConnection(boolean caller) {
         initialize(context);
-        factory = PeerConnectionFactory.builder().createPeerConnectionFactory();
+        factory = sharedFactory == null ? PeerConnectionFactory.builder().createPeerConnectionFactory() : sharedFactory;
         var configuration = new PeerConnection.RTCConfiguration(servers);
         configuration.sdpSemantics = PeerConnection.SdpSemantics.UNIFIED_PLAN;
         connection = factory.createPeerConnection(configuration, new PeerConnection.Observer() {
@@ -93,7 +106,12 @@ final class DirectVoicePeer implements AutoCloseable {
             @Override public void onRemoveStream(MediaStream stream) {}
             @Override public void onDataChannel(DataChannel dataChannel) {}
             @Override public void onRenegotiationNeeded() {}
-            @Override public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {}
+            @Override public void onAddTrack(RtpReceiver receiver, MediaStream[] streams) {
+                if (sharedFactory != null && receiver.track() instanceof org.webrtc.VideoTrack) {
+                    org.webrtc.VideoTrack video = (org.webrtc.VideoTrack) receiver.track();
+                    main.post(() -> { if (!closed && connection != null) events.video(video); });
+                }
+            }
 
             @Override
             public void onIceCandidate(IceCandidate candidate) {
@@ -126,6 +144,12 @@ final class DirectVoicePeer implements AutoCloseable {
         });
         if (connection == null) {
             throw new IllegalStateException("Cannot create voice connection");
+        }
+        if (sharedFactory != null) {
+            if (sharedAudio != null) connection.addTrack(sharedAudio, List.of("room"));
+            if (sharedVideo != null) connection.addTrack(sharedVideo, List.of("room"));
+            if (caller) connection.createOffer(created("OFFER"), new MediaConstraints());
+            return;
         }
         previousAudioMode = audio.getMode();
         audio.setMode(AudioManager.MODE_IN_COMMUNICATION);
@@ -300,7 +324,7 @@ final class DirectVoicePeer implements AutoCloseable {
         });
     }
 
-    private static synchronized void initialize(Context context) {
+    static synchronized void initialize(Context context) {
         if (!initialized) {
             PeerConnectionFactory.initialize(PeerConnectionFactory.InitializationOptions
                     .builder(context.getApplicationContext()).createInitializationOptions());
@@ -348,7 +372,7 @@ final class DirectVoicePeer implements AutoCloseable {
             source = null;
         }
         if (factory != null) {
-            factory.dispose();
+            if (sharedFactory == null) factory.dispose();
             factory = null;
         }
     }

@@ -12,5 +12,7 @@ public final class ContactDtos {
     public record SendRequest(@NotNull @Positive Long receiverId) { }
     public record Person(long userId, String displayName, Long avatarFileId) { }
     public record Contact(long userId, String displayName, Long avatarFileId, Relationship relationship) { }
+    public record Activity(long requestId, long senderId, long receiverId, Status status, Instant createdAt,
+                           Instant occurredAt, Person otherUser) { }
     public record Request(long requestId, long senderId, long receiverId, Status status, Instant createdAt) { }
 }

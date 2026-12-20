@@ -6,6 +6,8 @@ final class MessageRow {
     enum Delivery { PENDING, SENT, FAILED }
 
     final long id;
+    final long timestamp;
+    final boolean videoCall;
     final boolean own;
     final String sender;
     final String body;
@@ -30,12 +32,14 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply) {
-        this(id, own, sender, body, time, playable, fileId, reply, List.of(), !playable, null, "");
+        this(id, own, sender, body, time, playable, fileId, reply, List.of(), !playable, null, "", false);
     }
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
-               ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy, String day) {
-        this.day = day;
+               ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy, String createdAt, boolean videoCall) {
+        this.day = MessageDisplay.day(createdAt, java.time.ZoneId.systemDefault());
+        this.timestamp = timestamp(createdAt);
+        this.videoCall = videoCall;
         this.textMessage = textMessage;
         this.forwardedBy = forwardedBy;
         this.attachments = List.copyOf(attachments);
@@ -51,7 +55,17 @@ final class MessageRow {
         this.playable = playable;
     }
 
+    private static long timestamp(String value) {
+        try {
+            return java.time.Instant.parse(value).toEpochMilli();
+        } catch (java.time.DateTimeException invalid) {
+            return 0;
+        }
+    }
+
     MessageRow(ChatOutbox.Draft draft, String time) {
+        this.timestamp = timestamp(draft.createdAt);
+        this.videoCall = false;
         this.day = MessageDisplay.day(draft.createdAt, java.time.ZoneId.systemDefault());
         this.textMessage = false;
         this.forwardedBy = null;
@@ -75,7 +89,7 @@ final class MessageRow {
     }
 
     boolean sameContent(MessageRow other) {
-        return draft == other.draft && own == other.own && playable == other.playable && sender.equals(other.sender)
+        return draft == other.draft && videoCall == other.videoCall && own == other.own && playable == other.playable && sender.equals(other.sender)
                 && body.equals(other.body) && day.equals(other.day) && time.equals(other.time) && textMessage == other.textMessage
                 && java.util.Objects.equals(forwardedBy, other.forwardedBy)
                 && java.util.Objects.equals(reply, other.reply)

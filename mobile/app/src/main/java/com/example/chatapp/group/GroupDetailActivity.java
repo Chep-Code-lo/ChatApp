@@ -1,5 +1,6 @@
 package com.example.chatapp.group;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.ImageDecoder;
 import android.os.Bundle;
@@ -25,6 +26,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class GroupDetailActivity extends GroupActivity {
+    public static Intent intent(Context context, long conversationId) {
+        return new Intent(context, GroupDetailActivity.class)
+                .putExtra(CHAT_ID, Long.toString(conversationId));
+    }
+
     @Override GroupEventRouter.Screen eventScreen() {
         return GroupEventRouter.Screen.DETAIL;
     }
@@ -472,7 +478,8 @@ public class GroupDetailActivity extends GroupActivity {
             row.name.setText(person.isNull("displayName") ? "" : person.optString("displayName"));
             long target = person.optLong("userId");
             String name = row.name.getText().toString();
-            bindAvatar(row.itemView.findViewById(R.id.groupPersonAvatar), name, person.optLong("avatarFileId"));
+            bindPersonAvatar(row.itemView.findViewById(R.id.groupPersonAvatar), name,
+                    person.optLong("avatarFileId"), target);
             String currentRole = person.optString("role");
             boolean manageable = !name.isBlank() && GroupMemberPolicy.canManageRole(
                     active, accountId(), viewerRole, target, currentRole);

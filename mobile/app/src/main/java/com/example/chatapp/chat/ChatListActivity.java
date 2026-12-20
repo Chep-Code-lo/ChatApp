@@ -30,16 +30,28 @@ public final class ChatListActivity extends ChatDirectoryActivity {
     @Override protected void onStart() {
         super.onStart();
         loadFriends();
+        checkActivity();
     }
 
     @Override void onChatConnected() {
         super.onChatConnected();
         loadFriends();
+        checkActivity();
     }
 
     @Override protected void onChatEvent(String type, JSONObject data) {
+        if (type != null && type.startsWith("friend.request.")) checkActivity();
         if (friendsChanged(type, data)) loadFriends();
         else super.onChatEvent(type, data);
+    }
+
+    private void checkActivity() {
+        if (!foreground) return;
+        run(() -> get("/friend-activity?limit=1").getJSONArray("items").optJSONObject(0), item -> {
+            String seen = getSharedPreferences("social.seen", MODE_PRIVATE).getString(Long.toString(accountId()), "");
+            boolean unread = item != null && !seen.equals(GroupFriendRequestsActivity.marker(item));
+            findViewById(R.id.socialDot).setVisibility(unread ? View.VISIBLE : View.GONE);
+        }, () -> { });
     }
 
     private void loadFriends() {
@@ -78,7 +90,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         strip.addView(add);
         for (ConversationRow friend : rows) {
             View item = getLayoutInflater().inflate(R.layout.chat_item_contact, strip, false);
-            bindAvatar(item.findViewById(R.id.chatContactAvatar), friend.title, friend.avatarId);
+            bindPersonAvatar(item.findViewById(R.id.chatContactAvatar), friend.title, friend.avatarId, friend.id);
             ((TextView) item.findViewById(R.id.chatContactName)).setText(friend.title);
             item.setOnClickListener(v -> openEntry(friend));
             strip.addView(item);
@@ -230,6 +242,8 @@ public final class ChatListActivity extends ChatDirectoryActivity {
                 renderRows();
             });
         }
+        findViewById(R.id.socialBell).setOnClickListener(v -> startActivity(
+                new Intent(this, GroupFriendRequestsActivity.class).putExtra(GroupFriendRequestsActivity.ACTIVITY, true)));
         findViewById(R.id.chatMore).setOnClickListener(this::more);
         findViewById(R.id.chatNew).setOnClickListener(v -> startActivity(ChatSearchActivity.people(this)));
         ImageView search = findViewById(R.id.actionButton);

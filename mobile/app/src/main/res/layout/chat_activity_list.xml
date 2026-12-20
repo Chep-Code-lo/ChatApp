@@ -3,6 +3,10 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:paddingHorizontal="14dp" android:gravity="center_vertical" android:orientation="horizontal">
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatMore" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/common_more" app:srcCompat="@drawable/lucide_ellipsis"/>
         <Space android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+        <FrameLayout android:layout_width="48dp" android:layout_height="48dp">
+            <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/socialBell" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/social_title" app:srcCompat="@drawable/lucide_bell"/>
+            <View android:id="@+id/socialDot" android:layout_width="10dp" android:layout_height="10dp" android:layout_gravity="top|end" android:layout_margin="9dp" android:background="@drawable/chat_bg_accent" android:visibility="gone"/>
+        </FrameLayout>
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/actionButton" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/chat_search" app:srcCompat="@drawable/lucide_search"/>
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatNew" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="10dp" android:background="@drawable/chat_bg_accent" android:contentDescription="@string/quick_chat" app:srcCompat="@drawable/lucide_plus" app:tint="@color/luma_on_accent"/>
     </LinearLayout>

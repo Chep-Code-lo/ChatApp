@@ -33,6 +33,8 @@ import org.springframework.transaction.support.TransactionTemplate;
         "spring.jpa.hibernate.ddl-auto=validate", "spring.flyway.enabled=false"})
 @RecordApplicationEvents
 class GroupMySqlTest {
+    @Autowired com.example.chatapp.call.service.RoomService rooms;
+    @Autowired com.example.chatapp.call.service.CallService voiceCalls;
     @Autowired GroupService groups;
     @Autowired ContactService contacts;
     @Autowired JdbcTemplate db;
@@ -48,6 +50,79 @@ class GroupMySqlTest {
                 FROM seq CROSS JOIN (SELECT COALESCE(MAX(id),0) AS base FROM users) u
                 """, count, prefix, prefix);
         return db.queryForList("SELECT id FROM users WHERE display_name LIKE ? ORDER BY id", Long.class, prefix + "%");
+    }
+
+    @Test
+    void directVoiceAndVideoShareHistoryAndSignalsStayInTheSelectedSession() {
+        var ids = users(3);
+        long a = ids.getFirst(), b = ids.get(1);
+        var caller = new com.example.chatapp.common.security.CurrentUser(a, java.util.UUID.randomUUID());
+        var peer = new com.example.chatapp.common.security.CurrentUser(b, java.util.UUID.randomUUID());
+        var secondDevice = new com.example.chatapp.common.security.CurrentUser(b, java.util.UUID.randomUUID());
+        db.update("INSERT INTO conversations(type,created_by) VALUES ('DIRECT',?)",a);
+        long chat = db.queryForObject("SELECT id FROM conversations WHERE created_by=?", Long.class,a);
+        db.update("INSERT INTO conversation_members(conversation_id,user_id) VALUES (?,?),(?,?)",chat,a,chat,b);
+        db.update("INSERT INTO direct_conversations(conversation_id,user_low,user_high) VALUES (?,?,?)",chat,a,b);
+        assertStatus(HttpStatus.NOT_FOUND, () -> rooms.start(caller,chat,"VIDEO",java.util.UUID.randomUUID()));
+        contacts.respond(b,contacts.request(a,b).requestId(),Status.ACCEPTED);
+        var audio = voiceCalls.create(caller,b,java.util.UUID.randomUUID());
+        voiceCalls.change(peer,audio.call().id(),com.example.chatapp.call.service.CallService.Action.REJECT);
+        var first = rooms.start(caller,chat,"VIDEO",java.util.UUID.randomUUID());
+        long id = Long.parseLong(first.roomId());
+        assertStatus(HttpStatus.CONFLICT, () -> voiceCalls.create(caller,b,java.util.UUID.randomUUID()));
+        var offer = new com.example.chatapp.call.service.RoomService.Signal(b,"OFFER","test-sdp");
+        assertStatus(HttpStatus.NOT_FOUND, () -> rooms.signal(caller,id,offer));
+        rooms.change(peer,id,"join");
+        assertThat(rooms.detail(secondDevice,id).selected()).isFalse();
+        assertStatus(HttpStatus.CONFLICT, () -> rooms.change(secondDevice,id,"leave"));
+        rooms.signal(caller,id,offer);
+        assertThat(events.stream(com.example.chatapp.call.service.CallService.Delivery.class)
+                .filter(delivery -> "room.signal".equals(delivery.event().type()))
+                .map(com.example.chatapp.call.service.CallService.Delivery::target)).containsExactly(peer);
+        rooms.change(peer,id,"leave");
+        assertStatus(HttpStatus.NOT_FOUND, () -> rooms.signal(caller,id,offer));
+        var history = rooms.history(b,chat,null,10).items();
+        assertThat(history).extracting(row -> row.media()).containsExactlyInAnyOrder("AUDIO","VIDEO");
+        assertThat(history).extracting(row -> row.callId()).doesNotHaveDuplicates();
+    }
+
+    @Test
+    void activityAndRoomLifecycle() {
+        var ids = users(4);
+        var owner = new com.example.chatapp.common.security.CurrentUser(ids.get(0), java.util.UUID.randomUUID());
+        var peer = new com.example.chatapp.common.security.CurrentUser(ids.get(1), java.util.UUID.randomUUID());
+        var third = new com.example.chatapp.common.security.CurrentUser(ids.get(2), java.util.UUID.randomUUID());
+        for (long person : ids.subList(1,3)) {
+            var request = contacts.request(owner.userId(), person);
+            assertThat(contacts.activity(person,"received",owner.userId(),null,1).items().getFirst()
+                    .otherUser().userId()).isEqualTo(owner.userId());
+            contacts.respond(person, request.requestId(), Status.ACCEPTED);
+            assertThat(contacts.activity(person,"all",0,null,10).items().getFirst().status()).isEqualTo(Status.ACCEPTED);
+        }
+        var activity = contacts.activity(owner.userId(),"all",0,null,1);
+        assertThat(activity.hasMore()).isTrue();
+        assertThat(contacts.activity(owner.userId(),"all",0,activity.nextCursor(),1).items().getFirst().requestId())
+                .isNotEqualTo(activity.items().getFirst().requestId());
+        long chat = groups.create(owner.userId(), "Meeting", ids.subList(1,3), null).conversationId();
+        var key = java.util.UUID.randomUUID();
+        var first = rooms.start(owner,chat,"VIDEO",key);
+        long id = Long.parseLong(first.roomId());
+        assertThat(rooms.start(owner,chat,"VIDEO",key).roomId()).isEqualTo(first.roomId());
+        assertThat(rooms.active(peer).membership()).isEqualTo("INVITED");
+        assertThat(rooms.change(peer,id,"join").participants()).hasSize(2);
+        assertThat(rooms.change(third,id,"join").participants()).hasSize(3);
+        rooms.change(owner,id,"connected");
+        assertThat(rooms.change(peer,id,"connected").status()).isEqualTo("CONNECTED");
+        assertThat(rooms.change(owner,id,"leave").status()).isEqualTo("CONNECTED");
+        assertThat(rooms.change(third,id,"leave").status()).isEqualTo("ENDED");
+        assertThat(rooms.active(peer)).isNull();
+        var entry = rooms.history(peer.userId(),chat,null,10).items().getFirst();
+        assertThat(entry.media()).isEqualTo("VIDEO");
+        assertThat(entry.status()).isEqualTo("ENDED");
+        var audio = rooms.start(peer,chat,"AUDIO",java.util.UUID.randomUUID());
+        rooms.change(owner,Long.parseLong(audio.roomId()),"decline");
+        assertThat(rooms.change(third,Long.parseLong(audio.roomId()),"decline").status()).isEqualTo("REJECTED");
+        assertThat(rooms.history(owner.userId(),chat,null,1).hasMore()).isTrue();
     }
 
     @Test

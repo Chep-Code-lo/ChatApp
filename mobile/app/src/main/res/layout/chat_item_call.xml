@@ -1,0 +1,27 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="18dp" android:paddingVertical="8dp">
+    <TextView android:id="@+id/chatMessageDate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="center" android:padding="8dp" android:textAppearance="@style/Text.Luma.Caption"/>
+    <com.google.android.material.card.MaterialCardView android:id="@+id/chatCallCard"
+        android:layout_width="wrap_content" android:layout_height="wrap_content" app:cardElevation="0dp"
+        app:strokeColor="@color/luma_outline" app:strokeWidth="1dp" app:cardCornerRadius="20dp"
+        app:cardBackgroundColor="@color/luma_surface" android:clickable="true" android:focusable="true">
+        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp">
+            <ImageView android:id="@+id/callDirection" android:layout_width="38dp" android:layout_height="38dp"
+                android:padding="9dp" android:background="@drawable/bg_luma_avatar" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="vertical" android:layout_marginStart="12dp">
+                <TextView android:id="@+id/callSummary" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:maxWidth="220dp" android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/luma_text"/>
+                <TextView android:id="@+id/callInfo" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" android:maxWidth="220dp" android:textAppearance="@style/Text.Luma.Caption"/>
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="9dp"
+                    android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/luma_accent_text"
+                    android:text="@string/rtc_callback"/>
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

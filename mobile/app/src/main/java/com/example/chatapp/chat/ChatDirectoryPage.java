@@ -56,13 +56,13 @@ final class ChatDirectoryPage {
                     throw new JSONException("Unexpected search conversation or message order");
                 }
                 JSONObject sender = item.getJSONObject("sender");
-                id(sender, "userId");
+                long senderId = id(sender, "userId");
                 Object name = sender.opt("displayName");
                 if (!(name instanceof String) || ((String) name).isBlank()) {
                     throw new JSONException("Missing sender name");
                 }
                 decoded.add(new ConversationRow(source, type, conversation, anchor,
-                        (String) name, preview.apply(item), time(item), 0, ChatData.id(sender, "avatarFileId")));
+                        (String) name, preview.apply(item), time(item), 0, ChatData.id(sender, "avatarFileId"), senderId));
                 previous = anchor;
             }
         }

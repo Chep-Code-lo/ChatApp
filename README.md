@@ -2,6 +2,16 @@
 
 Backend chạy trên Java 21, Spring Boot và MySQL 8.4. REST dùng tiền tố `/api/v1`. WebSocket dùng `/ws` và nhận `Authorization: Bearer <accessToken>` ngay khi bắt tay.
 
+## Nâng cấp thông báo và cuộc gọi
+
+Với MySQL đang có dữ liệu, sao lưu rồi áp dụng [20261220_call_rooms.sql](database/migrations/20261220_call_rooms.sql) **trước khi cập nhật backend**. Backend dùng hai bảng mới `call_rooms` và `call_room_members` ngay khi khởi động. Cài mới đã có cả hai bảng trong `database/schema.sql`. Sau khi nâng cấp backend, cài bản Android tương ứng.
+
+- Chuông thông báo đọc `GET /api/v1/friend-activity`. Ba giá trị `view` là `all`, `received` và `sent`. Thông báo từ chối chỉ hiển thị cho người đã từ chối. Dấu đã xem được lưu riêng cho từng tài khoản trên máy.
+- `GET /api/v1/conversations/{id}/call-history` trả cuộc gọi đã kết thúc, gồm cả dữ liệu thoại 1–1 cũ. Lịch sử cuộc gọi dùng con trỏ phân trang riêng và không thay đổi trạng thái đọc tin nhắn.
+- Thoại 1–1 dùng `/api/v1/calls`. Video 1–1 giữa bạn bè và các cuộc gọi nhóm dùng `/api/v1/call-rooms`. Android nhận sự kiện `room.incoming`, `room.changed` và `room.signal` qua WebSocket. Cần cấu hình ICE và TURN như mục bên dưới. Mỗi máy kết nối WebRTC tới từng người còn lại, tối đa 6 người cùng tham gia.
+- Lời mời vào phòng hiện khi ứng dụng đang mở hoặc kết nối lại trong 30 giây. Phòng nhóm và video chưa có thông báo đẩy khi ứng dụng đóng. Khi Android chuyển ứng dụng xuống nền, máy rời phòng và giải phóng camera cùng mic. Xoay màn hình giữ phiên hiện tại.
+- Khi kiểm tra trên nhiều thiết bị, dùng hai tài khoản bạn bè để thử thoại và video, rồi thêm người thứ ba vào nhóm. Kiểm tra cả chuyển camera, tắt mic, người khởi tạo rời trước, thiết bị mất mạng, từ chối và lịch sử sau khi mở lại đoạn chat.
+
 ## Khởi động bằng Docker Compose
 
 1. Từ thư mục gốc, tạo `.env` dựa trên [.env.example](.env.example) nếu chưa có. Nếu đã có, giữ các giá trị đang dùng và bổ sung biến còn thiếu. Không đưa mật khẩu hoặc tệp tài khoản dịch vụ vào Git.

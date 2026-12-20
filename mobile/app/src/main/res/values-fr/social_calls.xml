@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">Notifications</string>
+    <string name="social_activity">Activité</string>
+    <string name="social_empty">Aucune activité pour le moment</string>
+    <string name="social_declined">Vous avez refusé l’invitation de %1$s.</string>
+    <string name="social_they_accepted">%1$s a accepté votre invitation.</string>
+    <string name="social_you_accepted">Vous avez accepté l’invitation de %1$s.</string>
+    <string name="rtc_callback">Rappeler</string>
+    <string name="rtc_permission">Autorisez l’accès à la caméra et au micro pour les appels vidéo.</string>
+    <string name="rtc_full">Cet appel compte déjà 6 participants.</string>
+</resources>

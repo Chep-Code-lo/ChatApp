@@ -53,8 +53,8 @@ abstract class GroupActivity extends ChatActivity {
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
     }
 
-    final void bindPerson(android.widget.ImageView view, String name, long id) {
-        bindAvatar(view, name, id);
+    final void bindPerson(android.widget.ImageView view, String name, long avatarId, long userId) {
+        bindPersonAvatar(view, name, avatarId, userId);
     }
 
     final long groupId() { return groupId(getIntent()); }

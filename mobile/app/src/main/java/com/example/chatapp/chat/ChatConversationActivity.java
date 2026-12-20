@@ -37,6 +37,8 @@ import org.json.JSONObject;
 public class ChatConversationActivity extends ChatActivity {
     private final ChatHistoryState history = new ChatHistoryState();
     private long conversation;
+    private long directPeer;
+    private ConversationExtras extras;
     private final Runnable reconcileMessages = this::refresh;
     private boolean fetching, refreshPending, olderPending;
     private RecyclerView list;
@@ -75,6 +77,8 @@ public class ChatConversationActivity extends ChatActivity {
     public static final class ReplySelection extends ViewModel {
         private Object owner;
         private long conversation;
+    private long directPeer;
+    private ConversationExtras extras;
         private ChatReply target;
     }
 
@@ -134,6 +138,9 @@ public class ChatConversationActivity extends ChatActivity {
         voice = new ChatVoiceComposer(this, path());
         setContentView(group ? R.layout.group_activity_conversation : R.layout.chat_activity_conversation);
         ChatInsets.bind(findViewById(R.id.screenRoot));
+        extras = new ConversationExtras(this, id);
+        findViewById(R.id.chatCallButton).setOnClickListener(v -> dial(false));
+        findViewById(R.id.chatVideoButton).setOnClickListener(v -> dial(true));
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
         ImageView searchButton = findViewById(group ? R.id.actionButton : R.id.chatSearchMessagesButton);
         searchButton.setVisibility(View.VISIBLE);
@@ -191,6 +198,7 @@ public class ChatConversationActivity extends ChatActivity {
         findViewById(group ? R.id.groupSendButton : R.id.chatSendButton).setOnClickListener(view -> send());
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrolled(RecyclerView view, int dx, int dy) {
+                if (dy < 0 && history.target() == 0 && !view.canScrollVertically(-1)) extras.calls(true);
                 if (dy < 0 && history.target() == 0 && !view.canScrollVertically(-1) && history.before() != null) {
                     loadMessages(true);
                 }
@@ -207,11 +215,19 @@ public class ChatConversationActivity extends ChatActivity {
         // REST must also work while the shared socket is offline or still upgrading.
         if (foreground && !fetching && !searchPaused) loadMessages(false);
         if (foreground && loaded) reactions.reconnect(list);
+        if (foreground && extras != null) {
+            extras.checkRequest();
+            extras.calls(false);
+        }
     }
 
     @Override void onChatConnected() {
         super.onChatConnected();
-        if (loaded) reactions.reconnect(list);
+        if (loaded) {
+            reactions.reconnect(list);
+            extras.checkRequest();
+            extras.calls(false);
+        }
     }
 
     private <T> void runConversation(Work<T> operation, Consumer<T> completed, Runnable error) {
@@ -320,7 +336,7 @@ public class ChatConversationActivity extends ChatActivity {
             long target = history.target();
             if (target != 0) {
                 int position = messageAdapter.positionOf(target);
-                switch (history.locate(position != RecyclerView.NO_POSITION, messageAdapter.messageIdAt(0))) {
+                switch (history.locate(position != RecyclerView.NO_POSITION, messageAdapter.oldestMessageId())) {
                     case MORE:
                         if (foreground) loadMessages(history.seekBefore());
                         return;
@@ -403,18 +419,37 @@ public class ChatConversationActivity extends ChatActivity {
 
     private void applyConversation(ChatHistoryPage.Detail detail) {
         ((TextView) findViewById(R.id.toolbarTitle)).setText(detail.name);
-        bindAvatar(findViewById(R.id.chatConversationAvatar), detail.name, detail.avatarId);
+        ImageView avatar = findViewById(R.id.chatConversationAvatar);
+        if (group) bindGroupAvatar(avatar, detail.name, detail.avatarId, conversation);
+        else bindPersonAvatar(avatar, detail.name, detail.avatarId, detail.peerId);
         history.confirmRead(detail.myRead);
         acknowledgeRead(detail.myRead);
         history.setPeer(detail.peerId, detail.peerRead);
         if (!group) {
             View button = findViewById(R.id.chatCallButton);
             button.setEnabled(detail.peerId > 0);
-            button.setOnClickListener(view -> {
-                if (!voice.isUploading()) calls.start(detail.peerId);
-            });
+            directPeer = detail.peerId;
+            extras.bind(directPeer);
         }
         memberCount = detail.memberCount;
+    }
+
+    private void dial(boolean video) {
+        if (!canSend() || voice.isUploading() || calls.isActive()) return;
+        if (group || video) rooms.start(conversation, video);
+        else if (directPeer > 0) calls.start(directPeer);
+    }
+
+    void mergeCalls(List<JSONObject> entries) {
+        if (entries.isEmpty() || messageAdapter == null) return;
+        boolean follow = history.target() == 0 && !list.canScrollVertically(1);
+        messageAdapter.mergeCalls(this, entries, this::dial);
+        if (follow && messageAdapter.getItemCount() > 0) list.scrollToPosition(messageAdapter.getItemCount()-1);
+        if (loaded && !group && history.target() == 0) showHistoryStatus(R.string.chat_empty_conversation, false);
+    }
+
+    @Override void refreshCallHistory() {
+        if (foreground && extras != null) extras.calls(false);
     }
 
     private void showGroupStatus() {
@@ -425,6 +460,8 @@ public class ChatConversationActivity extends ChatActivity {
                 : getString(R.string.group_ui_members_count, memberCount));
         status.setOnClickListener(view -> refresh());
         findViewById(R.id.groupSendButton).setEnabled(!groupClosed);
+        findViewById(R.id.chatCallButton).setEnabled(!groupClosed);
+        findViewById(R.id.chatVideoButton).setEnabled(!groupClosed);
     }
 
     private void renderSent(JSONObject saved) {
@@ -513,7 +550,7 @@ public class ChatConversationActivity extends ChatActivity {
                 if (!group || getResources().getBoolean(R.bool.chat_shared_voice_enabled)) openPicker(voice::record);
                 break;
             case CALL:
-                if (!group) findViewById(R.id.chatCallButton).performClick();
+                findViewById(R.id.chatCallButton).performClick();
                 break;
             default:
                 break;
@@ -748,6 +785,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     @Override
     protected void onChatEvent(String type, JSONObject data) {
+        if (foreground && type != null && type.startsWith("friend.") && extras != null) extras.checkRequest();
         if (!foreground || ChatData.id(data, "conversationId") != conversation) return;
         switch (type) {
             case "group.updated":

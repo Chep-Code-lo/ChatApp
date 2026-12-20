@@ -2,6 +2,8 @@ package com.example.chatapp.chat;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.*;
@@ -45,6 +47,81 @@ public class GroupIntegrationTest {
     private final AtomicInteger uploads = new AtomicInteger();
     private final AtomicInteger updates = new AtomicInteger();
     private volatile String name = "Original";
+
+    @Test public void ownerRenamesThenAddsOneFriendAndSeesUpdatedMembers() {
+        Instrumentation runner = InstrumentationRegistry.getInstrumentation();
+        Context context = new ContextWrapper(runner.getTargetContext()) {
+            @Override public void startActivity(Intent ignored) {}
+        };
+        AtomicInteger additions = new AtomicInteger();
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            var request = chain.request();
+            String path = request.url().encodedPath();
+            String body;
+            int code = 200;
+            if (path.equals("/api/v1/groups/17")) {
+                if (request.method().equals("PATCH")) {
+                    Buffer payload = new Buffer();
+                    request.body().writeTo(payload);
+                    assertEquals("{\"name\":\"New team\"}", payload.readUtf8());
+                    updates.incrementAndGet();
+                    name = "New team";
+                } else assertEquals("GET", request.method());
+                body = "{\"conversationId\":\"17\",\"status\":\"ACTIVE\",\"name\":\"" + name
+                        + "\",\"members\":[{\"userId\":\"7\",\"displayName\":\"Owner\",\"role\":\"OWNER\"}"
+                        + (additions.get() == 0 ? "" : ",{\"userId\":\"8\",\"displayName\":\"Lan\",\"role\":\"MEMBER\"}")
+                        + "]}";
+            } else if (path.equals("/api/v1/friends") && request.method().equals("GET")) {
+                body = "{\"items\":[{\"userId\":\"8\",\"displayName\":\"Lan\",\"relationship\":\"FRIEND\"}],\"hasMore\":false}";
+            } else if (path.equals("/api/v1/groups/17/members") && request.method().equals("POST")) {
+                Buffer payload = new Buffer();
+                request.body().writeTo(payload);
+                assertEquals("{\"userIds\":[8]}", payload.readUtf8());
+                additions.incrementAndGet();
+                code = 204;
+                body = "";
+            } else throw new IOException("Unexpected fixture route " + path);
+            return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(code).message("fixture").body(json(body)).build();
+        }).build();
+        runner.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"), 7,
+                () -> "fixture", List.of(), offline, ChatRealtimeConnectionTest.Socket::new));
+        try (ActivityScenario<GroupDetailActivity> screen =
+                     ActivityScenario.launch(GroupDetailActivity.intent(context, 17))) {
+            await(() -> visible(screen, "Original"));
+            onView(withId(R.id.groupEditButton)).perform(click());
+            onView(withText(R.string.group_rename)).perform(click());
+            onView(withHint(R.string.group_ui_name_hint)).perform(replaceText("New team"));
+            onView(withText(R.string.group_edit_save)).perform(click());
+            await(() -> updates.get() == 1 && visible(screen, "New team"));
+            onView(withId(R.id.groupDetailAddMemberButton)).perform(click());
+            await(() -> {
+                boolean[] ready = {false};
+                runner.runOnMainSync(() -> {
+                    for (View root : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                        View check = root.findViewById(R.id.groupPersonCheck);
+                        if (check != null && check.isShown() && check.isEnabled()) ready[0] = true;
+                    }
+                });
+                return ready[0];
+            });
+            onView(withId(R.id.groupPersonCheck)).perform(click());
+            onView(withId(R.id.groupSendFriendRequestButton)).perform(click());
+            await(() -> {
+                if (additions.get() != 1) return false;
+                boolean[] shown = {false};
+                screen.onActivity(a -> {
+                    android.widget.TextView person = a.findViewById(R.id.groupPersonName);
+                    shown[0] = person != null && person.isShown() && "Lan".contentEquals(person.getText());
+                });
+                return shown[0];
+            });
+            assertEquals(1, updates.get());
+            assertEquals(1, additions.get());
+        } finally {
+            runner.runOnMainSync(ChatActivity::clearSession);
+        }
+    }
 
     @Test public void ownerReceivesLiveRenameThenPicksUploadsAndAppliesOnePhoto() throws Exception {
         Instrumentation runner = InstrumentationRegistry.getInstrumentation();

@@ -19,6 +19,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
 import com.example.chatapp.auth.ProfileActivity;
 import com.example.chatapp.core.push.PushCoordinator;
+import com.example.chatapp.group.GroupDetailActivity;
 import com.example.chatapp.group.GroupListActivity;
 import com.example.chatapp.media.MediaFileSource;
 import java.lang.ref.WeakReference;
@@ -109,6 +110,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             ChatActivity screen = visibleScreen();
             if (screen == null || !screen.usesChatEvents()) return;
             screen.onChatConnected();
+            screen.rooms.refresh();
             if (detachedCall == null) screen.calls.refresh();
         }
 
@@ -122,7 +124,12 @@ public abstract class ChatActivity extends AppCompatActivity {
             if (screen != null) PushCoordinator.get(screen).realtime(source, type, payload);
             if ("message.created".equals(type) && confirmMessage(payload)) return;
             if (screen == null || !screen.usesChatEvents()) return;
-            if (type.startsWith("call.")) {
+            if (type.startsWith("room.")) {
+                screen.rooms.event(type, payload);
+            } else if (type.startsWith("call.")) {
+                if ("call.ended".equals(type) || "call.cancelled".equals(type) || "call.rejected".equals(type)) {
+                    screen.refreshCallHistory();
+                }
                 // Incoming one-to-one calls belong to the account, including in a group thread.
                 ChatCallEvents.dispatch(screen.calls, type, payload);
             } else {
@@ -266,6 +273,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             activity.runOnUiThread(() -> {
                 activity.microphoneAction = null;
                 activity.network.shutdownNow();
+                activity.rooms.stop(false);
                 activity.calls.close();
                 activity.finish();
             });
@@ -277,6 +285,33 @@ public abstract class ChatActivity extends AppCompatActivity {
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     Session session;
     ChatCallController calls;
+    RoomController rooms;
+    private Runnable videoAction;
+    private final ActivityResultLauncher<String[]> videoPermissions = registerForActivityResult(
+            new ActivityResultContracts.RequestMultiplePermissions(), granted -> {
+                Runnable action = videoAction;
+                videoAction = null;
+                if (!canPrompt() || action == null) return;
+                if (hasVideoPermissions()) action.run();
+                else android.widget.Toast.makeText(this,R.string.rtc_permission,android.widget.Toast.LENGTH_LONG).show();
+            });
+
+    private boolean hasVideoPermissions() {
+        return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    void withMedia(boolean video, Runnable action) {
+        if (!canPrompt() || videoAction != null || session.detachedCall != null) return;
+        if (!video) withMicrophone(action);
+        else if (hasVideoPermissions()) action.run();
+        else {
+            videoAction = action;
+            videoPermissions.launch(new String[]{Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA});
+        }
+    }
+
+    void refreshCallHistory() {}
     boolean foreground;
     long generation;
 
@@ -347,6 +382,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
         calls = new ViewModelProvider(this).get(ChatCallController.class);
         calls.bind(session);
+        rooms = new ViewModelProvider(this).get(RoomController.class);
         showInitialScreen(state);
         bindTab(R.id.navCalls, CallsActivity.class);
         bindTab(R.id.navChat, ChatListActivity.class);
@@ -365,6 +401,35 @@ public abstract class ChatActivity extends AppCompatActivity {
     protected final void bindAvatar(android.widget.ImageView target, String name, long fileId) {
         if (avatars == null) avatars = new ChatThumbnails(session.data, session::isActive);
         avatars.avatar(target, name, fileId);
+    }
+
+    protected final void bindPersonAvatar(android.widget.ImageView view, String name, long fileId, long userId) {
+        bindAvatar(view, name, fileId);
+        bindAvatarLink(view, name, R.string.chat_profile, userId > 0 && userId != accountId()
+                ? () -> PublicProfileActivity.forUser(this, userId) : null);
+    }
+
+    protected final void bindGroupAvatar(android.widget.ImageView view, String name, long fileId, long groupId) {
+        bindAvatar(view, name, fileId);
+        bindAvatarLink(view, name, R.string.group_ui_details_title,
+                () -> GroupDetailActivity.intent(this, groupId));
+    }
+
+    final void bindDirectAvatar(android.widget.ImageView view, ConversationRow row) {
+        bindAvatar(view, row.title, row.avatarId);
+        bindAvatarLink(view, row.title, R.string.chat_profile,
+                () -> PublicProfileActivity.forConversation(this, row.id));
+    }
+
+    private void bindAvatarLink(View view, String name, int label, Supplier<Intent> destination) {
+        view.setOnClickListener(destination == null ? null : v -> {
+            if (canPrompt()) startActivity(destination.get().addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        });
+        view.setClickable(destination != null);
+        view.setFocusable(destination != null);
+        view.setImportantForAccessibility(destination == null
+                ? View.IMPORTANT_FOR_ACCESSIBILITY_NO : View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        view.setContentDescription(destination == null ? null : getString(label) + ", " + name);
     }
 
     protected final void bindScreenInsets() {
@@ -468,6 +533,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         displayed = new WeakReference<>(this);
         foreground = true;
         calls.attach();
+        rooms.attach(this);
         if (this instanceof ChatListActivity) {
             PushCoordinator.get(this).onChatVisible(this, session.source);
         }
@@ -482,6 +548,7 @@ public abstract class ChatActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         foreground = false;
+        if (rooms != null) rooms.stop(isChangingConfigurations());
         if (microphoneDialog != null) {
             microphoneDialog.dismiss();
             microphoneDialog = null;

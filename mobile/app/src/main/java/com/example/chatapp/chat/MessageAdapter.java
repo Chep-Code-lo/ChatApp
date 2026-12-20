@@ -60,7 +60,8 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             new SortedListAdapterCallback<MessageRow>(this) {
                 @Override
                 public int compare(MessageRow left, MessageRow right) {
-                    return Long.compare(left.id, right.id);
+                    int time = Long.compare(left.timestamp, right.timestamp);
+                    return time != 0 ? time : Long.compare(left.id, right.id);
                 }
 
                 @Override
@@ -187,7 +188,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         return new MessageRow(ChatData.id(message, "messageId"), own, name, body,
                 ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message),
                 attachments, "TEXT".equals(message.optString("type")) && !body.isBlank(), by,
-                MessageDisplay.day(message.optString("createdAt"), java.time.ZoneId.systemDefault()));
+                message.optString("createdAt"), false);
     }
 
     private static JSONObject voiceOf(JSONObject message) {
@@ -228,7 +229,71 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         return MessageDisplay.media(text, context.getString(label), names, preview);
     }
 
+    private Consumer<Boolean> callback;
+    private boolean hasCalls;
+
+    long oldestMessageId() {
+        for (int i=0; i<rows.size(); i++) if (rows.get(i).id > 0) return rows.get(i).id;
+        return 0;
+    }
+
+    void mergeCalls(Context context, List<JSONObject> calls, Consumer<Boolean> redial) {
+        callback = redial;
+        for (JSONObject call : calls) {
+            long id = ChatData.id(call,"callId");
+            String stamp = call.optString("createdAt");
+            String time = ChatActivity.time(stamp);
+            if (id <= 0 || time.isBlank() || call.isNull("endedAt")
+                    || MessageDisplay.day(stamp, java.time.ZoneId.systemDefault()).isBlank()) continue;
+            boolean own = ChatData.id(call,"callerId") == userId;
+            boolean video = "VIDEO".equals(call.optString("media"));
+            String duration = MessageDisplay.callDuration(call.opt("durationSeconds"),
+                    !call.isNull("connectedAt"), true);
+            String status = call.optString("status");
+            if (!own && "CANCELLED".equals(status)) status = "MISSED";
+            String subtitle = !duration.isEmpty() ? duration : context.getString(ChatCallController.switchCallStatus(status));
+            String caller = call.optString("callerName","");
+            if (showSenders && !own && !caller.isBlank()) subtitle = caller + " · " + subtitle;
+            hasCalls = true;
+            int index = rows.add(new MessageRow(Long.MIN_VALUE + id, own, status, subtitle, time, false, null,
+                    null, List.of(), false, null, stamp, video));
+            if (index + 1 < rows.size()) notifyItemChanged(index + 1);
+        }
+    }
+
+    @Override public int getItemViewType(int position) {
+        return position < rows.size() && rows.get(position).id < 0 ? 1 : 0;
+    }
+
+    private void bindCall(Holder holder, MessageRow row, int position) {
+        View view = holder.itemView;
+        Context context = view.getContext();
+        View card = view.findViewById(R.id.chatCallCard);
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) card.getLayoutParams();
+        params.gravity = row.own ? Gravity.END : Gravity.START;
+        card.setLayoutParams(params);
+        boolean missed = "MISSED".equals(row.sender) || "FAILED".equals(row.sender);
+        ImageView icon = view.findViewById(R.id.callDirection);
+        icon.setImageResource(row.videoCall ? R.drawable.lucide_video : missed ? R.drawable.lucide_phone_missed
+                : row.own ? R.drawable.lucide_phone_outgoing : R.drawable.lucide_phone_incoming);
+        int color = context.getColor(missed ? R.color.luma_danger : R.color.luma_accent_text);
+        icon.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(color,34)));
+        icon.setColorFilter(color);
+        view.<TextView>findViewById(R.id.callSummary).setText(row.videoCall ? R.string.chat_video_call : R.string.media_voice_call);
+        view.<TextView>findViewById(R.id.callInfo).setText(row.body + " · " + row.time);
+        holder.date.setVisibility(position == 0 || !row.day.equals(item(position-1).day) ? View.VISIBLE : View.GONE);
+        holder.date.setText(java.time.LocalDate.parse(row.day).format(java.time.format.DateTimeFormatter
+                .ofLocalizedDate(java.time.format.FormatStyle.MEDIUM).withLocale(context.getResources()
+                        .getConfiguration().getLocales().get(0))));
+        card.setOnClickListener(v -> callback.accept(row.videoCall));
+    }
+
     private int firstAfter(long id) {
+        if (hasCalls) {
+            for (int i = 0; i < rows.size(); i++) if (rows.get(i).id > id) return i;
+            return rows.size();
+        }
         int low = 0;
         int high = rows.size();
         while (low < high) {
@@ -243,6 +308,11 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     int positionOf(long id) {
+        if (id <= 0) return RecyclerView.NO_POSITION;
+        if (hasCalls) {
+            for (int i = rows.size()-1; i >= 0; i--) if (rows.get(i).id == id) return i;
+            return RecyclerView.NO_POSITION;
+        }
         int position = firstAfter(id) - 1;
         return position >= 0 && rows.get(position).id == id ? position : RecyclerView.NO_POSITION;
     }
@@ -256,7 +326,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     long messageIdAt(int position) {
-        return position < 0 || position >= rows.size() ? 0 : rows.get(position).id;
+        return position < 0 || position >= rows.size() ? 0 : Math.max(0, rows.get(position).id);
     }
 
     private MessageRow item(int position) {
@@ -275,6 +345,8 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     @Override
     public Holder onCreateViewHolder(ViewGroup parent, int type) {
+        if (type == 1) return new Holder(LayoutInflater.from(parent.getContext())
+                .inflate(R.layout.chat_item_call, parent, false));
         Holder holder = new Holder(LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.chat_item_message, parent, false));
         View.OnLongClickListener menu = view -> {
@@ -305,7 +377,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     @Override
     public void onBindViewHolder(Holder holder, int position, List<Object> payloads) {
-        if (!payloads.isEmpty() && payloads.get(0) == READ_STATUS) {
+        if (getItemViewType(position) == 0 && !payloads.isEmpty() && payloads.get(0) == READ_STATUS) {
             bindStatus(holder, item(position));
         } else {
             onBindViewHolder(holder, position);
@@ -315,6 +387,10 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     @Override
     public void onBindViewHolder(Holder holder, int position) {
         MessageRow row = item(position);
+        if (getItemViewType(position) == 1) {
+            bindCall(holder, row, position);
+            return;
+        }
         int gravity = row.own ? Gravity.END : Gravity.START;
         FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) holder.cluster.getLayoutParams();
         if (params.gravity != gravity) {
@@ -419,7 +495,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     @Override
     public void onViewRecycled(Holder holder) {
-        clearImages(holder.files);
+        if (holder.files != null) clearImages(holder.files);
         super.onViewRecycled(holder);
     }
 

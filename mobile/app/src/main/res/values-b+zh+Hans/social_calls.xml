@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">通知</string>
+    <string name="social_activity">动态</string>
+    <string name="social_empty">暂无好友动态</string>
+    <string name="social_declined">你拒绝了%1$s的请求。</string>
+    <string name="social_they_accepted">%1$s接受了你的好友请求。</string>
+    <string name="social_you_accepted">你接受了%1$s的好友请求。</string>
+    <string name="rtc_callback">回拨</string>
+    <string name="rtc_permission">请允许使用摄像头和麦克风以进行视频通话。</string>
+    <string name="rtc_full">通话人数已达6人上限。</string>
+</resources>
