@@ -23,7 +23,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         setContentView(R.layout.activity_main);
-        SessionRestore restore = new ViewModelProvider(this).get(SessionRestore.class);
+        LoginActivity.Restore restore = new ViewModelProvider(this).get(LoginActivity.Restore.class);
         AuthSessionManager sessions = AndroidSessions.get(this);
         findViewById(R.id.coreRetry).setOnClickListener(view -> restore.check(sessions));
         findViewById(R.id.coreLogin).setOnClickListener(view -> openLogin());

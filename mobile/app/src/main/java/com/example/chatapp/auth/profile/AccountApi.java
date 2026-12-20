@@ -1,5 +1,6 @@
 package com.example.chatapp.auth.profile;
 
+import com.example.chatapp.core.network.ApiClient;
 import com.example.chatapp.core.utils.Constants;
 import com.example.chatapp.auth.SessionRenewal;
 import com.example.chatapp.core.storage.AuthSessionManager;
@@ -23,30 +24,39 @@ import org.json.JSONObject;
 
 /** All calls belong to one login. Never resolve a different user's token on retry. */
 public final class AccountApi {
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+    // Shares the app connection pool. Redirects and automatic retries stay disabled.
+    private static final OkHttpClient HTTP = ApiClient.HTTP.newBuilder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
             .callTimeout(45, TimeUnit.SECONDS).build();
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
     static final int LIMIT = 10 * 1024 * 1024;
     private final Supplier<String> token;
     private final Call.Factory calls;
-    private AuthSessionManager sessions;
     private AuthSessionManager.Handle owner;
+    private java.util.function.Predicate<String> renew;
     private boolean restoring;
     private volatile Call running;
     private volatile boolean cancelled;
 
     public AccountApi(AuthSessionManager sessions, AuthSessionManager.Handle handle) {
-        this(handle, HTTP);
-        this.sessions = sessions;
-        this.owner = handle;
+        this(handle, HTTP, previous -> SessionRenewal.refresh(sessions, handle, previous));
     }
 
-    public static boolean verify(AuthSessionManager manager, AuthSessionManager.Handle handle) throws Exception {
-        AccountApi api = new AccountApi(manager, handle);
-        api.restoring = true;
-        JSONObject profile = api.profile();
-        return Long.toString(handle.accountId).equals(profile.get("userId"));
+    AccountApi(AuthSessionManager.Handle handle, Call.Factory calls,
+               java.util.function.Predicate<String> renew) {
+        this(handle, calls);
+        this.owner = handle;
+        this.renew = renew;
+    }
+
+    public boolean verify() throws Exception {
+        restoring = true;
+        try {
+            return Long.toString(owner.accountId).equals(profile().get("userId"));
+        } catch (Failure failure) {
+            if (failure.status == 401 || failure.status == 403) return false;
+            throw failure;
+        }
     }
 
     public JSONObject profile() throws Exception {
@@ -67,10 +77,16 @@ public final class AccountApi {
         final int status;
         final String code;
         final int retry;
+        /** The token was renewed, but a one-shot body could not be replayed by this client. */
+        final boolean renewed;
         Failure(int status, String code, int retry) {
+            this(status, code, retry, false);
+        }
+        Failure(int status, String code, int retry, boolean renewed) {
             this.status = status;
             this.code = code;
             this.retry = retry;
+            this.renewed = renewed;
         }
     }
 
@@ -91,13 +107,17 @@ public final class AccountApi {
         if (restoring) running.timeout().timeout(8, TimeUnit.SECONDS);
         check();
         Response response = running.execute();
-        if (response.code() == 401 && owner != null && !cancelled && "GET".equals(method)) {
+        // A 401 is rejected before the server applies the change, so one replay is safe for writes too.
+        if (response.code() == 401 && owner != null && !cancelled) {
             response.close();
-            if (!SessionRenewal.refresh(sessions, owner, access)) throw new Failure(401, "", 0);
+            if (!renew.test(access)) throw new Failure(401, "", 0);
             check();
             String updated = owner.get();
             if (updated == null) throw new InterruptedIOException();
+            // A streamed upload is consumed. The caller reopens its source and sends it once more.
+            if (body != null && body.isOneShot()) throw new Failure(401, "", 0, true);
             running = calls.newCall(request.newBuilder().header("Authorization", "Bearer " + updated).build());
+            if (restoring) running.timeout().timeout(8, TimeUnit.SECONDS);
             check();
             response = running.execute();
         }

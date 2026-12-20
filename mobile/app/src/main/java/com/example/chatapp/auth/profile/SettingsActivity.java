@@ -12,12 +12,15 @@ import com.example.chatapp.R;
 import org.json.JSONObject;
 
 public class SettingsActivity extends AccountScreen {
+    private static final java.util.List<String> CODES = java.util.List.of(
+            "vi", "en", "ja", "ko", "zh-Hans", "zh-Hant", "fr", "de", "th", "es");
     private AccountWork work;
     private RadioGroup theme;
     private Spinner app, translation;
     private TextView save;
     private boolean loaded;
     private String originalApp, originalTranslation;
+    private String selectedApp, selectedTranslation;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -32,6 +35,8 @@ public class SettingsActivity extends AccountScreen {
             loaded = state.getBoolean("loaded");
             originalApp = state.getString("app");
             originalTranslation = state.getString("translation");
+            selectedApp = state.getString("selectedApp");
+            selectedTranslation = state.getString("selectedTranslation");
         }
         work.result.observe(this, result -> {
             if (result == null) return;
@@ -51,8 +56,10 @@ public class SettingsActivity extends AccountScreen {
                         : mode.equals("LIGHT") ? R.id.authLight : R.id.authSystem);
                 originalApp = result.data.optString("appLanguage");
                 originalTranslation = result.data.optString("translationLanguage");
-                select(app, originalApp);
-                select(translation, originalTranslation);
+                selectedApp = originalApp;
+                selectedTranslation = originalTranslation;
+                bindLanguage(app, originalApp, selectedApp);
+                bindLanguage(translation, originalTranslation, selectedTranslation);
             }
             render();
         });
@@ -69,26 +76,33 @@ public class SettingsActivity extends AccountScreen {
         });
         if (!loaded && !work.busy()) work.start(AccountApi::settings);
         if (loaded) {
-            select(app, originalApp);
-            select(translation, originalTranslation);
+            bindLanguage(app, originalApp, selectedApp);
+            bindLanguage(translation, originalTranslation, selectedTranslation);
         }
         render();
     }
 
-    private void select(Spinner spinner, String code) {
-        if (!"vi".equals(code) && !"en".equals(code)) {
+    private void bindLanguage(Spinner spinner, String original, String chosen) {
+        int extra = -1;
+        if (original != null && !CODES.contains(original)) {
             String[] options = getResources().getStringArray(R.array.auth_language_options);
+            String[] extended = java.util.Arrays.copyOf(options, options.length + 1);
+            extended[options.length] = original;
             android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
-                    android.R.layout.simple_spinner_item, new String[]{options[0], options[1], code});
+                    android.R.layout.simple_spinner_item, extended);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinner.setAdapter(adapter);
-            spinner.setSelection(2);
-        } else spinner.setSelection("en".equals(code) ? 1 : 0);
+            extra = options.length;
+        }
+        String target = chosen != null ? chosen : original;
+        int index = target == null ? -1 : CODES.indexOf(target);
+        if (index < 0) index = extra >= 0 ? extra : 0;
+        spinner.setSelection(index, false);
     }
 
     private static String selected(Spinner spinner, String original) {
         int index = spinner.getSelectedItemPosition();
-        return index == 0 ? "vi" : index == 1 ? "en" : original;
+        return index >= 0 && index < CODES.size() ? CODES.get(index) : original;
     }
 
     private void render() {
@@ -105,6 +119,10 @@ public class SettingsActivity extends AccountScreen {
         out.putBoolean("loaded", loaded);
         out.putString("app", originalApp);
         out.putString("translation", originalTranslation);
+        if (loaded) {
+            out.putString("selectedApp", selected(app, originalApp));
+            out.putString("selectedTranslation", selected(translation, originalTranslation));
+        }
         super.onSaveInstanceState(out);
     }
 
@@ -115,7 +133,7 @@ public class SettingsActivity extends AccountScreen {
                 : AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
         if (AppCompatDelegate.getDefaultNightMode() != mode) AppCompatDelegate.setDefaultNightMode(mode);
         String code = settings.optString("appLanguage");
-        if ("en".equals(code) || "vi".equals(code)) {
+        if (CODES.contains(code)) {
             LocaleListCompat locales = LocaleListCompat.forLanguageTags(code);
             if (!locales.equals(AppCompatDelegate.getApplicationLocales()))
                 AppCompatDelegate.setApplicationLocales(locales);

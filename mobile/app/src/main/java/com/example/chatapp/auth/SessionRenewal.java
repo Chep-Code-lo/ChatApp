@@ -1,5 +1,6 @@
 package com.example.chatapp.auth;
 
+import com.example.chatapp.core.network.ApiClient;
 import com.example.chatapp.core.storage.AuthSessionManager;
 import com.example.chatapp.core.utils.Constants;
 import java.io.IOException;
@@ -14,7 +15,7 @@ import org.json.JSONObject;
 
 /** Blocking work for Auth workers only. A new login gets a new handle and lock. */
 public final class SessionRenewal {
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+    private static final OkHttpClient HTTP = ApiClient.HTTP.newBuilder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
             .callTimeout(15, TimeUnit.SECONDS).build();
 

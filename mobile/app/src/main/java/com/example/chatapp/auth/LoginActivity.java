@@ -26,6 +26,7 @@ import com.example.chatapp.auth.profile.AccountApi;
 import com.example.chatapp.auth.profile.SettingsActivity;
 import com.example.chatapp.core.navigation.NavigationHelper;
 import com.example.chatapp.core.storage.SessionManager;
+import com.example.chatapp.core.storage.SessionRestore.State;
 import com.example.chatapp.core.storage.AndroidSessions;
 import com.example.chatapp.core.storage.AuthSessionManager;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -59,7 +60,8 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     static final class AppServices implements Services {
-        private final LoginApi.Transport http = new LoginApi.HttpTransport(new okhttp3.OkHttpClient.Builder());
+        private final LoginApi.Transport http = new LoginApi.HttpTransport(
+                com.example.chatapp.core.network.ApiClient.HTTP.newBuilder());
         private AuthSessionManager.Handle owner;
         private SessionManager.Session chatSession;
         private Context application;
@@ -181,32 +183,55 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     public static final class Restore extends androidx.lifecycle.ViewModel {
-        final androidx.lifecycle.MutableLiveData<Boolean> done = new androidx.lifecycle.MutableLiveData<>();
-        AuthSessionManager.Handle verified;
+        private final androidx.lifecycle.MutableLiveData<State> state = new androidx.lifecycle.MutableLiveData<>();
+        private volatile AuthSessionManager.Handle verified;
+        private volatile boolean closed;
+        private volatile AccountApi pending;
 
         public Restore() {}
 
-        void check(AuthSessionManager manager) {
-            if (done.getValue() != null) return;
-            done.setValue(false);
+        public androidx.lifecycle.LiveData<State> state() { return state; }
+        public AuthSessionManager.Handle verified() {
+            return verified != null && verified.get() != null ? verified : null;
+        }
+
+        public void check(AuthSessionManager manager) {
+            if (closed || state.getValue() != null && state.getValue() != State.UNAVAILABLE) return;
+            state.setValue(State.CHECKING);
             try {
                 SESSION_IO.execute(() -> {
+                    State outcome = State.UNAVAILABLE;
                     try {
                         AuthSessionManager.Handle candidate = manager.restore();
-                        if (candidate != null && AccountApi.verify(manager, candidate)) verified = candidate;
+                        if (candidate == null) outcome = State.LOGIN;
+                        else {
+                            pending = new AccountApi(manager, candidate);
+                            if (closed) return;
+                            boolean valid = pending.verify();
+                            if (candidate == manager.currentHandle() && valid) {
+                                verified = candidate;
+                                outcome = State.VERIFIED;
+                            } else if (manager.currentHandle() == null || candidate == manager.currentHandle()) {
+                                outcome = State.LOGIN;
+                            }
+                        }
                     } catch (Exception unavailable) {
                         // An offline candidate is never handed to Chat.
                     } finally {
-                        done.postValue(true);
+                        pending = null;
+                        if (!closed) state.postValue(outcome);
                     }
                 });
             } catch (java.util.concurrent.RejectedExecutionException busy) {
-                done.setValue(true);
+                state.setValue(State.UNAVAILABLE);
             }
         }
+        @Override protected void onCleared() {
+            closed = true;
+            AccountApi request = pending;
+            if (request != null) request.cancel();
+        }
     }
-
-    private Restore restore;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -255,19 +280,6 @@ public class LoginActivity extends AppCompatActivity {
             submit();
             return true;
         });
-        if (services == appServices) {
-            restore = new androidx.lifecycle.ViewModelProvider(this).get(Restore.class);
-            restore.check(sessions);
-            restore.done.observe(this, complete -> {
-                if (isFinishing() || isDestroyed()) return;
-                setSubmitting(!complete);
-                if (!complete) login.setText(R.string.auth_account_wait);
-                else if (restore.verified != null && restore.verified == sessions.currentHandle()) {
-                    appServices.acceptSession(this, restore.verified);
-                    restore.verified = null;
-                }
-            });
-        }
     }
 
     private void clearErrorOnEdit(TextInputEditText field, TextInputLayout layout) {
@@ -412,7 +424,6 @@ public class LoginActivity extends AppCompatActivity {
 
     @Override protected void onStart() {
         super.onStart();
-        if (restore != null && Boolean.FALSE.equals(restore.done.getValue())) setSubmitting(true);
         if (retryAt != 0) updateCountdown();
     }
 

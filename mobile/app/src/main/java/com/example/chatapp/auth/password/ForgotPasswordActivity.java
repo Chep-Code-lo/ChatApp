@@ -4,6 +4,7 @@ import com.example.chatapp.auth.AuthValidator;
 
 import androidx.lifecycle.ViewModelProvider;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.widget.EditText;
 
 import com.example.chatapp.R;
@@ -26,7 +27,8 @@ public class ForgotPasswordActivity extends RecoveryActivity {
         flow.result().observe(this, result -> {
             if (result == null || isFinishing()) return;
             flow.consume();
-            retryAt = result.retryAt;
+            long wait = result.retryAt - System.currentTimeMillis();
+            retryAt = wait > 0 ? SystemClock.elapsedRealtime() + wait : 0;
             render();
             if (result.challenge != null) startActivity(OtpActivity.intent(this, result.challenge));
             else show(result.message);
@@ -34,7 +36,7 @@ public class ForgotPasswordActivity extends RecoveryActivity {
     }
 
     @Override void submit() {
-        if (flow.busy() || retryAt > System.currentTimeMillis()) return;
+        if (flow.busy() || retryAt > SystemClock.elapsedRealtime()) return;
         String number = phone.getText().toString();
         if (!AuthValidator.hasPhoneSyntax(number)) {
             phoneLayout.setError(getString(number.isBlank()
@@ -49,7 +51,7 @@ public class ForgotPasswordActivity extends RecoveryActivity {
 
     private void render() {
         submitButton.removeCallbacks(countdown);
-        long left = retryAt - System.currentTimeMillis();
+        long left = retryAt - SystemClock.elapsedRealtime();
         phoneLayout.setEnabled(!flow.busy());
         submitButton.setEnabled(!flow.busy() && left <= 0);
         if (left > 0) {

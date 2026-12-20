@@ -1,6 +1,7 @@
 package com.example.chatapp.auth;
 
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
@@ -66,13 +67,14 @@ public class RegisterActivity extends AppCompatActivity {
         flow.result().observe(this, reply -> {
             if (reply == null || isFinishing()) return;
             flow.consume();
-            retryAt = reply.retryAt;
+            long wait = reply.retryAt - System.currentTimeMillis();
+            retryAt = wait > 0 ? SystemClock.elapsedRealtime() + wait : 0;
             render();
             if (reply.challenge != null) {
                 input(password).getText().clear();
                 input(confirmation).getText().clear();
                 otp.launch(OtpActivity.intent(this, reply.challenge));
-            } else if (retryAt <= System.currentTimeMillis()) {
+            } else if (retryAt <= SystemClock.elapsedRealtime()) {
                 status.setText(reply.message);
                 status.setVisibility(View.VISIBLE);
             }
@@ -95,21 +97,22 @@ public class RegisterActivity extends AppCompatActivity {
             @Override public void afterTextChanged(Editable value) {
                 field.setError(null);
                 if (field == password) confirmation.setError(null);
-                if (retryAt <= System.currentTimeMillis()) status.setVisibility(View.GONE);
+                if (retryAt <= SystemClock.elapsedRealtime()) status.setVisibility(View.GONE);
             }
         });
     }
 
     private void submit() {
-        if (flow.busy() || retryAt > System.currentTimeMillis()) return;
+        if (flow.busy() || retryAt > SystemClock.elapsedRealtime()) return;
         String number = input(phone).getText().toString();
+        String address = input(email).getText().toString().strip();
         Editable secret = input(password).getText();
         Editable repeated = input(confirmation).getText();
         name.setError(AuthValidator.validName(input(name).getText().toString())
                 ? null : getString(R.string.auth_register_name_error));
         phone.setError(AuthValidator.hasPhoneSyntax(number) ? null : getString(number.isBlank()
                 ? R.string.auth_phone_required : R.string.auth_phone_invalid));
-        email.setError(AuthValidator.validEmail(input(email).getText().toString())
+        email.setError(AuthValidator.validEmail(address)
                 ? null : getString(R.string.auth_email_error));
         password.setError(AuthValidator.validPassword(secret)
                 ? null : getString(R.string.auth_password_hint));
@@ -122,14 +125,13 @@ public class RegisterActivity extends AppCompatActivity {
             }
         }
         status.setVisibility(View.GONE);
-        flow.register(input(name).getText().toString(), number,
-                input(email).getText().toString(), secret.toString());
+        flow.register(input(name).getText().toString(), number, address, secret.toString());
         render();
     }
 
     private void render() {
         submitButton.removeCallbacks(countdown);
-        long remaining = retryAt - System.currentTimeMillis();
+        long remaining = retryAt - SystemClock.elapsedRealtime();
         boolean busy = flow.busy();
         for (TextInputLayout field : new TextInputLayout[]{name, phone, email, password, confirmation})
             field.setEnabled(!busy);
