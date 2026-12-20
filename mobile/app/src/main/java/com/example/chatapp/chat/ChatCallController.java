@@ -7,7 +7,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
-import androidx.appcompat.app.AlertDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.lifecycle.AndroidViewModel;
 import com.example.chatapp.R;
@@ -31,7 +30,8 @@ public final class ChatCallController extends AndroidViewModel {
     private final Runnable controlTimeout = this::controlExpired;
     private DirectVoicePeer peer;
     private Call pendingIce;
-    private AlertDialog callDialog;
+    private CallSheet callDialog;
+    private long remoteUser, connectedSince;
     private long callId;
     private long mediaConsentCall;
     private String callStatus;
@@ -121,7 +121,8 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     boolean isActive() {
-        return starting || callId != 0;
+        ChatActivity host = screen();
+        return starting || callId != 0 || (host != null && host.rooms != null && host.rooms.active());
     }
 
     private void runCall(ChatActivity.Work<JSONObject> operation, Consumer<JSONObject> success, Runnable error) {
@@ -302,7 +303,7 @@ public final class ChatCallController extends AndroidViewModel {
         }, this::callError);
     }
 
-    private static int switchCallStatus(String status) {
+    static int switchCallStatus(String status) {
         switch (status) {
             case "MISSED": return R.string.chat_call_missed;
             case "REJECTED": return R.string.chat_call_rejected;
@@ -375,6 +376,7 @@ public final class ChatCallController extends AndroidViewModel {
         if (ending || ("RINGING".equals(status) && (peer != null || pendingIce != null))) {
             return;
         }
+        if (screen() != null && screen().rooms != null && screen().rooms.active()) return;
         long origin = ChatData.id(call, "callerId");
         long destination = ChatData.id(call, "calleeId");
         boolean outgoing = origin == session.user;
@@ -392,6 +394,8 @@ public final class ChatCallController extends AndroidViewModel {
         }
         callId = id;
         caller = outgoing;
+        remoteUser = outgoing ? destination : origin;
+        if ("CONNECTED".equals(status) && connectedSince == 0) connectedSince = android.os.SystemClock.elapsedRealtime();
         boolean changed = !status.equals(callStatus);
         callStatus = status;
         if (changed) scheduleDeadline(call);
@@ -413,32 +417,30 @@ public final class ChatCallController extends AndroidViewModel {
         long id = callId;
         audioChanged(id != 0 && !"RINGING".equals(callStatus));
         if (id == 0 || callStatus == null) return;
-        if ("RINGING".equals(callStatus)) {
-            var dialog = new MaterialAlertDialogBuilder(activity).setCancelable(false)
-                    .setMessage(caller ? R.string.chat_call_outgoing : R.string.chat_call_incoming)
-                    .setNegativeButton(caller ? android.R.string.cancel : R.string.chat_call_reject,
-                            (view, button) -> updateCall(id, caller ? "CANCEL" : "REJECT"));
-            if (!caller) {
-                dialog.setPositiveButton(R.string.chat_call_accept, null);
+        boolean ringing = "RINGING".equals(callStatus);
+        boolean incoming = ringing && !caller;
+        CallSheet controls = new CallSheet(activity);
+        callDialog = controls;
+        long user = remoteUser;
+        controls.identity(activity.getString(R.string.chat_call),0);
+        activity.run(() -> activity.get("/users/" + user), person -> {
+            if (controls == callDialog && person != null && person.optLong("userId") == user
+                    && !person.optString("displayName").isBlank()) {
+                controls.identity(person.optString("displayName"),person.optLong("avatarFileId"));
             }
-            callDialog = dialog.show();
-            if (!caller) {
-                PushCoordinator.get(activity).callHandled(session.source, id);
-                // Keep the prompt available if Android denies microphone access.
-                callDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(button ->
-                        activity.withMicrophone(() -> {
-                            if (id != callId || !"RINGING".equals(callStatus)) return;
-                            dismiss();
-                            updateCall(id, "ACCEPT");
-                        }));
-            }
-            return;
-        }
-        View controls = activity.getLayoutInflater().inflate(R.layout.media_call_controls, null);
-        callDialog = new MaterialAlertDialogBuilder(activity).setCancelable(false)
-                .setMessage("CONNECTED".equals(callStatus) ? R.string.chat_call_connected : R.string.chat_call_connecting)
-                .setView(controls)
-                .setNegativeButton(R.string.chat_call_end, (view, button) -> updateCall(id, "END")).show();
+        }, () -> {});
+        if (incoming) PushCoordinator.get(activity).callHandled(session.source, id);
+        controls.state(false, incoming, !ringing, incoming ? R.string.chat_call_incoming
+                : ringing ? R.string.chat_call_outgoing : connectedSince > 0 ? 0 : R.string.chat_call_connecting,
+                connectedSince, () -> activity.withMicrophone(() -> {
+                    if (id != callId || !"RINGING".equals(callStatus)) return;
+                    dismiss();
+                    updateCall(id, "ACCEPT");
+                }), () -> {
+                    if (id != callId || controls != callDialog) return;
+                    dismiss();
+                    updateCall(id, ringing ? caller ? "CANCEL" : "REJECT" : "END");
+                });
         controls.findViewById(R.id.mediaCallMicButton).setOnClickListener(view -> {
             if (id != callId || peer == null) return;
             if (!peer.toggleMicrophone()) audioError();
@@ -640,6 +642,8 @@ public final class ChatCallController extends AndroidViewModel {
         ending = false;
         deciding = false;
         outgoingId = null;
+        if (callId != 0 && screen() != null) screen().refreshCallHistory();
+        remoteUser = connectedSince = 0;
         callId = 0;
         mediaConsentCall = 0;
         callStatus = null;

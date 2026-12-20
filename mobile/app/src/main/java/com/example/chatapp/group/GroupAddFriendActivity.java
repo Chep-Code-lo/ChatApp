@@ -237,7 +237,7 @@ public class GroupAddFriendActivity extends GroupActivity {
             String title = null;
             if (chatId > 0) {
                 JSONObject detail = get("/groups/" + chatId);
-                String role = detail.getJSONObject("group").getString("role");
+                String role = viewerRole(detail, accountId());
                 if (detail.getLong("conversationId") != chatId
                         || !GroupMemberPolicy.canAdd("ACTIVE".equals(detail.getString("status")), role)) return null;
                 title = detail.getString("name");

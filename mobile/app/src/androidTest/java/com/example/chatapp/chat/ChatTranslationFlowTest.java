@@ -47,6 +47,22 @@ public class ChatTranslationFlowTest {
     private volatile int getStatus = 200;
     private volatile int postStatus = 200;
     private volatile String returnedId = "42";
+    private boolean useSettings;
+
+    @Test public void savedLanguageTranslatesOnExplicitRequestWithoutPickingAgain() {
+        useSettings = true;
+        try (var screen = launch()) {
+            await(screen, "message", host -> {
+                View bubble = host.findViewById(R.id.chatMessageBubble);
+                return bubble != null && bubble.isShown() && bubble.performLongClick();
+            });
+            assertEquals(0, requests.size());
+            onView(withText(R.string.chat_translate_message)).inRoot(isDialog()).perform(click());
+            verifyAndHide(screen, R.id.chatTranslationText, "Xin chào");
+            assertEquals(1, requests.size());
+            assertEquals("vi", requests.get(0).url().queryParameter("targetLanguage"));
+        }
+    }
 
     @After public void clearSession() {
         runner.runOnMainSync(ChatActivity::clearSession);
@@ -120,6 +136,8 @@ public class ChatTranslationFlowTest {
             body = "{\"items\":[{\"conversationId\":\"17\",\"messageId\":\"42\",\"sender\":{\"userId\":\"3\","
                     + "\"displayName\":\"Lan\"},\"type\":\"TEXT\",\"text\":\"Hello\",\"attachments\":[],"
                     + "\"createdAt\":\"2026-12-17T18:15:45Z\"}],\"syncCursor\":\"s42\",\"hasMore\":false}";
+        } else if (useSettings && "/api/v1/users/me/settings".equals(path)) {
+            body = "{\"translationLanguage\":\"vi\"}";
         } else if (LANGUAGES.equals(path)) {
             body = "en".equals(request.url().queryParameter("cursor"))
                     ? "{\"items\":[{\"code\":\"vi\",\"displayName\":\"Tiếng Việt\"}],\"hasMore\":false}"

@@ -63,8 +63,9 @@ public class CallRepository {
     }
 
     public List<Long> busy(long a, long b) {
-        return jdbc.sql("SELECT user_id FROM active_calls WHERE user_id IN (?,?)")
-                .params(a,b).query(Long.class).list();
+        return jdbc.sql("SELECT user_id FROM active_calls WHERE user_id IN (?,?) "
+                        + "UNION SELECT joined_user FROM call_room_members WHERE joined_user IN (?,?)")
+                .params(a,b,a,b).query(Long.class).list();
     }
 
     public long create(CurrentUser caller, long callee, String key) {

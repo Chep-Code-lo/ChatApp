@@ -75,9 +75,9 @@ public class ChatReplyFlowTest {
                 2, () -> "fixture", List.of(), offline));
         Intent launch = group ? new Intent(context, GroupConversationActivity.class).putExtra("chat_id", "17")
                 : ChatConversationActivity.intent(context, 17, 0);
-        int listId = group ? R.id.groupMessagesRecycler : R.id.chatMessagesList;
-        int inputId = group ? R.id.groupMessageInput : R.id.chatMessageInput;
-        int sendId = group ? R.id.groupSendButton : R.id.chatSendButton;
+        int listId = R.id.chatMessagesList;
+        int inputId = R.id.chatMessageInput;
+        int sendId = R.id.chatSendButton;
         try (ActivityScenario<ChatConversationActivity> screen = ActivityScenario.launch(launch)) {
             // 60 is a reply to 22. Long-pressing 60 should target 60 itself.
             await(screen, "latest message", activity -> {
@@ -94,6 +94,9 @@ public class ChatReplyFlowTest {
             onView(withText(R.string.chat_message_reply)).inRoot(isDialog()).perform(click());
             await(screen, "reply preview", activity -> {
                 if (!activity.findViewById(R.id.chatReplyPanel).isShown()) return false;
+                assertFalse(activity.findViewById(R.id.chatRecordButton).isEnabled());
+                assertFalse(activity.findViewById(R.id.chatPhotoButton).isEnabled());
+                assertFalse(activity.findViewById(R.id.chatAttachButton).isEnabled());
                 assertTrue(activity.<TextView>findViewById(R.id.chatReplySender).getText().toString().contains("Lan"));
                 assertEquals("Row 60", activity.<TextView>findViewById(R.id.chatReplyPreview).getText().toString());
                 assertTrue(activity.findViewById(R.id.chatReplyCancel).performClick());
@@ -102,6 +105,9 @@ public class ChatReplyFlowTest {
             await(screen, "cancel without losing the draft", activity -> {
                 View latest = visibleRow(activity.findViewById(listId), 60);
                 if (latest == null || activity.findViewById(R.id.chatReplyPanel).isShown()) return false;
+                assertTrue(activity.findViewById(R.id.chatRecordButton).isEnabled());
+                assertTrue(activity.findViewById(R.id.chatPhotoButton).isEnabled());
+                assertTrue(activity.findViewById(R.id.chatAttachButton).isEnabled());
                 assertEquals(REPLY, activity.<EditText>findViewById(inputId).getText().toString());
                 assertTrue(latest.findViewById(R.id.chatMessageBubble).performLongClick());
                 return true;

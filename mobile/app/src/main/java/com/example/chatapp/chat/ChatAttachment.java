@@ -1,6 +1,10 @@
 package com.example.chatapp.chat;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -34,11 +38,21 @@ final class ChatAttachment {
                 && VoiceSendState.validFileId(fileId);
     }
 
-    static ChatAttachment fromMessage(JSONObject message) {
-        String type = message.optString("type");
+    static List<ChatAttachment> fromMessage(JSONObject message) {
         JSONArray files = message.optJSONArray("attachments");
-        if (files == null || files.length() != 1) return null;
-        JSONObject file = files.optJSONObject(0);
+        if (files == null || files.length() == 0 || files.length() > 10) return List.of();
+        List<ChatAttachment> result = new ArrayList<>(files.length());
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < files.length(); i++) {
+            ChatAttachment file = parse(message, files.optJSONObject(i));
+            if (file == null || !seen.add(file.fileId)) return List.of();
+            result.add(file);
+        }
+        return List.copyOf(result);
+    }
+
+    private static ChatAttachment parse(JSONObject message, JSONObject file) {
+        String type = message.optString("type");
         if (file == null || !type.equals(file.opt("kind")) || !(file.opt("fileId") instanceof String)) return null;
         String id = file.optString("fileId");
         if (!valid(id, type)) return null;

@@ -10,17 +10,35 @@
                     </com.google.android.material.card.MaterialCardView>
                     <TextView android:id="@+id/groupDetailName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Headline22" android:maxLines="3"/>
                     <TextView android:id="@+id/groupDetailCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_accent_text"/>
+                    <LinearLayout
+                        android:id="@+id/groupEditActions"
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp" android:orientation="horizontal"
+                        android:baselineAligned="false"
+                        android:visibility="gone">
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/groupRenameButton" style="@style/Widget.Luma.OutlinedButton"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:minHeight="48dp"
+                            android:paddingHorizontal="8dp" android:textSize="13sp"
+                            android:text="@string/group_rename"/>
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/groupChangePhotoButton" style="@style/Widget.Luma.OutlinedButton"
+                            android:layout_width="0dp" android:layout_height="match_parent"
+                            android:layout_weight="1" android:minHeight="48dp" android:layout_marginStart="10dp"
+                            android:paddingHorizontal="8dp" android:textSize="13sp"
+                            android:text="@string/group_change_avatar"/>
+                    </LinearLayout>
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/groupEditButton" style="@style/Widget.Luma.OutlinedButton"
+                        android:id="@+id/groupDeletePhotoButton" style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp" android:minHeight="48dp"
-                        android:text="@string/group_edit" android:textColor="@color/luma_text"
-                        android:visibility="gone"/>
+                        android:minHeight="48dp" android:text="@string/group_delete_avatar"
+                        android:textColor="@color/luma_danger" android:visibility="gone"/>
                     </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal">
-                <com.google.android.material.button.MaterialButton android:id="@+id/groupDetailAddMemberButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="0dp" android:layout_height="54dp" android:layout_weight="1" android:text="@string/group_ui_add_members" app:icon="@drawable/lucide_plus" app:iconTint="@color/luma_on_accent" app:iconGravity="textStart"/>
-                <com.google.android.material.button.MaterialButton android:id="@+id/groupDetailInviteButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="0dp" android:layout_height="54dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="@string/group_ui_share_invite" app:icon="@drawable/lucide_send" app:iconTint="@color/luma_text" app:iconGravity="textStart"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:orientation="horizontal" android:baselineAligned="false">
+                <com.google.android.material.button.MaterialButton android:id="@+id/groupDetailAddMemberButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="0dp" android:layout_height="match_parent" android:minHeight="54dp" android:paddingHorizontal="8dp" android:layout_weight="1" android:text="@string/group_ui_add_members" app:icon="@drawable/lucide_plus" app:iconTint="@color/luma_on_accent" app:iconGravity="textStart"/>
+                <com.google.android.material.button.MaterialButton android:id="@+id/groupDetailInviteButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="0dp" android:layout_height="match_parent" android:minHeight="54dp" android:paddingHorizontal="8dp" android:layout_weight="1" android:layout_marginStart="12dp" android:text="@string/group_ui_share_invite" app:icon="@drawable/lucide_send" app:iconTint="@color/luma_text" app:iconGravity="textStart"/>
             </LinearLayout>
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:text="@string/group_ui_member_list" android:textAppearance="@style/Text.Luma.Caption11" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_secondary"/>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="78dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingTop="12dp" android:paddingBottom="12dp">

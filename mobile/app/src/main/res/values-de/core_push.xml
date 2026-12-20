@@ -3,4 +3,8 @@
     <string name="core_push_messages">Neue Nachrichten</string>
     <string name="core_push_calls">Eingehende Anrufe</string>
     <string name="core_push_message">Du hast eine neue Nachricht.</string>
+    <string name="core_push_preview">Vorschau für Benachrichtigungen</string>
+    <string name="core_push_preview_hint">Absender und Inhalt auf diesem Gerät anzeigen.</string>
+    <string name="core_push_reaction">Jemand hat auf deine Nachricht reagiert.</string>
+    <string name="core_push_reaction_preview">Hat mit %1$s auf deine Nachricht reagiert.</string>
 </resources>

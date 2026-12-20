@@ -3,6 +3,8 @@ package com.example.chatapp.group;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
+import com.example.chatapp.R;
 import com.example.chatapp.chat.ChatConversationActivity;
 
 public final class GroupConversationActivity extends ChatConversationActivity {
@@ -24,5 +26,13 @@ public final class GroupConversationActivity extends ChatConversationActivity {
             return;
         }
         showConversation(id, getIntent().getLongExtra(MESSAGE_ID, 0), true);
+        // Group management must remain reachable even if message history is unavailable.
+        View.OnClickListener details = view -> {
+            if (sessionIdentity() != null && !isFinishing()) {
+                startActivity(GroupDetailActivity.intent(this, id).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP));
+            }
+        };
+        findViewById(R.id.chatConversationAvatar).setOnClickListener(details);
+        findViewById(R.id.toolbarTitle).setOnClickListener(details);
     }
 }

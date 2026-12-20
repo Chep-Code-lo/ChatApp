@@ -1,6 +1,7 @@
 package com.example.chatapp.chat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
@@ -73,18 +74,25 @@ public class ChatAttachmentFlowTest {
     private final List<String> payloads = new CopyOnWriteArrayList<>();
     private volatile JSONObject saved;
     private byte[] thumbnail;
+    private final AtomicInteger thumbnailReads = new AtomicInteger();
+    private boolean deferred;
     private volatile String groupDetail;
+    private final AtomicInteger documents = new AtomicInteger();
+    private final AtomicInteger photos = new AtomicInteger();
     private Uri document;
     private final Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
         @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
-            if (!Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) return null;
-            return new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().setData(document));
+            if (Intent.ACTION_OPEN_DOCUMENT.equals(intent.getAction())) documents.incrementAndGet();
+            else if (MediaStore.ACTION_PICK_IMAGES.equals(intent.getAction())) photos.incrementAndGet();
+            else return null;
+            return document == null ? new Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null)
+                    : new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().setData(document));
         }
     };
 
     @After public void cleanup() {
         release.countDown();
-        if (document != null) runner.removeMonitor(picker);
+        runner.removeMonitor(picker);
         runner.runOnMainSync(ChatActivity::clearSession);
         if (document != null) runner.getTargetContext().getContentResolver().delete(document, null, null);
     }
@@ -112,17 +120,18 @@ public class ChatAttachmentFlowTest {
         }
         runner.addMonitor(picker);
         await(screen, "attachment button", host -> {
-            View attach = host.findViewById(groupDetail == null ? R.id.chatAttachButton : R.id.groupAttachmentButton);
+            View attach = host.findViewById(R.id.chatAttachButton);
             if (!attach.isShown() || !attach.isEnabled()) return false;
             assertTrue(attach.performClick());
             attach.performClick();
             return true;
         });
-        await(screen, "picker", host -> host.getSupportFragmentManager().findFragmentByTag("media.picker") != null
-                && dialog(host).findViewById(R.id.mediaDocumentButton).performClick());
         await(screen, "document preview", host -> {
-            View confirm = dialog(host).findViewById(R.id.mediaUploadConfirm);
+            View confirm = host.findViewById(R.id.mediaUploadConfirm);
+            if (confirm == null) return false;
             if (!confirm.isShown() || !confirm.isEnabled()) return false;
+            assertNull(host.findViewById(R.id.mediaPickerOptions));
+            assertFalse(host.findViewById(R.id.chatComposerBar).isShown());
             assertTrue(confirm.performClick());
             confirm.performClick();
             return true;
@@ -130,7 +139,17 @@ public class ChatAttachmentFlowTest {
         assertTrue(uploading.await(15, TimeUnit.SECONDS));
     }
 
+    @Test public void pendingThumbnailRetriesAfterNotFound() throws Exception {
+        deferred = true;
+        videoWithCaption();
+        assertTrue(thumbnailReads.get() >= 2);
+    }
+
     @Test public void incomingVideoShowsAuthenticatedThumbnailAndCaption() throws Exception {
+        videoWithCaption();
+    }
+
+    private void videoWithCaption() throws Exception {
         login(2);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         Bitmap preview = Bitmap.createBitmap(8, 4, Bitmap.Config.ARGB_8888);
@@ -138,7 +157,7 @@ public class ChatAttachmentFlowTest {
         thumbnail = bytes.toByteArray();
         JSONObject video = new JSONObject().put("fileId", FILE_ID).put("kind", "VIDEO")
                 .put("originalName", "clip.mp4").put("mimeType", "video/mp4")
-                .put("sizeBytes", 4096).put("thumbnailAvailable", true);
+                .put("sizeBytes", 4096).put("thumbnailAvailable", !deferred);
         saved = new JSONObject().put("conversationId", "17").put("messageId", "61")
                 .put("sender", new JSONObject().put("userId", "3").put("displayName", "Peer"))
                 .put("type", "VIDEO").put("text", "Caption").put("attachments", new JSONArray().put(video))
@@ -158,17 +177,34 @@ public class ChatAttachmentFlowTest {
         assertTrue(payloads.isEmpty());
     }
 
+    @Test public void secondFileOpensItsOwnPreviewInServerOrder() throws Exception {
+        openFile(true);
+    }
+
     @Test public void receivedFileOpensAuthenticatedRangePreviewFromBubble() throws Exception {
+        openFile(false);
+    }
+
+    private void openFile(boolean multiple) throws Exception {
         login(2);
         JSONObject file = new JSONObject().put("fileId", FILE_ID).put("kind", "FILE")
                 .put("originalName", "note.txt").put("mimeType", "text/plain").put("sizeBytes", 5);
+        JSONArray attachments = new JSONArray();
+        if (multiple) attachments.put(new JSONObject(file.toString())
+                .put("fileId", "9007199254740994").put("originalName", "first.txt"));
         saved = new JSONObject().put("conversationId", "17").put("messageId", "61")
                 .put("sender", new JSONObject().put("userId", "3")).put("type", "FILE")
-                .put("attachments", new JSONArray().put(file)).put("createdAt", "2026-12-17T18:15:45Z");
+                .put("attachments", attachments.put(file)).put("createdAt", "2026-12-17T18:15:45Z");
         try (ActivityScenario<ChatConversationActivity> screen = room()) {
             await(screen, "open file", host -> {
                 View row = firstRow(host.findViewById(R.id.chatMessagesList));
-                return row != null && row.findViewById(R.id.chatMessageAttachment).performClick();
+                if (row == null) return false;
+                android.view.ViewGroup files = row.findViewById(R.id.chatMessageAttachments);
+                assertEquals(multiple ? 2 : 1, files.getChildCount());
+                View selected = files.getChildAt(files.getChildCount() - 1);
+                assertEquals("note.txt", selected.<TextView>findViewById(R.id.chatMessageAttachmentName)
+                        .getText().toString());
+                return selected.findViewById(R.id.chatMessageAttachment).performClick();
             });
             await(screen, "verified download", host -> {
                 for (View window : WindowInspector.getGlobalWindowViews()) {
@@ -210,20 +246,74 @@ public class ChatAttachmentFlowTest {
         assertTrue(payloads.isEmpty());
     }
 
-    @Test public void groupVoiceChecksMembershipAgainBeforeOpeningRecorder() throws Exception {
+    @Test public void groupPhotoPreviewSurvivesRotationAndDiscardKeepsText() throws Exception {
+        groupDetail = group("ACTIVE", true);
+        checkPhotoPreview();
+        assertEquals(1, groupChecks.get());
+    }
+
+    @Test public void directPhotoPreviewSurvivesRotationAndDiscardKeepsText() throws Exception {
+        checkPhotoPreview();
+        assertEquals(0, groupChecks.get());
+    }
+
+    private void checkPhotoPreview() throws Exception {
+        login(2);
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME, "composer-" + System.nanoTime() + ".jpg");
+        values.put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg");
+        values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        document = context.getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        assertNotNull(document);
+        Bitmap image = Bitmap.createBitmap(64, 48, Bitmap.Config.ARGB_8888);
+        image.eraseColor(0xff7a91c2);
+        try (OutputStream out = context.getContentResolver().openOutputStream(document)) {
+            assertTrue(image.compress(Bitmap.CompressFormat.JPEG, 90, out));
+        } finally {
+            image.recycle();
+        }
+        runner.addMonitor(picker);
+        try (ActivityScenario<ChatConversationActivity> screen = room()) {
+            await(screen, "photo shortcut", host -> {
+                View photo = host.findViewById(R.id.chatPhotoButton);
+                if (!photo.isShown() || !photo.isEnabled()) return false;
+                host.<TextView>findViewById(R.id.chatMessageInput).setText("Draft");
+                assertTrue(host.findViewById(R.id.chatRecordButton).isShown());
+                assertTrue(host.findViewById(R.id.chatAttachButton).isShown());
+                return photo.performClick();
+            });
+            await(screen, "inline thumbnail", host -> {
+                ImageView thumbnail = host.findViewById(R.id.mediaUploadImage);
+                return thumbnail != null && thumbnail.isShown() && thumbnail.getDrawable() != null
+                        && host.findViewById(R.id.mediaUploadConfirm).isShown();
+            });
+            screen.recreate();
+            await(screen, "restored preview", host -> {
+                View preview = host.findViewById(R.id.mediaUploadImage);
+                if (preview == null || !preview.isShown()) return false;
+                assertNull(host.findViewById(R.id.mediaPickerOptions));
+                assertFalse(host.findViewById(R.id.chatComposerBar).isShown());
+                return host.findViewById(R.id.mediaUploadDiscard).performClick();
+            });
+            await(screen, "restored text draft", host -> host.findViewById(R.id.chatComposerBar).isShown()
+                    && "Draft".contentEquals(host.<TextView>findViewById(R.id.chatMessageInput).getText()));
+        }
+        assertEquals(1, photos.get());
+        assertEquals(0, documents.get());
+        assertEquals(0, uploads.get());
+        assertTrue(payloads.isEmpty());
+    }
+
+    @Test public void groupMicChecksMembershipOnceWithoutOpeningTheAttachmentMenu() throws Exception {
         runner.getUiAutomation().grantRuntimePermission(context.getPackageName(), android.Manifest.permission.RECORD_AUDIO);
         login(2);
         groupDetail = group("ACTIVE", true);
         try (ActivityScenario<ChatConversationActivity> screen = room()) {
-            await(screen, "group picker", host -> {
-                View button = host.findViewById(R.id.groupAttachmentButton);
-                return button.isEnabled() && button.performClick();
+            await(screen, "group mic", host -> {
+                View record = host.findViewById(R.id.chatRecordButton);
+                return record.isShown() && record.isEnabled() && record.performClick();
             });
-            await(screen, "group voice", host -> {
-                if (host.getSupportFragmentManager().findFragmentByTag("media.picker") == null) return false;
-                View record = dialog(host).findViewById(R.id.mediaRecordButton);
-                return record.isShown() && record.performClick();
-            });
+            screen.onActivity(host -> assertNull(host.getSupportFragmentManager().findFragmentByTag("media.picker")));
             await(screen, "recording", host -> {
                 for (View window : WindowInspector.getGlobalWindowViews()) {
                     TextView stop = window.findViewById(android.R.id.button1);
@@ -235,7 +325,7 @@ public class ChatAttachmentFlowTest {
                 return false;
             });
         }
-        assertEquals(2, groupChecks.get());
+        assertEquals(1, groupChecks.get());
         assertEquals(0, uploads.get());
     }
 
@@ -250,7 +340,7 @@ public class ChatAttachmentFlowTest {
             beginUpload(screen);
             release.countDown();
             await(screen, "group conflict", host -> {
-                View row = firstRow(host.findViewById(R.id.groupMessagesRecycler));
+                View row = firstRow(host.findViewById(R.id.chatMessagesList));
                 if (row == null) return false;
                 TextView status = row.findViewById(R.id.chatMessageStatus);
                 return host.getString(R.string.chat_failed_details).contentEquals(status.getText())
@@ -288,9 +378,10 @@ public class ChatAttachmentFlowTest {
     private void checkGroup(String status, boolean member) throws Exception {
         login(2);
         groupDetail = group(status, member);
+        runner.addMonitor(picker);
         try (ActivityScenario<ChatConversationActivity> screen = room()) {
             await(screen, "group attachment button", host -> {
-                View button = host.findViewById(R.id.groupAttachmentButton);
+                View button = host.findViewById(R.id.chatAttachButton);
                 return button.isShown() && button.isEnabled() && button.performClick();
             });
             if (!member) {
@@ -300,13 +391,16 @@ public class ChatAttachmentFlowTest {
                 }
                 assertEquals(Lifecycle.State.DESTROYED, screen.getState());
             } else if ("CLOSED".equals(status)) {
-                await(screen, "closed group", host -> !host.findViewById(R.id.groupAttachmentButton).isEnabled()
+                await(screen, "closed group", host -> !host.findViewById(R.id.chatAttachButton).isEnabled()
+                        && !host.findViewById(R.id.chatRecordButton).isEnabled()
+                        && !host.findViewById(R.id.chatPhotoButton).isEnabled()
                         && host.getString(R.string.group_members_closed).contentEquals(
-                                host.<TextView>findViewById(R.id.groupConversationStatus).getText()));
+                                host.<TextView>findViewById(R.id.toolbarSubtitle).getText()));
                 screen.onActivity(host -> assertNull(host.getSupportFragmentManager().findFragmentByTag("media.picker")));
             } else {
-                await(screen, "active group picker", host ->
-                        host.getSupportFragmentManager().findFragmentByTag("media.picker") != null);
+                await(screen, "cancelled document picker", host -> documents.get() == 1
+                        && host.getSupportFragmentManager().findFragmentByTag("media.picker") == null
+                        && host.findViewById(R.id.chatComposerBar).isShown());
             }
         }
         assertEquals(1, groupChecks.get());
@@ -399,6 +493,7 @@ public class ChatAttachmentFlowTest {
             }
             if (thumbnail != null && "GET".equals(request.method())
                     && ("/api/v1/files/" + FILE_ID + "/thumbnail").equals(path)) {
+                if (thumbnailReads.incrementAndGet() == 1 && deferred) return reply(request, 404, "{}");
                 return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("fixture")
                         .code(200).body(ResponseBody.create(thumbnail, MediaType.get("image/jpeg"))).build();
             }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">刪除</string>
+    <string name="voice_recording">正在錄音</string>
+    <string name="voice_transcribe">語音轉文字</string>
+    <string name="voice_transcribing">正在轉文字…</string>
+    <string name="voice_offline_unavailable">無法使用離線語音辨識，請檢查裝置上的語言包。</string>
+    <string name="voice_transcribe_failed">未辨識到語音，請點一下重試。</string>
+</resources>

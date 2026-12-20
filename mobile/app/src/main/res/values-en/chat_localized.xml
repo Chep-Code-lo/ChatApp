@@ -1,0 +1,34 @@
+<resources>
+    <string name="chat_forward_count">%1$d of 5 chats selected</string>
+    <string name="chat_forward_group">Group · %1$s</string>
+    <string name="chat_forward_direct">Direct · %1$s</string>
+    <string name="chat_forward_more">Load more</string>
+    <string name="chat_forward_max">Select up to 5 chats.</string>
+    <string name="chat_forward_sent">Message forwarded.</string>
+    <string name="chat_forward_retry">Delivery unconfirmed. Tap Retry to check and resend safely.</string>
+    <string name="chat_forward_limit">You’re sending too fast. Wait a moment and try again.</string>
+    <string name="chat_forward_conflict">Forwarding ID already in use. Check your messages.</string>
+    <string name="chat_forward_rejected">Couldn’t forward. Check the original message and the selected chats.</string>
+    <string name="chat_message_actions">Message options</string>
+    <string name="chat_forwarded_by">Forwarded from %1$s</string>
+    <string name="chat_reactions">People who reacted</string>
+    <string name="chat_reaction_remove">Remove my reaction</string>
+    <string name="chat_reaction_view">View %1$s reactions</string>
+    <string name="chat_reaction_person">%1$s　%2$s</string>
+    <string name="chat_reaction_self">%1$s (you)</string>
+    <string name="chat_reaction_more">Show more</string>
+    <string name="chat_reaction_loading">Loading reactions…</string>
+    <string name="chat_reaction_empty">No reactions yet.</string>
+    <string name="chat_reaction_changed">Reactions changed. Refresh to see the latest list.</string>
+    <string name="chat_reaction_failed">Couldn’t update reaction. Try again.</string>
+    <string name="chat_reaction_read_failed">Couldn’t load reactions.</string>
+    <string name="chat_reaction_rate">Too many actions. Try again later.</string>
+    <string name="chat_reaction_sync_failed">Changes saved. Couldn’t refresh reaction counts.</string>
+    <string name="chat_translation_loading_languages">Loading languages…</string>
+    <string name="chat_translation_languages_failed">Couldn’t load languages. Try again later.</string>
+    <string name="chat_translation_unavailable">Translation is temporarily unavailable. Try again later.</string>
+    <string name="chat_translation_not_found">Message unavailable or you no longer have access.</string>
+    <string name="chat_translation_limited">Translation limit reached. Try again later.</string>
+    <string name="chat_translation_wait">Translation limit reached. Try again in %1$d s.</string>
+    <string name="chat_translation_invalid">Can’t translate this message into the selected language.</string>
+</resources>

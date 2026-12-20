@@ -23,6 +23,24 @@ public class ConversationRowTest {
     }
 
     @Test
+    public void avatarUsesContactIdButNeverTreatsConversationIdAsUserId() {
+        assertEquals(42, row(USERS, 0, 0).profileUserId);
+        assertEquals(0, row(CONVERSATIONS, 0, 0).profileUserId);
+    }
+
+    @Test
+    public void groupSearchAvatarRebindsWhenSenderChangesEvenWithSameNameAndPhoto() {
+        ConversationRow first = new ConversationRow(MESSAGES, ConversationRow.Type.GROUP,
+                42, 11, "An", "Hi", "", 0, 0, 7);
+        ConversationRow second = new ConversationRow(MESSAGES, ConversationRow.Type.GROUP,
+                42, 11, "An", "Hi", "", 0, 0, 8);
+        assertEquals(7, first.profileUserId);
+        assertEquals(8, second.profileUserId);
+        assertEquals(first.key, second.key);
+        assertFalse(first.sameContent(second));
+    }
+
+    @Test
     public void unreadChangeKeepsIdentityButChangesContent() {
         ConversationRow before = row(CONVERSATIONS, 0, 3);
         ConversationRow after = row(CONVERSATIONS, 0, 0);

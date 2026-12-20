@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">Notificaciones</string>
+    <string name="social_activity">Actividad</string>
+    <string name="social_empty">Sin actividad de amistad</string>
+    <string name="social_declined">Rechazaste la solicitud de %1$s.</string>
+    <string name="social_they_accepted">%1$s aceptó tu solicitud de amistad.</string>
+    <string name="social_you_accepted">Aceptaste la solicitud de amistad de %1$s.</string>
+    <string name="rtc_callback">Devolver llamada</string>
+    <string name="rtc_permission">Permite el acceso a la cámara y al micrófono para las videollamadas.</string>
+    <string name="rtc_full">Ya hay 6 participantes en la llamada.</string>
+</resources>

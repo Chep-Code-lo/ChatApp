@@ -9,6 +9,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.event.EventListener;
@@ -23,6 +24,17 @@ public class MessagePush {
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(128), Thread.ofPlatform().name("message-push-", 0).factory());
 
+    public record ReactionNotice(String eventId, long conversation, long message, long actor) {}
+
+    @EventListener
+    public void onReaction(ReactionNotice reaction) {
+        if (!fcm.enabled()) return;
+        var data = Map.of("type", "message.reaction.updated", "eventId", reaction.eventId(),
+                "conversationId", Long.toString(reaction.conversation()), "messageId", Long.toString(reaction.message()),
+                "userId", Long.toString(reaction.actor()));
+        enqueue(data, () -> repository.reactionDevices(reaction.conversation(), reaction.message(), reaction.actor()));
+    }
+
     // Delivery is published after commit. Keep only identifiers in the bounded queue.
     @EventListener
     public void onMessage(MessageSendService.Delivery delivery) {
@@ -33,18 +45,22 @@ public class MessagePush {
         long sender = Long.parseLong(message.sender().userId());
         var recipients = delivery.recipients().stream().filter(user -> user != sender).toList();
         if (recipients.isEmpty()) return;
+        enqueue(Map.of("type", "message.created", "conversationId", conversation, "messageId", id),
+                () -> repository.activeDevices(Long.parseLong(conversation), recipients));
+    }
+
+    private void enqueue(Map<String, String> data, Supplier<List<String>> devices) {
         try {
-            workers.execute(() -> send(conversation, id, recipients));
+            workers.execute(() -> send(data, devices));
         } catch (RejectedExecutionException busy) {
             log.warn("Message notification queue full");
         }
     }
 
-    private void send(String conversation, String id, List<Long> recipients) {
+    private void send(Map<String, String> data, Supplier<List<String>> devices) {
         try {
-            var data = Map.of("type", "message.created", "conversationId", conversation, "messageId", id);
             var android = Map.of("priority", "NORMAL", "ttl", "3600s");
-            for (var device : repository.activeDevices(Long.parseLong(conversation), recipients)) {
+            for (var device : devices.get()) {
                 fcm.send(device, data, android);
             }
         } catch (InterruptedException stop) {

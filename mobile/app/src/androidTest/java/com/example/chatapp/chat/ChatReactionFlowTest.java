@@ -199,7 +199,7 @@ public class ChatReactionFlowTest {
 
     private void expect(ActivityScenario<ChatConversationActivity> screen, String expected) {
         await(screen, "summary " + expected, host -> {
-            RecyclerView list = host.findViewById(group ? R.id.groupMessagesRecycler : R.id.chatMessagesList);
+            RecyclerView list = host.findViewById(R.id.chatMessagesList);
             TextView label = host.findViewById(R.id.chatMessageReactions);
             if (list.hasPendingAdapterUpdates() || label == null || !expected.contentEquals(label.getText())) return false;
             assertEquals(1, list.getAdapter().getItemCount());

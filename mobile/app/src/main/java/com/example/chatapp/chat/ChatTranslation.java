@@ -48,11 +48,11 @@ final class ChatTranslation {
         return host.foreground && !host.isFinishing() && host.sessionIdentity() != null;
     }
 
-    void show(long messageId) {
+    void show(long messageId, boolean manual) {
         Panel current = panels.get(messageId);
         if (messageId <= 0 || !active() || (current != null && current.loading)
                 || (dialog != null && dialog.isShowing())) return;
-        if (languages != null) {
+        if (manual && languages != null) {
             chooseLanguage(messageId);
             return;
         }
@@ -61,10 +61,25 @@ final class ChatTranslation {
                 .setNegativeButton(android.R.string.cancel, null).show();
         dialog = loading;
         host.runWhile(() -> active() && loading.isShowing(),
-                () -> languages(host.session.data), choices -> {
+                () -> {
+                    ChatData data = host.session.data;
+                    Map<String, String> supported = languages == null ? languages(data) : languages;
+                    String preferred = null;
+                    if (!manual) {
+                        try {
+                            JSONObject settings = data.getShared("/users/me/settings");
+                            if (settings != null) preferred = settings.optString("translationLanguage", "");
+                        } catch (IOException | JSONException unavailable) {
+                            // Settings are optional. Keep the manual picker available offline.
+                        }
+                    }
+                    return android.util.Pair.create(supported, preferred);
+                }, choices -> {
                     loading.dismiss();
-                    languages = choices;
-                    chooseLanguage(messageId);
+                    languages = choices.first;
+                    if (choices.second != null && languages.containsKey(choices.second)) {
+                        translate(messageId, choices.second);
+                    } else chooseLanguage(messageId);
                 }, failure -> {
                     loading.dismiss();
                     Toast.makeText(host, R.string.chat_translation_languages_failed, Toast.LENGTH_LONG).show();
@@ -106,15 +121,18 @@ final class ChatTranslation {
                 .setTitle(R.string.chat_translation_language)
                 .setItems(languages.values().toArray(new String[0]), (picker, index) -> {
                     if (!active() || picker != dialog) return;
-                    String target = codes.get(index);
-                    Panel panel = new Panel(target);
-                    panel.label = host.getString(R.string.chat_translation_target, languages.get(target));
-                    panel.status = host.getString(R.string.chat_translation_loading);
-                    panels.put(id, panel);
-                    changed.accept(id);
-                    fetch(id, panel, false);
+                    translate(id, codes.get(index));
                 })
                 .setNegativeButton(android.R.string.cancel, null).show();
+    }
+
+    private void translate(long id, String target) {
+        Panel panel = new Panel(target);
+        panel.label = host.getString(R.string.chat_translation_target, languages.get(target));
+        panel.status = host.getString(R.string.chat_translation_loading);
+        panels.put(id, panel);
+        changed.accept(id);
+        fetch(id, panel, false);
     }
 
     private void fetch(long id, Panel panel, boolean create) {

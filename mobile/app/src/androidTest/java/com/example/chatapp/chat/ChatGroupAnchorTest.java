@@ -141,7 +141,7 @@ public class ChatGroupAnchorTest {
             AtomicBoolean visible = new AtomicBoolean();
             while (SystemClock.uptimeMillis() < deadline) {
                 room.onActivity(host -> {
-                    RecyclerView list = host.findViewById(R.id.groupMessagesRecycler);
+                    RecyclerView list = host.findViewById(R.id.chatMessagesList);
                     if (!list.isShown() || list.hasPendingAdapterUpdates()) return;
                     MessageAdapter rows = (MessageAdapter) list.getAdapter();
                     LinearLayoutManager layout = (LinearLayoutManager) list.getLayoutManager();

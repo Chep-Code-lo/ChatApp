@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">Xóa</string>
+    <string name="voice_recording">Đang ghi âm</string>
+    <string name="voice_transcribe">Chuyển lời thoại thành văn bản</string>
+    <string name="voice_transcribing">Đang chuyển lời thoại thành văn bản…</string>
+    <string name="voice_offline_unavailable">Máy chưa có nhận dạng giọng nói ngoại tuyến cho ngôn ngữ này. Hãy kiểm tra gói ngôn ngữ trên thiết bị.</string>
+    <string name="voice_transcribe_failed">Không nhận được lời thoại. Nhấn lại để thử.</string>
+</resources>

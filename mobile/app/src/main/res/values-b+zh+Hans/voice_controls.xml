@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">删除</string>
+    <string name="voice_recording">正在录音</string>
+    <string name="voice_transcribe">语音转文字</string>
+    <string name="voice_transcribing">正在转文字…</string>
+    <string name="voice_offline_unavailable">无法使用离线语音识别，请检查设备上的语言包。</string>
+    <string name="voice_transcribe_failed">未识别到语音，请点按重试。</string>
+</resources>

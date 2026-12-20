@@ -46,6 +46,17 @@ public class MessageSendRepository {
 
     public record Stored(long id, long conversationId, Type type, String text, Long replyId, boolean forwarded) {}
 
+    // Recheck the reaction after commit and notify only the original message's author.
+    public List<String> reactionDevices(long conversation, long message, long actor) {
+        return jdbc.sql("""
+                SELECT m.sender_id FROM messages m
+                JOIN message_reactions r ON r.message_id=m.id AND r.user_id=:actor
+                WHERE m.id=:message AND m.conversation_id=:conversation AND m.sender_id<>:actor
+                """).param("actor", actor).param("conversation", conversation).param("message", message)
+                .query(Long.class).optional().map(author -> activeDevices(conversation, List.of(author)))
+                .orElseGet(List::of);
+    }
+
     public List<String> activeDevices(long conversation, List<Long> recipients) {
         if (recipients.isEmpty()) return List.of();
         return jdbc.sql("""

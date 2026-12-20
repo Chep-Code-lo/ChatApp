@@ -1,0 +1,6 @@
+<resources>
+    <color name="voice_surface">#172E46</color>
+    <color name="voice_ink">#D8EAFF</color>
+    <color name="voice_track">#486886</color>
+    <color name="voice_action">#75B6FF</color>
+</resources>

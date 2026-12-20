@@ -27,7 +27,7 @@ import org.json.JSONObject;
 public final class PushCoordinator {
     interface Notices {
         void requestOnce(Activity activity);
-        void show(PushEvent event, long lifetime, long accountId);
+        void show(PushEvent event, long lifetime, long accountId, JSONObject verified);
         void cancel(String key);
         void clear();
     }
@@ -47,10 +47,14 @@ public final class PushCoordinator {
     private final ThreadPoolExecutor uploads = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private final AtomicLong tokenVersion = new AtomicLong();
+    private final ThreadPoolExecutor reactions = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(16), new ThreadPoolExecutor.DiscardOldestPolicy());
     private static final int HISTORY_LIMIT = 256;
     // Main thread only. A non-null value identifies a message notice that may still be posted.
     private final LinkedHashMap<String, PushEvent> handled = new LinkedHashMap<>();
     private final LinkedHashMap<Long, Long> readThrough = new LinkedHashMap<>();
+    // A remove or replacement on WS invalidates a slower lookup for the same reaction.
+    private final LinkedHashMap<String, String> latestReaction = new LinkedHashMap<>();
     private SessionManager.Session bound;
     private volatile boolean signedOut;
     private Target pending;
@@ -107,6 +111,8 @@ public final class PushCoordinator {
             tokenVersion.incrementAndGet();
             if (bound != null) clearTarget();
             handled.clear();
+            latestReaction.clear();
+            reactions.getQueue().clear();
             readThrough.clear();
             notifications.clear();
             bound = session;
@@ -121,6 +127,8 @@ public final class PushCoordinator {
         tokenVersion.incrementAndGet();
         bound = null;
         handled.clear();
+        latestReaction.clear();
+        reactions.getQueue().clear();
         readThrough.clear();
         notifications.clear();
         uploads.execute(device::forget);
@@ -166,10 +174,22 @@ public final class PushCoordinator {
         try {
             AuthSessionManager.Handle owner = sessions.restore();
             if (owner == null || signedOut) return;
+            verify(owner, event);
+        } catch (IOException | RuntimeException unavailable) {
+            // No active session to verify the hint.
+        }
+    }
+
+    private void verify(AuthSessionManager.Handle owner, PushEvent event) {
+        if (signedOut || owner != sessions.currentHandle() || event.actor == owner.accountId) return;
+        try {
             JSONObject detail = event.call ? api.call(owner, event.id) : api.message(owner, event.id);
+            if (event.reaction() && event.verifiedLifetime(detail, owner.accountId, Instant.now()) == 0) return;
+            JSONObject verified = event.reaction() ? api.reaction(owner, event) : detail;
+            if (verified == null) return;
             main.post(() -> {
                 if (!signedOut && sessions.currentHandle() == owner && owner.get() != null) {
-                    deliver(owner, event, detail);
+                    deliver(owner, event, detail, verified);
                 }
             });
         } catch (IOException | JSONException | RuntimeException unavailable) {
@@ -177,10 +197,18 @@ public final class PushCoordinator {
         }
     }
 
-    private void deliver(AuthSessionManager.Handle owner, PushEvent event, JSONObject detail) {
+    private void deliver(AuthSessionManager.Handle owner, PushEvent event, JSONObject detail, JSONObject verified) {
         long lifetime = event.verifiedLifetime(detail, owner.accountId, Instant.now());
         if (lifetime == 0) {
             if (event.call) notifications.cancel(event.key());
+            return;
+        }
+        if (event.reaction()) {
+            if (!remember(event.eventId)) return;
+            if (bound != null && ChatActivity.viewingConversation(bound, event.conversationId)) return;
+            remember(event.key());
+            handled.put(event.key(), event);
+            notifications.show(event, lifetime, owner.accountId, verified);
             return;
         }
         if (!event.call && event.id <= readThrough.getOrDefault(event.conversationId, 0L)) return;
@@ -188,13 +216,33 @@ public final class PushCoordinator {
         if (bound != null && bound.get() != null && bound.accountId == owner.accountId
                 && ChatActivity.onVerifiedPush(bound, event.call ? event.id : 0, event.conversationId)) return;
         if (!event.call) handled.put(event.key(), event);
-        notifications.show(event, lifetime, owner.accountId);
+        notifications.show(event, lifetime, owner.accountId, verified);
     }
 
     /** WS delivery for another room must neither consume a future push nor cancel a posted one. */
     public void realtime(Supplier<String> source, String type, JSONObject data) {
+        realtime(source, type, data, null);
+    }
+
+    public void realtime(Supplier<String> source, String type, JSONObject data, String eventId) {
         if (source != bound || bound == null || bound.get() == null || data == null || type == null) return;
         switch (type) {
+            case "message.reaction.updated":
+                PushEvent reaction = PushEvent.reaction(eventId, PushEvent.id(data.opt("conversationId")),
+                        PushEvent.id(data.opt("messageId")), PushEvent.id(data.opt("userId")));
+                if (reaction == null || reaction.actor == bound.accountId || !data.has("emoji")) return;
+                String previous = latestReaction.put(reaction.key(), eventId);
+                if (latestReaction.size() > HISTORY_LIMIT) latestReaction.remove(latestReaction.keySet().iterator().next());
+                if (previous != null && !previous.equals(eventId)) remember(previous);
+                if (handled.containsKey(eventId)) return;
+                if (data.isNull("emoji") || ChatActivity.viewingConversation(source, reaction.conversationId)) {
+                    remember(eventId);
+                    handledByChat(reaction.key());
+                    return;
+                }
+                AuthSessionManager.Handle owner = sessions.currentHandle();
+                if (owner != null && owner.accountId == bound.accountId) reactions.execute(() -> verify(owner, reaction));
+                break;
             case "message.created":
                 long conversation = PushEvent.id(data.opt("conversationId"));
                 long message = PushEvent.id(data.opt("messageId"));
@@ -218,6 +266,17 @@ public final class PushCoordinator {
         }
     }
 
+    public void roomOpened(Supplier<String> source, long conversation) {
+        if (bound == null || source != bound || conversation <= 0) return;
+        for (Map.Entry<String, PushEvent> entry : handled.entrySet()) {
+            PushEvent event = entry.getValue();
+            if (event != null && event.reaction() && event.conversationId == conversation) {
+                notifications.cancel(entry.getKey());
+                entry.setValue(null);
+            }
+        }
+    }
+
     /** Use only a server-confirmed read marker for the signed-in account, including its other devices. */
     public void messagesRead(Supplier<String> source, long conversation, long marker) {
         if (bound == null || source != bound || bound.get() == null || conversation <= 0
@@ -226,7 +285,7 @@ public final class PushCoordinator {
         if (readThrough.size() > HISTORY_LIMIT) readThrough.remove(readThrough.keySet().iterator().next());
         for (Map.Entry<String, PushEvent> entry : handled.entrySet()) {
             PushEvent event = entry.getValue();
-            if (event != null && event.conversationId == conversation && event.id <= marker) {
+            if (event != null && !event.reaction() && event.conversationId == conversation && event.id <= marker) {
                 notifications.cancel(entry.getKey());
                 entry.setValue(null);
             }

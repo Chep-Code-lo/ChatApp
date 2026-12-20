@@ -32,11 +32,11 @@ import java.util.Objects;
 public class EditProfileActivity extends AccountScreen {
     private EditText name, bio;
     private View avatarContainer;
+    private long avatarId;
+    private boolean removed;
     private Uri photo;
     private Uri pendingCapture;
     private AccountWork work;
-    private long avatarId;
-    private boolean removed;
     private TextView save;
 
     private final ActivityResultLauncher<Intent> picker = registerForActivityResult(
@@ -196,7 +196,7 @@ public class EditProfileActivity extends AccountScreen {
     }
 
     private boolean unchanged() {
-        return !removed && photo == null && !textChanged();
+        return photo == null && !removed && !textChanged();
     }
 
     private boolean textChanged() {
@@ -207,7 +207,7 @@ public class EditProfileActivity extends AccountScreen {
     private void display(Uri uri) {
         if (photo != null && !photo.equals(uri)) deleteCapture(photo);
         photo = uri;
-        if (photo != null) removed = false;
+        if (uri != null) removed = false;
         avatar(name.getText().toString(), photo);
         render();
     }

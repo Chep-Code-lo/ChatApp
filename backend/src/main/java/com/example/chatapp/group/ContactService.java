@@ -45,6 +45,19 @@ class ContactService {
         return page.result(contacts.friends(userId, term, page.position(), page.size() + 1), Contact::userId);
     }
 
+    CursorPage<com.example.chatapp.group.dto.ContactDtos.Activity> activity(
+            long me, String view, long peer, String cursor, int limit) {
+        if (!Set.of("all", "received", "sent").contains(view) || peer < 0 || limit < 1)
+            throw invalid("Bộ lọc không hợp lệ.");
+        int size = Math.min(limit, 50);
+        var before = com.example.chatapp.common.dto.ActivityCursor.parse(cursor);
+        var rows = requests.activity(me, view, peer, before.time(), before.id(), size + 1);
+        if (rows.size() <= size) return CursorPage.of(rows, null);
+        var last = rows.get(size - 1);
+        return CursorPage.of(rows.subList(0, size), com.example.chatapp.common.dto.ActivityCursor.encode(
+                last.occurredAt(), last.requestId()));
+    }
+
     CursorPage<Request> pending(long userId, String direction, String cursor, int limit) {
         if (!"sent".equals(direction) && !"received".equals(direction)) {
             throw invalid("direction phải là sent hoặc received.");

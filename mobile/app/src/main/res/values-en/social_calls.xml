@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">Notifications</string>
+    <string name="social_activity">Activity</string>
+    <string name="social_empty">No friend activity yet</string>
+    <string name="social_declined">You declined a request from %1$s.</string>
+    <string name="social_they_accepted">%1$s accepted your friend request.</string>
+    <string name="social_you_accepted">You accepted a friend request from %1$s.</string>
+    <string name="rtc_callback">Call back</string>
+    <string name="rtc_permission">Allow camera and microphone access for video calls.</string>
+    <string name="rtc_full">This call already has 6 participants.</string>
+</resources>

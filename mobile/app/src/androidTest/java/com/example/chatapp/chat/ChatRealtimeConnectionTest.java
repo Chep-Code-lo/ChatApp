@@ -98,7 +98,7 @@ public class ChatRealtimeConnectionTest {
                 return socket;
             });
     private final ChatRealtimeConnection channel = new ChatRealtimeConnection(queue, api, 7,
-            () -> refreshes++, () -> syncs++, () -> {}, (type, data) -> events.add(type));
+            () -> refreshes++, () -> syncs++, () -> {}, (type, data, eventId) -> events.add(type));
 
     static String jwt(long account, UUID login, String kind, long expires) {
         String claims = "{\"sub\":\"" + account + "\",\"sessionId\":\"" + login

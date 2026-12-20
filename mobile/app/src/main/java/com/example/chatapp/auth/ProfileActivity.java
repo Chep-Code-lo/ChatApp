@@ -18,6 +18,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.example.chatapp.R;
 import com.example.chatapp.chat.ChatActivity;
+import com.example.chatapp.core.push.NotificationPreviews;
 import com.example.chatapp.core.storage.AndroidSessions;
 import com.example.chatapp.core.storage.AuthSessionManager;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -86,6 +87,14 @@ public final class ProfileActivity extends ChatActivity {
                                 Toast.makeText(this, R.string.auth_logout_failed, Toast.LENGTH_LONG).show();
                             }
                         }).show());
+        CompoundButton previews = findViewById(R.id.notificationPreviews);
+        long account = accountId();
+        previews.setChecked(NotificationPreviews.enabled(this, account));
+        previews.setOnCheckedChangeListener((button, enabled) -> {
+            if (sessionIdentity() != null && account == accountId()) {
+                NotificationPreviews.setEnabled(this, account, enabled);
+            }
+        });
         theme = findViewById(R.id.authDarkMode);
         theme.setSaveEnabled(false);
         LoginActivity.appServices.cancelInitialSettings();

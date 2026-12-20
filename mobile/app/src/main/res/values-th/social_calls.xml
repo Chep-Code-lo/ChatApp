@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">การแจ้งเตือน</string>
+    <string name="social_activity">กิจกรรม</string>
+    <string name="social_empty">ยังไม่มีกิจกรรมเกี่ยวกับเพื่อน</string>
+    <string name="social_declined">คุณปฏิเสธคำขอของ %1$s</string>
+    <string name="social_they_accepted">%1$s ตอบรับคำขอเป็นเพื่อนของคุณ</string>
+    <string name="social_you_accepted">คุณตอบรับคำขอเป็นเพื่อนของ %1$s</string>
+    <string name="rtc_callback">โทรกลับ</string>
+    <string name="rtc_permission">อนุญาตให้ใช้กล้องและไมโครโฟนเพื่อโทรวิดีโอ</string>
+    <string name="rtc_full">มีผู้เข้าร่วมครบ 6 คนแล้ว</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.example.chatapp.group.repository;
 
+import com.example.chatapp.group.dto.ContactDtos.Activity;
+import com.example.chatapp.group.dto.ContactDtos.Person;
 import com.example.chatapp.group.dto.ContactDtos.Request;
 import com.example.chatapp.group.dto.ContactDtos.Status;
 import java.time.LocalDateTime;
@@ -28,6 +30,32 @@ public class FriendRequestRepository {
         return db.sql(SELECT + "WHERE " + participant + " = :me AND status = 'PENDING' "
                         + "AND id < :before ORDER BY id DESC LIMIT :limit")
                 .param("me", userId).param("before", before).param("limit", limit).query(MAPPER).list();
+    }
+
+    public List<Activity> activity(long user, String view, long peer, LocalDateTime time, long id, int limit) {
+        // Responses declined by the recipient are visible only in their own activity.
+        String scope = switch (view) {
+            case "received" -> "r.receiver_id = :me AND r.status = 'PENDING'";
+            case "sent" -> "r.sender_id = :me AND r.status = 'PENDING'";
+            default -> "(r.receiver_id = :me AND r.status IN ('PENDING','ACCEPTED','REJECTED') "
+                    + "OR r.sender_id = :me AND r.status = 'ACCEPTED')";
+        };
+        var query = db.sql("""
+                SELECT r.id,r.sender_id,r.receiver_id,r.status,r.created_at,
+                       COALESCE(r.responded_at,r.created_at) AS occurred_at,
+                       u.id AS peer,u.display_name,u.avatar_file_id
+                FROM friend_requests r JOIN users u ON u.id=IF(r.sender_id=:me,r.receiver_id,r.sender_id)
+                WHERE (%s) AND (:peer=0 OR u.id=:peer)
+                  AND (COALESCE(r.responded_at,r.created_at), r.id) < (:time,:id)
+                ORDER BY occurred_at DESC,r.id DESC LIMIT :limit
+                """.formatted(scope));
+        return query.param("me", user).param("peer", peer).param("time", time).param("id", id)
+                .param("limit", limit).query((rs, row) -> new Activity(rs.getLong("id"),
+                        rs.getLong("sender_id"), rs.getLong("receiver_id"), Status.valueOf(rs.getString("status")),
+                        rs.getObject("created_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                        rs.getObject("occurred_at", LocalDateTime.class).toInstant(ZoneOffset.UTC),
+                        new Person(rs.getLong("peer"), rs.getString("display_name"),
+                                rs.getObject("avatar_file_id", Long.class)))).list();
     }
 
     public Optional<Request> findOwn(long userId, long requestId) {

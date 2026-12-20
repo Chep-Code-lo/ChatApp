@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">通知</string>
+    <string name="social_activity">アクティビティ</string>
+    <string name="social_empty">友だちのアクティビティはまだありません</string>
+    <string name="social_declined">%1$sさんの申請を拒否しました。</string>
+    <string name="social_they_accepted">%1$sさんが友だち申請を承認しました。</string>
+    <string name="social_you_accepted">%1$sさんの友だち申請を承認しました。</string>
+    <string name="rtc_callback">かけ直す</string>
+    <string name="rtc_permission">ビデオ通話にはカメラとマイクの使用を許可してください。</string>
+    <string name="rtc_full">すでに6人が参加しています。</string>
+</resources>

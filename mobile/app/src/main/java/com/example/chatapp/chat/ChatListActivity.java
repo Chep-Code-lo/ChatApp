@@ -8,6 +8,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
+import androidx.appcompat.view.ContextThemeWrapper;
 import androidx.appcompat.widget.PopupMenu;
 import androidx.lifecycle.Lifecycle;
 import com.example.chatapp.R;
@@ -25,13 +26,54 @@ public final class ChatListActivity extends ChatDirectoryActivity {
     private SharedPreferences favorites;
     private int filter = R.id.filterAll;
 
+    private boolean loadingFriends, reloadFriends;
+
     @Override protected void onStart() {
         super.onStart();
+        loadFriends();
+        checkActivity();
+    }
+
+    @Override void onChatConnected() {
+        super.onChatConnected();
+        loadFriends();
+        checkActivity();
+    }
+
+    @Override protected void onChatEvent(String type, JSONObject data) {
+        if (type != null && type.startsWith("friend.request.")) checkActivity();
+        if (friendsChanged(type, data)) loadFriends();
+        else super.onChatEvent(type, data);
+    }
+
+    private void checkActivity() {
+        if (!foreground) return;
+        run(() -> get("/friend-activity?limit=1").getJSONArray("items").optJSONObject(0), item -> {
+            String seen = getSharedPreferences("social.seen", MODE_PRIVATE).getString(Long.toString(accountId()), "");
+            boolean unread = item != null && !seen.equals(GroupFriendRequestsActivity.marker(item));
+            findViewById(R.id.socialDot).setVisibility(unread ? View.VISIBLE : View.GONE);
+        }, () -> { });
+    }
+
+    private void loadFriends() {
         if (!foreground) return;
         if (findViewById(R.id.quickContacts).getVisibility() != View.VISIBLE) return;
+        if (loadingFriends) {
+            reloadFriends = true;
+            return;
+        }
+        loadingFriends = true;
         run(() -> new ChatDirectoryPage(ChatDirectoryQuery.Source.USERS,
-                get("/friends?limit=16"), this::messagePreview).rows, this::showFriends,
-                () -> showFriends(List.of()));
+                get("/friends?limit=16"), this::messagePreview).rows, this::friendsLoaded,
+                () -> friendsLoaded(List.of()));
+    }
+
+    private void friendsLoaded(List<ConversationRow> rows) {
+        loadingFriends = false;
+        if (reloadFriends) {
+            reloadFriends = false;
+            loadFriends();
+        } else if (foreground) showFriends(rows);
     }
 
     private void showFriends(List<ConversationRow> rows) {
@@ -49,7 +91,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         strip.addView(add);
         for (ConversationRow friend : rows) {
             View item = getLayoutInflater().inflate(R.layout.chat_item_contact, strip, false);
-            bindAvatar(item.findViewById(R.id.chatContactAvatar), friend.title, friend.avatarId);
+            bindPersonAvatar(item.findViewById(R.id.chatContactAvatar), friend.title, friend.avatarId, friend.id);
             ((TextView) item.findViewById(R.id.chatContactName)).setText(friend.title);
             item.setOnClickListener(v -> openEntry(friend));
             strip.addView(item);
@@ -96,6 +138,13 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         return result;
     }
 
+    @Override boolean canPageManually() { return filter != R.id.filterFavorites; }
+
+    @Override boolean needsFilteredPage(List<ConversationRow> rows) {
+        if (filter == R.id.filterFavorites) return rows.size() < favorites.getAll().size();
+        return filter != R.id.filterAll && rows.isEmpty();
+    }
+
     @Override void holdRow(ConversationRow row) {
         boolean saved = favorites.contains(row.key);
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -110,17 +159,17 @@ public final class ChatListActivity extends ChatDirectoryActivity {
     }
 
     private void more(View anchor) {
-        PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(R.string.group_ui_create).setOnMenuItemClickListener(item -> {
+        PopupMenu menu = new PopupMenu(new ContextThemeWrapper(this, R.style.ChatDirectoryMenu), anchor);
+        menu.setForceShowIcon(true);
+        var tint = getColorStateList(R.color.luma_accent_text);
+        menu.getMenu().add(R.string.group_ui_create).setIcon(R.drawable.lucide_users)
+                .setIconTintList(tint).setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, GroupCreateActivity.class));
             return true;
         });
-        menu.getMenu().add(R.string.group_requests_title).setOnMenuItemClickListener(item -> {
+        menu.getMenu().add(R.string.group_requests_title).setIcon(R.drawable.chat_ic_friend_request)
+                .setIconTintList(tint).setOnMenuItemClickListener(item -> {
             startActivity(new Intent(this, GroupFriendRequestsActivity.class));
-            return true;
-        });
-        menu.getMenu().add(R.string.chat_refresh).setOnMenuItemClickListener(item -> {
-            refresh();
             return true;
         });
         menu.show();
@@ -193,6 +242,8 @@ public final class ChatListActivity extends ChatDirectoryActivity {
                 renderRows();
             });
         }
+        findViewById(R.id.socialBell).setOnClickListener(v -> startActivity(
+                new Intent(this, GroupFriendRequestsActivity.class).putExtra(GroupFriendRequestsActivity.ACTIVITY, true)));
         findViewById(R.id.chatMore).setOnClickListener(this::more);
         findViewById(R.id.chatNew).setOnClickListener(v -> startActivity(ChatSearchActivity.people(this)));
         ImageView search = findViewById(R.id.actionButton);

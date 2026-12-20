@@ -1,17 +1,22 @@
 package com.example.chatapp.chat;
 
+import java.util.List;
+
 final class MessageRow {
     enum Delivery { PENDING, SENT, FAILED }
 
     final long id;
+    final long timestamp;
+    final boolean videoCall;
     final boolean own;
     final String sender;
     final String body;
     final String time;
     final String day;
     final boolean playable;
+    final long durationMs;
     final String fileId;
-    final ChatAttachment attachment;
+    final List<ChatAttachment> attachments;
     final boolean textMessage;
     final String forwardedBy;
     final ChatReply reply;
@@ -28,20 +33,25 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply) {
-        this(id, own, sender, body, time, playable, fileId, reply, null, !playable, null);
+        this(id, own, sender, body, time, playable, fileId, reply, List.of(), !playable, null, "", false);
     }
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
-               ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy) {
-        this(id, own, sender, body, time, playable, fileId, reply, attachment, textMessage, forwardedBy, "");
+               ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy, String createdAt, boolean videoCall) {
+        this(id, own, sender, body, time, playable, fileId, reply, attachments, textMessage,
+                forwardedBy, createdAt, videoCall, 0);
     }
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
-               ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy, String day) {
-        this.day = day;
+               ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy,
+               String createdAt, boolean videoCall, long durationMs) {
+        this.durationMs = Math.max(0, durationMs);
+        this.day = MessageDisplay.day(createdAt, java.time.ZoneId.systemDefault());
+        this.timestamp = timestamp(createdAt);
+        this.videoCall = videoCall;
         this.textMessage = textMessage;
         this.forwardedBy = forwardedBy;
-        this.attachment = attachment;
+        this.attachments = List.copyOf(attachments);
         this.reply = reply;
         this.draft = null;
         this.delivery = Delivery.SENT;
@@ -54,12 +64,23 @@ final class MessageRow {
         this.playable = playable;
     }
 
+    private static long timestamp(String value) {
+        try {
+            return java.time.Instant.parse(value).toEpochMilli();
+        } catch (java.time.DateTimeException invalid) {
+            return 0;
+        }
+    }
+
     MessageRow(ChatOutbox.Draft draft, String time) {
+        this.durationMs = 0;
+        this.timestamp = timestamp(draft.createdAt);
+        this.videoCall = false;
         this.day = MessageDisplay.day(draft.createdAt, java.time.ZoneId.systemDefault());
         this.textMessage = false;
         this.forwardedBy = null;
         this.draft = draft;
-        this.attachment = draft.attachment;
+        this.attachments = draft.attachment == null ? List.of() : List.of(draft.attachment);
         this.reply = draft.reply;
         this.delivery = draft.failure == null ? Delivery.PENDING : Delivery.FAILED;
         this.id = draft.localId;
@@ -72,15 +93,18 @@ final class MessageRow {
     }
 
     String preview() {
-        return attachment != null && body.isBlank() && attachment.originalName != null ? attachment.originalName : body;
+        if (!body.isBlank() || attachments.isEmpty()) return body;
+        String name = attachments.get(0).originalName;
+        return name == null ? "" : name;
     }
 
     boolean sameContent(MessageRow other) {
-        return draft == other.draft && own == other.own && playable == other.playable && sender.equals(other.sender)
+        return draft == other.draft && durationMs == other.durationMs && videoCall == other.videoCall
+                && own == other.own && playable == other.playable && sender.equals(other.sender)
                 && body.equals(other.body) && day.equals(other.day) && time.equals(other.time) && textMessage == other.textMessage
                 && java.util.Objects.equals(forwardedBy, other.forwardedBy)
                 && java.util.Objects.equals(reply, other.reply)
-                && java.util.Objects.equals(attachment, other.attachment)
+                && attachments.equals(other.attachments)
                 && java.util.Objects.equals(fileId, other.fileId);
     }
 

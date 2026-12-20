@@ -12,6 +12,9 @@ final class VoiceDraft implements AutoCloseable {
     final File file;
     private MediaRecorder recorder;
     private long start;
+    private long duration;
+    private final float[] peaks = new float[VoiceTransfer.MAX_DURATION_MS / 60 + 2];
+    private int samples;
 
     VoiceDraft(Context context, boolean sharedMedia) throws IOException {
         maxBytes = sharedMedia ? VoiceTransfer.MAX_BYTES : VoiceTransfer.DIRECT_MAX_BYTES;
@@ -40,7 +43,19 @@ final class VoiceDraft implements AutoCloseable {
     }
 
     long elapsed() {
-        return SystemClock.elapsedRealtime() - start;
+        return recording() ? SystemClock.elapsedRealtime() - start : duration;
+    }
+
+    float[] waveform() {
+        if (recorder != null && samples < peaks.length) {
+            try {
+                float amplitude = (float) Math.sqrt(recorder.getMaxAmplitude() / 32768f);
+                peaks[samples++] = amplitude;
+            } catch (IllegalStateException ignored) {
+                // A system recorder limit may have stopped the microphone.
+            }
+        }
+        return java.util.Arrays.copyOfRange(peaks, recording() ? Math.max(0, samples - 54) : 0, samples);
     }
 
     void finish() {
@@ -48,6 +63,7 @@ final class VoiceDraft implements AutoCloseable {
         if (active == null) {
             return;
         }
+        duration = elapsed();
         recorder = null;
         try {
             active.stop();

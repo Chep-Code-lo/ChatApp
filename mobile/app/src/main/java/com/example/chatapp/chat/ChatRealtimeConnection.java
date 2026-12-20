@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.LinkedHashSet;
 import java.util.UUID;
-import java.util.function.BiConsumer;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
@@ -14,6 +13,10 @@ import org.json.JSONObject;
 
 /** One connection per login. All transitions, including OkHttp callbacks, run on the main queue. */
 final class ChatRealtimeConnection {
+    interface EventSink {
+        void accept(String type, JSONObject payload, String eventId);
+    }
+
     interface Scheduler {
         void post(Runnable task, long delayMillis);
         void remove(Runnable task);
@@ -27,7 +30,7 @@ final class ChatRealtimeConnection {
     private final Runnable requestRefresh;
     private final Runnable connected;
     private final Runnable disconnected;
-    private final BiConsumer<String, JSONObject> events;
+    private final EventSink events;
     private final ReconnectBackoff backoff = new ReconnectBackoff();
     private final LinkedHashSet<String> received = new LinkedHashSet<>();
     private final Runnable reconnect = this::connect;
@@ -40,7 +43,7 @@ final class ChatRealtimeConnection {
     private ChatSocketAccess active, pending;
 
     ChatRealtimeConnection(Scheduler main, ChatData data, long user, Runnable requestRefresh,
-                           Runnable connected, Runnable disconnected, BiConsumer<String, JSONObject> events) {
+                           Runnable connected, Runnable disconnected, EventSink events) {
         this.main = main;
         this.data = data;
         this.user = user;
@@ -170,7 +173,7 @@ final class ChatRealtimeConnection {
             if (!(id instanceof String) || ((String) id).isBlank() || !received.add((String) id)) return;
             if (received.size() > 256) received.remove(received.iterator().next());
             if ("auth.refreshed".equals(type)) acknowledge(payload);
-            else events.accept(type, payload);
+            else events.accept(type, payload, (String) id);
         } catch (JSONException ignored) {
             // Ignore malformed frames. Only REST advances history and unread snapshots.
         }

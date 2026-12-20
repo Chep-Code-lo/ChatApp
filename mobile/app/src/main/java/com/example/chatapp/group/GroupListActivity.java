@@ -56,12 +56,8 @@ public class GroupListActivity extends GroupActivity {
             }
             joinDialog = InviteDialogs.input(this, false, this::join);
         });
-        findViewById(R.id.groupRequestsButton).setOnClickListener(view ->
-                startActivity(new Intent(this, GroupFriendRequestsActivity.class)));
         findViewById(R.id.groupCreateButton).setOnClickListener(view ->
                 startActivity(new Intent(this, GroupCreateActivity.class)));
-        findViewById(R.id.groupAddFriendButton).setOnClickListener(view ->
-                startActivity(new Intent(this, GroupAddFriendActivity.class)));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -175,16 +171,15 @@ public class GroupListActivity extends GroupActivity {
             JSONObject row = visible.get(position);
             long id = row.optLong("conversationId");
             holder.title.setText(row.optString("name"));
-            bindAvatar(holder.itemView.findViewById(R.id.groupCardAvatar),
-                    holder.title.getText().toString(), row.optLong("avatarFileId"));
+            bindGroupAvatar(holder.itemView.findViewById(R.id.groupCardAvatar),
+                    holder.title.getText().toString(), row.optLong("avatarFileId"), id);
             holder.preview.setText(preview(row.optJSONObject("lastMessage")));
             long unread = row.optLong("unreadCount");
             holder.unread.setVisibility(unread > 0 ? View.VISIBLE : View.GONE);
             holder.unread.setText(unread > 99 ? getString(R.string.unread_over_limit) : Long.toString(unread));
             holder.unread.setContentDescription(getString(R.string.group_ui_unread_count, unread));
             holder.chat.setOnClickListener(view -> startActivity(GroupConversationActivity.intent(GroupListActivity.this, id)));
-            holder.detail.setOnClickListener(view -> startActivity(new Intent(GroupListActivity.this,
-                    GroupDetailActivity.class).putExtra(CHAT_ID, Long.toString(id))));
+            holder.detail.setOnClickListener(view -> startActivity(GroupDetailActivity.intent(GroupListActivity.this, id)));
         }
 
         @Override public int getItemCount() { return visible.size(); }

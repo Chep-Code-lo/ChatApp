@@ -59,6 +59,13 @@ public class GroupController {
         return contacts.request(me, body.receiverId());
     }
 
+    @GetMapping("/friend-activity")
+    public CursorPage<ContactDtos.Activity> activity(@AuthenticatedUser CurrentUser user,
+            @RequestParam(defaultValue = "all") String view, @RequestParam(defaultValue = "0") long peer,
+            @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit) {
+        return contacts.activity(id(user), view, peer, cursor, limit);
+    }
+
     @GetMapping("/friend-requests")
     public CursorPage<ContactDtos.Request> requests(@AuthenticatedUser CurrentUser user, @RequestParam String direction,
             @RequestParam(required = false) String cursor, @RequestParam(defaultValue = "20") int limit) {

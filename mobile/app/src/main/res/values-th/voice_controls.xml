@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">ลบ</string>
+    <string name="voice_recording">กำลังบันทึก</string>
+    <string name="voice_transcribe">ถอดเสียงเป็นข้อความ</string>
+    <string name="voice_transcribing">กำลังถอดเสียง…</string>
+    <string name="voice_offline_unavailable">การรู้จำเสียงแบบออฟไลน์ไม่พร้อมใช้งาน โปรดตรวจสอบชุดภาษา</string>
+    <string name="voice_transcribe_failed">ไม่พบคำพูด แตะเพื่อลองอีกครั้ง</string>
+</resources>

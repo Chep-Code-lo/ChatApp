@@ -226,8 +226,7 @@ public class ChatVoiceRotationTest {
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             File draft = startRecording(screen);
             incomingCall(screen);
-            screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                    .findViewById(android.R.id.button1).performClick());
+            screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcAcceptButton).performClick());
             await(screen, "accepted call with WebRTC audio", host -> endCallDialog(host) != null
                     && host.getSystemService(AudioManager.class).getMode() == AudioManager.MODE_IN_COMMUNICATION);
             assertEquals(1, iceRequests.get());
@@ -238,7 +237,7 @@ public class ChatVoiceRotationTest {
                 assertEquals(draft, saved.file);
                 assertTrue(saved.file.length() > 0);
                 assertTrue(review(host) == null);
-                endCallDialog(host).findViewById(android.R.id.button2).performClick();
+                endCallDialog(host).findViewById(R.id.rtcEndButton).performClick();
             });
             await(screen, "draft after call", host -> !host.calls.isActive() && review(host) != null);
             assertEquals(List.of("ACCEPT", "END"), callActions);
@@ -255,7 +254,7 @@ public class ChatVoiceRotationTest {
             File draft = startRecording(screen);
             incomingCall(screen);
             acceptCall(screen);
-            screen.onActivity(host -> endCallDialog(host).findViewById(android.R.id.button2).performClick());
+            screen.onActivity(host -> endCallDialog(host).findViewById(R.id.rtcEndButton).performClick());
             await(screen, "hangup while ICE pending", host -> review(host) != null && !host.calls.isActive());
             assertTrue(iceCall.isCanceled());
             releaseIce.countDown();
@@ -271,7 +270,7 @@ public class ChatVoiceRotationTest {
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             incomingCall(screen);
             screen.recreate();
-            await(screen, "restored ring", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
+            await(screen, "restored ring", host -> incomingDialog() != null);
             assertTrue(callActions.isEmpty());
             acceptCall(screen);
             Call pending = iceCall;
@@ -288,7 +287,7 @@ public class ChatVoiceRotationTest {
             releaseIce.countDown();
             await(screen, "audio ready after recreation", ChatVoiceRotationTest::audioReady);
             assertEquals(1, iceRequests.get());
-            screen.onActivity(host -> endCallDialog(host).findViewById(android.R.id.button2).performClick());
+            screen.onActivity(host -> endCallDialog(host).findViewById(R.id.rtcEndButton).performClick());
             await(screen, "ended once", host -> !host.calls.isActive());
             assertEquals(List.of("ACCEPT", "END"), callActions);
         }
@@ -327,9 +326,9 @@ public class ChatVoiceRotationTest {
         groupRoom = true;
         Intent room = new Intent(context, GroupConversationActivity.class).putExtra("chat_id", "17");
         try (ActivityScenario<ChatConversationActivity> screen = ActivityScenario.launch(room)) {
-            await(screen, "group socket", host -> socket != null && host.findViewById(R.id.groupMessagesRecycler) != null);
+            await(screen, "group socket", host -> socket != null && host.findViewById(R.id.chatMessagesList) != null);
             event("call.incoming");
-            await(screen, "incoming in group", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
+            await(screen, "incoming in group", host -> incomingDialog() != null);
             screen.onActivity(host -> assertTrue(ChatActivity.onVerifiedPush(host.session.source, 29, 0)));
             await(screen, "push reverified", host -> callDetails.get() >= 2);
             rejectCall(screen);
@@ -477,7 +476,7 @@ public class ChatVoiceRotationTest {
                 mic.performClick();
                 assertFalse(mic.isSelected());
                 assertEquals(host.getString(R.string.media_mic_on), mic.getContentDescription().toString());
-                dialog.findViewById(android.R.id.button2).performClick();
+                dialog.findViewById(R.id.rtcEndButton).performClick();
             });
             await(screen, "audio released", host -> !host.calls.isActive() && audio.getMode() == previous);
             assertEquals(List.of("ACCEPT", "END"), callActions);
@@ -513,7 +512,7 @@ public class ChatVoiceRotationTest {
             screen.onActivity(host -> {
                 View dialog = endCallDialog(host);
                 assertEquals(canSwitch != speaker, dialog.findViewById(R.id.mediaCallSpeakerButton).isSelected());
-                dialog.findViewById(android.R.id.button2).performClick();
+                dialog.findViewById(R.id.rtcEndButton).performClick();
             });
             await(screen, "speaker released", host -> !host.calls.isActive());
             assertEquals(1, iceRequests.get());
@@ -541,8 +540,7 @@ public class ChatVoiceRotationTest {
         try (ActivityScenario<ChatConversationActivity> screen =
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             incomingCall(screen);
-            screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                    .findViewById(android.R.id.button1).performClick());
+            screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcAcceptButton).performClick());
             await(screen, "winner verified", host -> !host.calls.isActive());
             assertEquals(List.of("ACCEPT"), callActions);
             assertEquals(2, callDetails.get());
@@ -651,7 +649,7 @@ public class ChatVoiceRotationTest {
             await(screen, "same live peer", ChatVoiceRotationTest::audioReady);
             screen.onActivity(host -> {
                 assertEquals(1, replacement.sent.stream().filter(frame -> frame.contains("call.offer")).count());
-                endCallDialog(host).findViewById(android.R.id.button2).performClick();
+                endCallDialog(host).findViewById(R.id.rtcEndButton).performClick();
             });
             await(screen, "ended after reconnect", host -> !host.calls.isActive());
             assertEquals(1, iceRequests.get());
@@ -673,8 +671,7 @@ public class ChatVoiceRotationTest {
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             for (int attempt = 1; attempt <= 2; attempt++) {
                 incomingCall(screen);
-                screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                        .findViewById(android.R.id.button1).performClick());
+                screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcAcceptButton).performClick());
                 await(screen, "failed ICE setup", host -> !host.calls.isActive());
                 assertEquals(attempt, iceRequests.get());
             }
@@ -722,11 +719,10 @@ public class ChatVoiceRotationTest {
         try (ActivityScenario<ChatConversationActivity> screen =
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             incomingCall(screen);
-            screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                    .findViewById(android.R.id.button1).performClick());
+            screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcAcceptButton).performClick());
             await(screen, "injected ICE", host -> endCallDialog(host) != null
                     && host.getSystemService(AudioManager.class).getMode() == AudioManager.MODE_IN_COMMUNICATION);
-            screen.onActivity(host -> endCallDialog(host).findViewById(android.R.id.button2).performClick());
+            screen.onActivity(host -> endCallDialog(host).findViewById(R.id.rtcEndButton).performClick());
             await(screen, "call ended", host -> !host.calls.isActive());
             assertEquals(0, iceRequests.get());
             assertEquals(List.of("ACCEPT", "END"), callActions);
@@ -739,8 +735,7 @@ public class ChatVoiceRotationTest {
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             File draft = startRecording(screen);
             incomingCall(screen);
-            screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                    .findViewById(android.R.id.button1).performClick());
+            screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcAcceptButton).performClick());
             await(screen, "draft after ICE timeout", host -> !host.calls.isActive() && review(host) != null);
             assertTrue(draft.exists());
             assertEquals(List.of("ACCEPT"), callActions);
@@ -751,9 +746,110 @@ public class ChatVoiceRotationTest {
 
     private void acceptCall(ActivityScenario<ChatConversationActivity> screen) {
         assertEquals(0, iceRequests.get());
-        screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                .findViewById(android.R.id.button1).performClick());
+        screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcAcceptButton).performClick());
         await(screen, "ICE request after acceptance", host -> iceCall != null && endCallDialog(host) != null);
+    }
+
+    @Test public void transcriptJoinsSegmentsAndReopensWithoutDownloadingAgain() throws Exception {
+        var worker = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            File draft = startRecording(screen);
+            screen.onActivity(host -> dialogWithButton(host, R.string.chat_voice_stop)
+                    .findViewById(android.R.id.button1).performClick());
+            await(screen, "voice review", host -> review(host) != null);
+            recordedAudio = java.nio.file.Files.readAllBytes(draft.toPath());
+            screen.onActivity(host -> review(host).findViewById(android.R.id.button2).performClick());
+            await(screen, "discard", host -> !draft.exists());
+            class TestEngine implements VoiceTranscript.Engine {
+                android.speech.RecognitionListener listener;
+                boolean released;
+                @Override public boolean available() { return true; }
+                @Override public void start(Intent intent, android.speech.RecognitionListener listener) {
+                    android.os.ParcelFileDescriptor input = intent.getParcelableExtra(
+                            android.speech.RecognizerIntent.EXTRA_AUDIO_SOURCE, android.os.ParcelFileDescriptor.class);
+                    assertNotNull(input);
+                    assertTrue(input.getStatSize() > 0);
+                    assertTrue(intent.getBooleanExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, false));
+                    this.listener = listener;
+                }
+                @Override public void release() { released = true; }
+                void segment(String text) {
+                    var result = new android.os.Bundle();
+                    result.putStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION,
+                            new ArrayList<>(List.of(text)));
+                    listener.onSegmentResults(result);
+                }
+            }
+            TestEngine engine = new TestEngine();
+            screen.onActivity(host -> {
+                VoiceTranscript transcript = new VoiceTranscript(host, worker, engine);
+                View bubble = host.getLayoutInflater().inflate(R.layout.chat_voice_bubble, null);
+                host.addContentView(bubble, new android.view.ViewGroup.LayoutParams(500, -2));
+                bubble.findViewById(R.id.voiceTranscribe).setOnClickListener(v ->
+                        transcript.toggle(bubble, 61, () -> host.session.data.voiceContent("41")));
+                bubble.findViewById(R.id.voiceTranscribe).performClick();
+            });
+            await(screen, "decoded voice", host -> engine.listener != null);
+            screen.onActivity(host -> {
+                engine.segment("Xin chào");
+                engine.segment("mọi người");
+                engine.listener.onEndOfSegmentedSession();
+                assertTrue(engine.released);
+                TextView panel = host.findViewById(R.id.voiceTranscript);
+                assertEquals("Xin chào mọi người", panel.getText().toString());
+                host.findViewById(R.id.voiceTranscribe).performClick();
+                assertFalse(panel.isShown());
+                host.findViewById(R.id.voiceTranscribe).performClick();
+                assertEquals("Xin chào mọi người", panel.getText().toString());
+                assertFalse(playing(host));
+            });
+            assertEquals(List.of("/api/v1/files/41/content"), downloads);
+        } finally {
+            worker.shutdownNow();
+        }
+    }
+
+    @Test public void transcriptionShowsInlineStatusWithoutPlayingAudio() throws Exception {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            File draft = startRecording(screen);
+            screen.onActivity(host -> dialogWithButton(host, R.string.chat_voice_stop)
+                    .findViewById(android.R.id.button1).performClick());
+            await(screen, "voice review", host -> review(host) != null);
+            recordedAudio = java.nio.file.Files.readAllBytes(draft.toPath());
+            screen.onActivity(host -> review(host).findViewById(android.R.id.button2).performClick());
+            await(screen, "draft discarded", host -> !draft.exists());
+            JSONObject message = new JSONObject().put("messageId", 61).put("conversationId", "17")
+                    .put("sender", new JSONObject().put("userId", "3")).put("type", "VOICE")
+                    .put("createdAt", "2026-12-17T18:15:45Z")
+                    .put("attachments", new org.json.JSONArray().put(new JSONObject()
+                            .put("kind", "VOICE").put("fileId", "41").put("durationMs", 1800)));
+            screen.onActivity(host -> {
+                RecyclerView list = host.findViewById(R.id.chatMessagesList);
+                ((MessageAdapter) list.getAdapter()).merge(host, List.of(message), 0);
+            });
+            await(screen, "voice bubble", host -> host.findViewById(R.id.voiceTranscribe) != null);
+            screen.onActivity(host -> {
+                assertEquals("00:01", host.<TextView>findViewById(R.id.voiceClock).getText().toString());
+                assertTrue(host.findViewById(R.id.voiceTranscribe).performClick());
+                assertTrue(host.findViewById(R.id.voiceTranscript).isShown());
+                assertFalse(playing(host));
+            });
+            await(screen, "transcription or device explanation", host -> {
+                assertFalse(playing(host));
+                TextView panel = host.findViewById(R.id.voiceTranscript);
+                assertTrue(panel.isShown() && panel.length() > 0);
+                return !host.getString(R.string.voice_transcribing).contentEquals(panel.getText());
+            });
+            if (android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
+                assertEquals(List.of("/api/v1/files/41/content"), downloads);
+            } else {
+                assertTrue(downloads.isEmpty());
+                screen.onActivity(host -> assertEquals(host.getString(R.string.voice_offline_unavailable),
+                        host.<TextView>findViewById(R.id.voiceTranscript).getText().toString()));
+            }
+        }
     }
 
     @Test public void oldDirectVoiceAndSharedRangeBothPlayAndReleaseDownloads() throws Exception {
@@ -764,6 +860,9 @@ public class ChatVoiceRotationTest {
                     .findViewById(android.R.id.button1).performClick());
             await(screen, "voice review", host -> review(host) != null);
             recordedAudio = java.nio.file.Files.readAllBytes(draft.toPath());
+            java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream();
+            assertTrue(VoicePcm.decode(draft.getAbsolutePath(), pcm).length > 0);
+            assertTrue(pcm.size() > 0 && pcm.size() % 2 == 0);
             screen.onActivity(host -> review(host).findViewById(android.R.id.button2).performClick());
             await(screen, "draft discarded", host -> !draft.exists());
             for (int position = 0; position < 2; position++) {
@@ -781,26 +880,18 @@ public class ChatVoiceRotationTest {
                 await(screen, "open voice", host -> {
                     RecyclerView list = host.findViewById(R.id.chatMessagesList);
                     RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(index);
-                    return row != null && row.itemView.findViewById(R.id.chatMessageText).performClick();
-                });
-                await(screen, "voice prepared", host -> {
-                    ArrayList<View> controls = new ArrayList<>();
-                    for (View window : WindowInspector.getGlobalWindowViews()) {
-                        window.findViewsWithText(controls, host.getString(R.string.chat_voice_play), View.FIND_VIEWS_WITH_TEXT);
-                    }
-                    for (View control : controls) {
-                        if (control.isShown() && control.isEnabled() && control.performClick()) return true;
-                    }
-                    return false;
+                    if (row == null) return false;
+                    assertTrue(row.itemView.findViewById(R.id.voiceTranscribe).isShown());
+                    return row.itemView.findViewById(R.id.voicePlay).performClick();
                 });
                 await(screen, "voice playing", ChatVoiceRotationTest::playing);
                 screen.onActivity(host -> {
-                    for (View window : WindowInspector.getGlobalWindowViews()) {
-                        View back = window.findViewById(android.R.id.button2);
-                        if (back != null && back.isShown()) back.performClick();
-                    }
+                    RecyclerView list = host.findViewById(R.id.chatMessagesList);
+                    View row = list.findViewHolderForAdapterPosition(index).itemView;
+                    assertTrue(row.findViewById(R.id.voiceWave).isEnabled());
+                    assertTrue(row.findViewById(R.id.voicePlay).performClick());
                 });
-                await(screen, "player closed", host -> !playing(host));
+                await(screen, "player paused", host -> !playing(host));
             }
             assertEquals(List.of("/api/v1/direct-chat/conversations/17/messages/61/audio",
                     "/api/v1/files/41/content"), downloads);
@@ -844,7 +935,7 @@ public class ChatVoiceRotationTest {
     private void incomingCall(ActivityScenario<ChatConversationActivity> screen) {
         remoteStatus = "RINGING";
         screen.onActivity(host -> host.calls.changed(29));
-        await(screen, "incoming call", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
+        await(screen, "incoming call", host -> incomingDialog() != null);
         screen.onActivity(host -> {
             assertEquals(-1, recordingSeconds(host));
             assertTrue(review(host) == null);
@@ -853,14 +944,21 @@ public class ChatVoiceRotationTest {
     }
 
     private static void rejectCall(ActivityScenario<ChatConversationActivity> screen) {
-        screen.onActivity(host -> dialogWithButton(host, R.string.chat_call_accept)
-                .findViewById(android.R.id.button2).performClick());
+        screen.onActivity(host -> incomingDialog().findViewById(R.id.rtcEndButton).performClick());
         await(screen, "rejected call", host -> !host.calls.isActive());
+    }
+
+    private static View incomingDialog() {
+        for (View window : WindowInspector.getGlobalWindowViews()) {
+            View accept = window.findViewById(R.id.rtcAcceptButton);
+            if (accept != null && accept.isShown()) return window;
+        }
+        return null;
     }
 
     private static View endCallDialog(Context host) {
         for (View window : WindowInspector.getGlobalWindowViews()) {
-            TextView end = window.findViewById(android.R.id.button2);
+            TextView end = window.findViewById(R.id.rtcEndLabel);
             if (end != null && end.isShown() && host.getString(R.string.chat_call_end).contentEquals(end.getText())) {
                 return window;
             }
@@ -919,14 +1017,15 @@ public class ChatVoiceRotationTest {
         if (dialog == null) return null;
         TextView message = dialog.findViewById(android.R.id.message);
         TextView play = dialog.findViewById(android.R.id.button3);
-        return host.getString(R.string.media_record_stopped).contentEquals(message.getText())
+        return CLOCK.matcher(message.getText()).find() && dialog.findViewById(R.id.voiceWave).isShown()
                 && play.isShown() && host.getString(R.string.media_play).contentEquals(play.getText()) ? dialog : null;
     }
 
     private static boolean playing(Context host) {
         ArrayList<View> controls = new ArrayList<>();
         for (View window : WindowInspector.getGlobalWindowViews()) {
-            window.findViewsWithText(controls, host.getString(R.string.chat_voice_pause), View.FIND_VIEWS_WITH_TEXT);
+            window.findViewsWithText(controls, host.getString(R.string.chat_voice_pause),
+                    View.FIND_VIEWS_WITH_TEXT | View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
         }
         return controls.stream().anyMatch(View::isShown);
     }

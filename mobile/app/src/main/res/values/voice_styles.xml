@@ -1,0 +1,19 @@
+<resources>
+    <style name="VoiceSheetAction" parent="Text.Luma.Label">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:drawablePadding">10dp</item>
+        <item name="android:background">?attr/selectableItemBackgroundBorderless</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
+    <style name="VoiceSheetSideAction" parent="VoiceSheetAction">
+        <!-- Center a 26dp icon within the same 68dp area as the primary action. -->
+        <item name="android:paddingTop">29dp</item>
+        <item name="android:drawablePadding">31dp</item>
+    </style>
+</resources>

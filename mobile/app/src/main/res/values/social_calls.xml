@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">Thông báo</string>
+    <string name="social_activity">Hoạt động</string>
+    <string name="social_empty">Chưa có hoạt động kết bạn</string>
+    <string name="social_declined">Bạn đã từ chối lời mời của %1$s.</string>
+    <string name="social_they_accepted">%1$s đã chấp nhận lời mời kết bạn của bạn.</string>
+    <string name="social_you_accepted">Bạn đã chấp nhận lời mời kết bạn của %1$s.</string>
+    <string name="rtc_callback">Gọi lại</string>
+    <string name="rtc_permission">Hãy cấp quyền camera và mic để gọi video.</string>
+    <string name="rtc_full">Phòng đã đủ 6 người.</string>
+</resources>

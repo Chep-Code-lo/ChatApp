@@ -118,7 +118,7 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         Person person = visible.get(position);
         holder.name.setText(person.name);
         if (host != null) host.bindPerson(holder.itemView.findViewById(R.id.groupPersonAvatar),
-                person.name, person.avatarId);
+                person.name, person.avatarId, person.id);
         holder.status.setVisibility(person.reason == 0 ? View.GONE : View.VISIBLE);
         if (person.reason != 0) holder.status.setText(person.reason);
         holder.check.setContentDescription(holder.itemView.getContext().getString(R.string.group_ui_select_person, person.name));

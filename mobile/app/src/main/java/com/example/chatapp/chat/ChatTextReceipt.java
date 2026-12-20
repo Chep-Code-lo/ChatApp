@@ -17,8 +17,10 @@ final class ChatTextReceipt {
             return false;
         }
         if (draft.attachment != null) {
-            ChatAttachment file = ChatAttachment.fromMessage(message);
-            return file != null && draft.attachment.fileId.equals(file.fileId)
+            var files = ChatAttachment.fromMessage(message);
+            if (files.size() != 1) return false;
+            ChatAttachment file = files.get(0);
+            return draft.attachment.fileId.equals(file.fileId)
                     && draft.attachment.type.equals(file.type)
                     && message.isNull("text") && message.isNull("replyTo");
         }

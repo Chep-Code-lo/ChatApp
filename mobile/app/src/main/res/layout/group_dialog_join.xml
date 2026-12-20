@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_horizontal" android:orientation="vertical"
+        android:paddingHorizontal="22dp" android:paddingTop="24dp" android:paddingBottom="20dp">
+
+        <ImageView
+            android:layout_width="52dp" android:layout_height="52dp"
+            android:background="@drawable/bg_luma_tint" android:padding="13dp"
+            android:importantForAccessibility="no" android:src="@drawable/lucide_users"
+            app:tint="@color/luma_accent_text"/>
+
+        <TextView
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:gravity="center"
+            android:accessibilityHeading="true" android:text="@string/group_invite_join_title"
+            android:textAppearance="@style/Text.Luma.Headline" android:textSize="19sp"/>
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/groupInviteField" style="@style/Widget.Luma.Input"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:importantForAutofill="noExcludeDescendants"
+            app:boxBackgroundColor="@color/luma_background" app:hintEnabled="false"
+            app:boxCornerRadiusTopStart="16dp" app:boxCornerRadiusTopEnd="16dp"
+            app:boxCornerRadiusBottomStart="16dp" app:boxCornerRadiusBottomEnd="16dp">
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/groupInviteCode"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:minHeight="54dp" android:background="@null"
+                android:hint="@string/group_invite_input" android:fontFamily="@font/manrope_regular"
+                android:imeOptions="actionDone|flagNoPersonalizedLearning" android:inputType="textPassword"
+                android:singleLine="true" android:saveEnabled="false" android:paddingHorizontal="16dp"
+                android:textColor="@color/luma_text" android:textColorHint="@color/luma_secondary"
+                android:textSize="15sp"/>
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:orientation="horizontal" android:baselineAligned="false">
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/groupInviteCancel" style="@style/Widget.Luma.OutlinedButton"
+                android:layout_width="0dp" android:layout_weight="2" android:layout_height="match_parent"
+                android:paddingHorizontal="8dp" android:minHeight="48dp" android:text="@string/common_cancel"
+                app:cornerRadius="16dp"/>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/groupInviteConfirm" style="@style/Widget.Luma.PrimaryButton"
+                android:layout_width="0dp" android:layout_weight="3" android:layout_height="wrap_content"
+                android:layout_marginStart="12dp" android:paddingHorizontal="8dp" android:minHeight="48dp"
+                android:text="@string/group_invite_join" app:cornerRadius="16dp"/>
+        </LinearLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

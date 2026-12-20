@@ -1,0 +1,11 @@
+<resources>
+    <string name="social_title">알림</string>
+    <string name="social_activity">활동</string>
+    <string name="social_empty">친구 활동이 없습니다</string>
+    <string name="social_declined">%1$s님의 요청을 거절했습니다.</string>
+    <string name="social_they_accepted">%1$s님이 친구 요청을 수락했습니다.</string>
+    <string name="social_you_accepted">%1$s님의 친구 요청을 수락했습니다.</string>
+    <string name="rtc_callback">다시 걸기</string>
+    <string name="rtc_permission">영상 통화를 위해 카메라와 마이크 권한을 허용하세요.</string>
+    <string name="rtc_full">이미 6명이 참여 중입니다.</string>
+</resources>

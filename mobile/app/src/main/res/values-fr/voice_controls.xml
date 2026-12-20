@@ -1,0 +1,8 @@
+<resources>
+    <string name="voice_delete">Supprimer</string>
+    <string name="voice_recording">Enregistrement</string>
+    <string name="voice_transcribe">Transcrire le message vocal</string>
+    <string name="voice_transcribing">Transcription…</string>
+    <string name="voice_offline_unavailable">Reconnaissance vocale hors ligne indisponible. Vérifiez la langue installée.</string>
+    <string name="voice_transcribe_failed">Aucune parole reconnue. Appuyez pour réessayer.</string>
+</resources>

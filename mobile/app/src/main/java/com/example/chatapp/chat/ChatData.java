@@ -130,6 +130,7 @@ final class ChatData {
         Request request = apiRequest("/files/" + fileId + "/thumbnail")
                 .header("Accept", "image/jpeg").build();
         try (Response response = jsonCalls.newCall(request).execute()) {
+            if (response.code() == 404) throw new ApiError(404, "NOT_FOUND", "Thumbnail unavailable", null);
             var body = response.body();
             if (response.code() != 200 || body == null || body.contentType() == null
                     || !"image".equals(body.contentType().type()) || !"jpeg".equals(body.contentType().subtype())) {

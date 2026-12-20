@@ -34,6 +34,7 @@ public class RegisterActivity extends AppCompatActivity {
             new ActivityResultContracts.StartActivityForResult(), result -> {
                 if (result.getResultCode() == RESULT_OK) {
                     Toast.makeText(this, R.string.auth_register_done, Toast.LENGTH_LONG).show();
+                    setResult(RESULT_OK);
                     finish();
                 }
             });

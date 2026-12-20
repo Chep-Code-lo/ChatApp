@@ -15,6 +15,8 @@ final class ConversationRow {
     final String time;
     final long unread;
     final long avatarId;
+    // A message result shows its sender, even when it belongs to a group.
+    final long profileUserId;
 
     ConversationRow(Source source, Type type, long id, long anchor, String title, String preview,
                     String time, long unread) {
@@ -23,6 +25,12 @@ final class ConversationRow {
 
     ConversationRow(Source source, Type type, long id, long anchor, String title, String preview,
                     String time, long unread, long avatarId) {
+        this(source, type, id, anchor, title, preview, time, unread, avatarId, 0);
+    }
+
+    ConversationRow(Source source, Type type, long id, long anchor, String title, String preview,
+                    String time, long unread, long avatarId, long senderId) {
+        this.profileUserId = source == Source.USERS ? id : source == Source.MESSAGES ? senderId : 0;
         this.avatarId = avatarId;
         this.source = source;
         this.type = type;
@@ -40,7 +48,8 @@ final class ConversationRow {
     }
 
     boolean sameContent(ConversationRow other) {
-        return avatarId == other.avatarId && type == other.type && unread == other.unread && title.equals(other.title)
+        return profileUserId == other.profileUserId && avatarId == other.avatarId && type == other.type
+                && unread == other.unread && title.equals(other.title)
                 && preview.equals(other.preview) && time.equals(other.time);
     }
 

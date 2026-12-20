@@ -58,10 +58,13 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
     @Override
     public void onBindViewHolder(Holder holder, int position) {
         ConversationRow row = getItem(position);
-        boolean group = row.type == ConversationRow.Type.GROUP;
-        host.bindAvatar(holder.avatar, row.title, row.avatarId);
-        holder.avatar.setContentDescription(holder.itemView.getContext().getString(
-                group ? R.string.group_ui_avatar_description : R.string.chat_contact_photo));
+        if (row.source != ChatDirectoryQuery.Source.CONVERSATIONS) {
+            host.bindPersonAvatar(holder.avatar, row.title, row.avatarId, row.profileUserId);
+        } else if (row.type == ConversationRow.Type.GROUP) {
+            host.bindGroupAvatar(holder.avatar, row.title, row.avatarId, row.id);
+        } else {
+            host.bindDirectAvatar(holder.avatar, row);
+        }
         boolean calling = host instanceof CallsActivity;
         holder.itemView.findViewById(R.id.rowPhone).setVisibility(calling ? View.VISIBLE : View.GONE);
         holder.itemView.findViewById(R.id.rowDetails).setVisibility(calling ? View.GONE : View.VISIBLE);
