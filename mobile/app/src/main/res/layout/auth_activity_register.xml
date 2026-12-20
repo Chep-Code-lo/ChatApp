@@ -14,161 +14,178 @@
      android:layout_height="0dp"
      android:layout_weight="1"
      android:fillViewport="true">
-  <LinearLayout
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:padding="24dp">
 
-      <TextView
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:text="@string/auth_register_headline"
-          android:textAppearance="@style/Text.Luma.Title" />
-   <TextView
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:text="@string/auth_register_caption"
-       android:textAppearance="@style/Text.Luma.Body"
-       android:layout_marginTop="12dp"
-       android:textColor="@color/luma_secondary"/>
-   <com.google.android.material.textfield.TextInputLayout
-       android:id="@+id/authNameLayout"
-       style="@style/Widget.Luma.Input"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="16dp"
-       android:hint="@string/auth_full_name">
- <com.google.android.material.textfield.TextInputEditText
-     android:id="@+id/authName"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:minHeight="56dp"
-     android:background="@null"
-     android:inputType="textPersonName"
-     android:imeOptions="actionNext"
-     android:fontFamily="@font/manrope_regular"
-     android:textColor="@color/luma_text"
-     android:textSize="15sp"
-     android:padding="16dp"
-     android:autofillHints="name"
-     android:maxLines="1"/>
- </com.google.android.material.textfield.TextInputLayout>
- <com.google.android.material.textfield.TextInputLayout
-     android:id="@+id/authPhoneLayout"
-     style="@style/Widget.Luma.Input"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:layout_marginTop="16dp"
-     android:hint="@string/auth_phone">
-  <com.google.android.material.textfield.TextInputEditText
-      android:id="@+id/authPhone"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:minHeight="56dp"
-      android:background="@null"
-      android:inputType="phone"
-      android:imeOptions="actionNext"
-      android:fontFamily="@font/manrope_regular"
-      android:textColor="@color/luma_text"
-      android:textSize="15sp"
-      android:padding="16dp"
-      android:autofillHints="phone"
-      android:maxLines="1"/>
- </com.google.android.material.textfield.TextInputLayout>
-   <com.google.android.material.textfield.TextInputLayout
-       android:id="@+id/authEmailLayout"
-       style="@style/Widget.Luma.Input"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="16dp"
-       android:hint="@string/auth_email">
- <com.google.android.material.textfield.TextInputEditText
-     android:id="@+id/authEmail"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:minHeight="56dp"
-     android:background="@null"
-     android:inputType="textEmailAddress"
-     android:imeOptions="actionNext"
-     android:fontFamily="@font/manrope_regular"
-     android:textColor="@color/luma_text"
-     android:textSize="15sp"
-     android:padding="16dp"
-     android:autofillHints="emailAddress"
-     android:maxLines="1"/>
- </com.google.android.material.textfield.TextInputLayout>
-   <com.google.android.material.textfield.TextInputLayout
-       android:id="@+id/authPasswordLayout"
-       style="@style/Widget.Luma.Input"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="16dp"
-       android:hint="@string/auth_password"
-       app:endIconMode="password_toggle">
- <com.google.android.material.textfield.TextInputEditText
-     android:id="@+id/authPassword"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:minHeight="56dp"
-     android:background="@null"
-     android:inputType="textPassword"
-     android:imeOptions="actionNext"
-     android:fontFamily="@font/manrope_regular"
-     android:textColor="@color/luma_text"
-     android:textSize="15sp"
-     android:padding="16dp"
-     android:autofillHints="newPassword"
-     android:saveEnabled="false"
-     android:maxLength="128"
-     android:maxLines="1"/>
- </com.google.android.material.textfield.TextInputLayout>
-   <com.google.android.material.textfield.TextInputLayout
-       android:id="@+id/authConfirmPasswordLayout"
-       style="@style/Widget.Luma.Input"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="16dp"
-       android:hint="@string/auth_confirm_password"
-       app:endIconMode="password_toggle">
- <com.google.android.material.textfield.TextInputEditText
-     android:id="@+id/authConfirmPassword"
-     android:layout_width="match_parent"
-     android:layout_height="wrap_content"
-     android:minHeight="56dp"
-     android:background="@null"
-     android:inputType="textPassword"
-     android:imeOptions="actionDone"
-     android:autofillHints="newPassword"
-     android:fontFamily="@font/manrope_regular"
-     android:textColor="@color/luma_text"
-     android:textSize="15sp"
-     android:padding="16dp"
-     android:saveEnabled="false"
-     android:maxLength="128"
-     android:maxLines="1"/>
- </com.google.android.material.textfield.TextInputLayout>
-   <TextView
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:text="@string/auth_password_hint"
-       android:textAppearance="@style/Text.Luma.Caption"
-       android:layout_marginTop="12dp"/>
-   <com.google.android.material.button.MaterialButton
-       android:id="@+id/authRegisterSubmit"
-       style="@style/Widget.Luma.PrimaryButton"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="16dp"
-       android:text="@string/auth_register_submit"/>
-   <TextView
-       android:id="@+id/authRegisterStatus"
-       android:layout_width="match_parent"
-       android:layout_height="wrap_content"
-       android:layout_marginTop="12dp"
-       android:accessibilityLiveRegion="polite"
-       android:textAppearance="@style/Text.Luma.Body"
-       android:visibility="gone"/>
-  </LinearLayout>
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:orientation="vertical"
+         android:padding="24dp">
+
+         <TextView
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:includeFontPadding="true"
+             android:lineSpacingExtra="6dp"
+             android:text="@string/auth_register_headline"
+             android:textAppearance="@style/Text.Luma.Title" />
+
+         <TextView
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="12dp"
+             android:text="@string/auth_register_caption"
+             android:textAppearance="@style/Text.Luma.Body"
+             android:textColor="@color/luma_secondary" />
+
+         <com.google.android.material.textfield.TextInputLayout
+             android:id="@+id/authNameLayout"
+             style="@style/Widget.Luma.Input"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="16dp"
+             android:hint="@string/auth_full_name">
+
+             <com.google.android.material.textfield.TextInputEditText
+                 android:id="@+id/authName"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:autofillHints="name"
+                 android:background="@null"
+                 android:fontFamily="@font/manrope_regular"
+                 android:imeOptions="actionNext"
+                 android:inputType="textPersonName"
+                 android:maxLines="1"
+                 android:minHeight="56dp"
+                 android:padding="16dp"
+                 android:textColor="@color/luma_text"
+                 android:textSize="15sp" />
+         </com.google.android.material.textfield.TextInputLayout>
+
+         <com.google.android.material.textfield.TextInputLayout
+             android:id="@+id/authPhoneLayout"
+             style="@style/Widget.Luma.Input"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="16dp"
+             android:hint="@string/auth_phone">
+
+             <com.google.android.material.textfield.TextInputEditText
+                 android:id="@+id/authPhone"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:autofillHints="phone"
+                 android:background="@null"
+                 android:fontFamily="@font/manrope_regular"
+                 android:imeOptions="actionNext"
+                 android:inputType="phone"
+                 android:maxLines="1"
+                 android:minHeight="56dp"
+                 android:padding="16dp"
+                 android:textColor="@color/luma_text"
+                 android:textSize="15sp" />
+         </com.google.android.material.textfield.TextInputLayout>
+
+         <com.google.android.material.textfield.TextInputLayout
+             android:id="@+id/authEmailLayout"
+             style="@style/Widget.Luma.Input"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="16dp"
+             android:hint="@string/auth_email">
+
+             <com.google.android.material.textfield.TextInputEditText
+                 android:id="@+id/authEmail"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:autofillHints="emailAddress"
+                 android:background="@null"
+                 android:fontFamily="@font/manrope_regular"
+                 android:imeOptions="actionNext"
+                 android:inputType="textEmailAddress"
+                 android:maxLines="1"
+                 android:minHeight="56dp"
+                 android:padding="16dp"
+                 android:textColor="@color/luma_text"
+                 android:textSize="15sp" />
+         </com.google.android.material.textfield.TextInputLayout>
+
+         <com.google.android.material.textfield.TextInputLayout
+             android:id="@+id/authPasswordLayout"
+             style="@style/Widget.Luma.Input"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="16dp"
+             android:hint="@string/auth_password"
+             app:endIconMode="password_toggle">
+
+             <com.google.android.material.textfield.TextInputEditText
+                 android:id="@+id/authPassword"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:autofillHints="newPassword"
+                 android:background="@null"
+                 android:fontFamily="@font/manrope_regular"
+                 android:imeOptions="actionNext"
+                 android:inputType="textPassword"
+                 android:maxLength="128"
+                 android:maxLines="1"
+                 android:minHeight="56dp"
+                 android:padding="16dp"
+                 android:saveEnabled="false"
+                 android:textColor="@color/luma_text"
+                 android:textSize="15sp" />
+         </com.google.android.material.textfield.TextInputLayout>
+
+         <com.google.android.material.textfield.TextInputLayout
+             android:id="@+id/authConfirmPasswordLayout"
+             style="@style/Widget.Luma.Input"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="16dp"
+             android:hint="@string/auth_confirm_password"
+             app:endIconMode="password_toggle">
+
+             <com.google.android.material.textfield.TextInputEditText
+                 android:id="@+id/authConfirmPassword"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:autofillHints="newPassword"
+                 android:background="@null"
+                 android:fontFamily="@font/manrope_regular"
+                 android:imeOptions="actionDone"
+                 android:inputType="textPassword"
+                 android:maxLength="128"
+                 android:maxLines="1"
+                 android:minHeight="56dp"
+                 android:padding="16dp"
+                 android:saveEnabled="false"
+                 android:textColor="@color/luma_text"
+                 android:textSize="15sp" />
+         </com.google.android.material.textfield.TextInputLayout>
+
+         <TextView
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="12dp"
+             android:text="@string/auth_password_hint"
+             android:textAppearance="@style/Text.Luma.Caption" />
+
+         <com.google.android.material.button.MaterialButton
+             android:id="@+id/authRegisterSubmit"
+             style="@style/Widget.Luma.PrimaryButton"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="16dp"
+             android:text="@string/auth_register_submit" />
+
+         <TextView
+             android:id="@+id/authRegisterStatus"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:layout_marginTop="12dp"
+             android:accessibilityLiveRegion="polite"
+             android:textAppearance="@style/Text.Luma.Body"
+             android:visibility="gone" />
+     </LinearLayout>
  </androidx.core.widget.NestedScrollView>
 </LinearLayout>

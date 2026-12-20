@@ -20,6 +20,7 @@ public class SettingsActivity extends AccountScreen {
     private TextView save;
     private boolean loaded;
     private String originalApp, originalTranslation;
+    private String selectedApp, selectedTranslation;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -34,6 +35,8 @@ public class SettingsActivity extends AccountScreen {
             loaded = state.getBoolean("loaded");
             originalApp = state.getString("app");
             originalTranslation = state.getString("translation");
+            selectedApp = state.getString("selectedApp");
+            selectedTranslation = state.getString("selectedTranslation");
         }
         work.result.observe(this, result -> {
             if (result == null) return;
@@ -53,8 +56,10 @@ public class SettingsActivity extends AccountScreen {
                         : mode.equals("LIGHT") ? R.id.authLight : R.id.authSystem);
                 originalApp = result.data.optString("appLanguage");
                 originalTranslation = result.data.optString("translationLanguage");
-                select(app, originalApp);
-                select(translation, originalTranslation);
+                selectedApp = originalApp;
+                selectedTranslation = originalTranslation;
+                bindLanguage(app, originalApp, selectedApp);
+                bindLanguage(translation, originalTranslation, selectedTranslation);
             }
             render();
         });
@@ -71,25 +76,28 @@ public class SettingsActivity extends AccountScreen {
         });
         if (!loaded && !work.busy()) work.start(AccountApi::settings);
         if (loaded) {
-            select(app, originalApp);
-            select(translation, originalTranslation);
+            bindLanguage(app, originalApp, selectedApp);
+            bindLanguage(translation, originalTranslation, selectedTranslation);
         }
         render();
     }
 
-    private void select(Spinner spinner, String code) {
-        int index = CODES.indexOf(code);
-        if (index < 0) {
+    private void bindLanguage(Spinner spinner, String original, String chosen) {
+        int extra = -1;
+        if (original != null && !CODES.contains(original)) {
             String[] options = getResources().getStringArray(R.array.auth_language_options);
             String[] extended = java.util.Arrays.copyOf(options, options.length + 1);
-            extended[options.length] = code;
+            extended[options.length] = original;
             android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(this,
                     android.R.layout.simple_spinner_item, extended);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinner.setAdapter(adapter);
-            index = options.length;
+            extra = options.length;
         }
-        spinner.setSelection(index);
+        String target = chosen != null ? chosen : original;
+        int index = target == null ? -1 : CODES.indexOf(target);
+        if (index < 0) index = extra >= 0 ? extra : 0;
+        spinner.setSelection(index, false);
     }
 
     private static String selected(Spinner spinner, String original) {
@@ -111,6 +119,10 @@ public class SettingsActivity extends AccountScreen {
         out.putBoolean("loaded", loaded);
         out.putString("app", originalApp);
         out.putString("translation", originalTranslation);
+        if (loaded) {
+            out.putString("selectedApp", selected(app, originalApp));
+            out.putString("selectedTranslation", selected(translation, originalTranslation));
+        }
         super.onSaveInstanceState(out);
     }
 

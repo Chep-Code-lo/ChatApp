@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -39,8 +41,14 @@ public class EditProfileActivity extends AccountScreen {
         work = new ViewModelProvider(this).get(AccountWork.class);
         if (!work.active()) { finish(); return; }
         setup(R.layout.auth_activity_edit_profile, R.string.auth_edit_title);
+        TextInputLayout nameLayout = findViewById(R.id.authNameLayout);
         name = findViewById(R.id.authName);
         bio = findViewById(R.id.authBio);
+        name.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable value) { nameLayout.setError(null); }
+        });
         name.setText(getIntent().getStringExtra("name"));
         bio.setText(getIntent().getStringExtra("bio"));
         save = findViewById(R.id.authSaveProfileButton);
@@ -80,8 +88,7 @@ public class EditProfileActivity extends AccountScreen {
         findViewById(R.id.authSaveProfileButton).setOnClickListener(v -> {
             String value = name.getText().toString().strip();
             if (!AuthValidator.validName(value)) {
-                ((TextInputLayout) findViewById(R.id.authNameLayout)).setError(
-                        getString(R.string.auth_register_name_error));
+                nameLayout.setError(getString(R.string.auth_register_name_error));
                 name.requestFocus();
                 return;
             }

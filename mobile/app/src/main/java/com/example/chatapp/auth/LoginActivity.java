@@ -60,7 +60,8 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     static final class AppServices implements Services {
-        private final LoginApi.Transport http = new LoginApi.HttpTransport(new okhttp3.OkHttpClient.Builder());
+        private final LoginApi.Transport http = new LoginApi.HttpTransport(
+                com.example.chatapp.core.network.ApiClient.HTTP.newBuilder());
         private AuthSessionManager.Handle owner;
         private SessionManager.Session chatSession;
         private Context application;

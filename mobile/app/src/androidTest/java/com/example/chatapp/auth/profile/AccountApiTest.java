@@ -38,6 +38,56 @@ public class AccountApiTest {
         }
     }
 
+    @Test public void writesRenewOnceAndReplayTheSameBody() throws Exception {
+        var sessions = com.example.chatapp.core.storage.AuthTestSessions.memory();
+        var handle = sessions.login(sessions.beginLogin(), 5, "old", "previous");
+        java.util.List<String> seen = new java.util.ArrayList<>();
+        int[] renewals = {0};
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            Request request = chain.request();
+            Buffer buffer = new Buffer();
+            if (request.body() != null) request.body().writeTo(buffer);
+            seen.add(request.method() + " " + request.header("Authorization") + " " + buffer.readUtf8());
+            boolean first = seen.size() == 1;
+            return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(first ? 401 : 200).message("fixture")
+                    .body(ResponseBody.create(first ? "{}"
+                            : "{\"theme\":\"DARK\",\"appLanguage\":\"vi\",\"translationLanguage\":\"en\"}", null))
+                    .build();
+        }).build();
+        AccountApi write = new AccountApi(handle, offline, rejected -> {
+            renewals[0]++;
+            assertEquals("old", rejected);
+            try { return sessions.rotate(handle, "previous", "rotated", "next"); }
+            catch (IOException e) { throw new AssertionError(e); }
+        });
+        assertEquals("DARK", write.settings("DARK", null, null).getString("theme"));
+        assertEquals(1, renewals[0]);
+        assertEquals(java.util.List.of("PATCH Bearer old {\"theme\":\"DARK\"}",
+                "PATCH Bearer rotated {\"theme\":\"DARK\"}"), seen);
+    }
+
+    @Test public void streamedUploadRenewsButLeavesTheReplayToTheCaller() throws Exception {
+        var sessions = com.example.chatapp.core.storage.AuthTestSessions.memory();
+        var handle = sessions.login(sessions.beginLogin(), 5, "old", "previous");
+        int[] count = {0};
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            count[0]++;
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(401).message("fixture").body(ResponseBody.create("{}", null)).build();
+        }).build();
+        AccountApi write = new AccountApi(handle, offline, rejected -> {
+            try { return sessions.rotate(handle, "previous", "rotated", "next"); }
+            catch (IOException e) { throw new AssertionError(e); }
+        });
+        AccountApi.Failure failure = assertThrows(AccountApi.Failure.class,
+                () -> write.upload(new ByteArrayInputStream(new byte[3]), "image/png", n -> {}));
+        assertTrue(failure.renewed);
+        assertEquals(401, failure.status);
+        assertEquals(1, count[0]);
+        assertEquals("rotated", handle.get());
+    }
+
     @Test public void languageTagsRoundTripWithoutLosingScript() throws Exception {
         status = 200;
         String[] tags = {"vi","en","ja","ko","zh-Hans","zh-Hant","fr","de","th","es"};

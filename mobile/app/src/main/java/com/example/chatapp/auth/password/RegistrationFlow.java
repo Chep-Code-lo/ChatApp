@@ -4,6 +4,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import com.example.chatapp.R;
+import com.example.chatapp.core.network.ApiClient;
 import com.example.chatapp.core.utils.Constants;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -20,7 +21,7 @@ import okhttp3.Response;
 
 // One request per screen. Rotation reattaches the observer without submitting again.
 public final class RegistrationFlow extends ViewModel {
-    private static final OkHttpClient HTTP = new OkHttpClient.Builder()
+    private static final OkHttpClient HTTP = ApiClient.HTTP.newBuilder()
             .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false)
             .callTimeout(20, TimeUnit.SECONDS).build();
     private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");

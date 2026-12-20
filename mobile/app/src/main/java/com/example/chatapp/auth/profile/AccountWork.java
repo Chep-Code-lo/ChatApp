@@ -107,11 +107,8 @@ public final class AccountWork extends AndroidViewModel {
     void save(String name, String bio, boolean changed, Uri photo, boolean remove) {
         start(client -> {
             if (photo != null && !photo.equals(uploaded)) {
-                ContentResolver resolver = getApplication().getContentResolver();
-                try (InputStream stream = resolver.openInputStream(photo)) {
-                    pendingId = client.upload(stream, resolver.getType(photo), bytes::postValue);
-                    uploaded = photo;
-                }
+                pendingId = upload(client, photo);
+                uploaded = photo;
             }
             if (changed) client.update(owner.accountId, name, bio);
             try {
@@ -123,6 +120,18 @@ public final class AccountWork extends AndroidViewModel {
             }
             return null;
         });
+    }
+
+    // The token may expire while the picker is open. Reopen the image once after a renewal.
+    private String upload(AccountApi client, Uri photo) throws Exception {
+        ContentResolver resolver = getApplication().getContentResolver();
+        for (int attempt = 0; ; attempt++) {
+            try (InputStream stream = resolver.openInputStream(photo)) {
+                return client.upload(stream, resolver.getType(photo), bytes::postValue);
+            } catch (AccountApi.Failure failure) {
+                if (attempt > 0 || !failure.renewed) throw failure;
+            }
+        }
     }
 
     @Override protected void onCleared() {
