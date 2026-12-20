@@ -125,4 +125,14 @@ public class User {
         }
         passwordHash = encoded;
     }
+
+    public void disable() {
+        if (status != UserStatus.ACTIVE) {
+            throw new IllegalStateException("Tài khoản không ở trạng thái hoạt động.");
+        }
+        status = UserStatus.DISABLED;
+        bio = null;
+        avatarFileId = null;
+        coverFileId = null;
+    }
 }

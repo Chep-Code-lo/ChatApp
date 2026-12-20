@@ -61,8 +61,14 @@ public final class AuthDto {
             String phoneNumber,
 
             @NotBlank(message = "Mật khẩu không được để trống.")
-            String password
+            String password,
+
+            String totpCode
     ) {
+        public LoginRequest(String phoneNumber, String password) {
+            this(phoneNumber, password, null);
+        }
+
         @Override
         public String toString() {
             return "LoginRequest[REDACTED]";

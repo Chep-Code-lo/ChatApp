@@ -81,19 +81,7 @@ public class PasswordService {
     }
 
     public void change(CurrentUser owner, String currentPassword, String newPassword) {
-        String key = owner.userId().toString();
-        String previous;
-        // Serialize checks for the same user across sessions, outside the database transaction.
-        synchronized (changeLocks[Math.floorMod(owner.userId().hashCode(), changeLocks.length)]) {
-            changeFailures.check(key, Instant.now().getEpochSecond());
-            previous = users.findById(owner.userId())
-                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
-                    .orElseThrow(PasswordService::unauthorized).getPasswordHash();
-            if (!matches(currentPassword, previous)) {
-                changeFailures.take(key, Instant.now().getEpochSecond());
-                throw wrongPassword();
-            }
-        }
+        String previous = verifyCurrentPassword(owner, currentPassword);
         String encoded = encode(newPassword);
         transaction.executeWithoutResult(status -> {
             var user = users.findWithLockById(owner.userId())
@@ -108,6 +96,39 @@ public class PasswordService {
             user.replacePasswordHash(encoded);
             sessions.revokeOthers(owner);
         });
+    }
+
+    public void deactivate(CurrentUser owner, String currentPassword) {
+        String previous = verifyCurrentPassword(owner, currentPassword);
+        transaction.executeWithoutResult(status -> {
+            var user = users.findWithLockById(owner.userId())
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                    .orElseThrow(PasswordService::unauthorized);
+            if (!previous.equals(user.getPasswordHash())) {
+                throw wrongPassword();
+            }
+            authSessions.findWithLockById(owner.sessionId())
+                    .filter(s -> owner.userId().equals(s.getUserId()) && s.isActive(now()))
+                    .orElseThrow(PasswordService::unauthorized);
+            user.disable();
+            sessions.revokeAll(owner.userId());
+        });
+    }
+
+    String verifyCurrentPassword(CurrentUser owner, String currentPassword) {
+        String key = owner.userId().toString();
+        // Serialize checks for the same user across sessions, outside the database transaction.
+        synchronized (changeLocks[Math.floorMod(owner.userId().hashCode(), changeLocks.length)]) {
+            changeFailures.check(key, Instant.now().getEpochSecond());
+            String previous = users.findById(owner.userId())
+                    .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                    .orElseThrow(PasswordService::unauthorized).getPasswordHash();
+            if (!matches(currentPassword, previous)) {
+                changeFailures.take(key, Instant.now().getEpochSecond());
+                throw wrongPassword();
+            }
+            return previous;
+        }
     }
 
     private static LocalDateTime now() {

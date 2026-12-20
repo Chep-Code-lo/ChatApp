@@ -147,6 +147,36 @@ class UserControllerTest {
     }
 
     @Test
+    void deleteAccountReturnsNoContent() throws Exception {
+        mvc.perform(delete(ME).contentType(JSON).content("{\"currentPassword\":\"OldPassword1\"}"))
+                .andExpect(status().isNoContent()).andExpect(content().string(""));
+        verify(passwords).deactivate(owner, "OldPassword1");
+    }
+
+    @Test
+    void deleteAccountRejectsBlankOrWrongPassword() throws Exception {
+        mvc.perform(delete(ME).contentType(JSON).content("{\"currentPassword\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("VALIDATION_ERROR"));
+        verifyNoInteractions(passwords);
+
+        doThrow(new ApiException(HttpStatus.BAD_REQUEST, "INVALID_CURRENT_PASSWORD", "Invalid"))
+                .when(passwords).deactivate(owner, "wrong");
+        mvc.perform(delete(ME).contentType(JSON).content("{\"currentPassword\":\"wrong\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("INVALID_CURRENT_PASSWORD"));
+    }
+
+    @Test
+    void deleteAccountReturnsRetryAfterWhenRateLimited() throws Exception {
+        doThrow(new AuthService.RateLimited(55)).when(passwords).deactivate(owner, "wrong");
+        mvc.perform(delete(ME).contentType(JSON).content("{\"currentPassword\":\"wrong\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "55"))
+                .andExpect(jsonPath("$.error.code").value("RATE_LIMITED"));
+    }
+
+    @Test
     void readsAndUpdatesSettings() throws Exception {
         when(settings.get(owner)).thenReturn(new SettingsResponse("vi", "en", Theme.SYSTEM));
         when(settings.update(eq(owner), any())).thenReturn(new SettingsResponse("vi", "en", Theme.DARK));

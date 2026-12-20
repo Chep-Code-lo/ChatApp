@@ -176,6 +176,28 @@ public final class AccountApi {
                 .put("currentPassword", current).put("newPassword", next)), 204);
     }
 
+    public void deleteAccount(String currentPassword) throws Exception {
+        json("/users/me", "DELETE", body(new JSONObject().put("currentPassword", currentPassword)), 204);
+    }
+
+    public JSONObject totpStatus() throws Exception {
+        return json("/users/me/2fa", "GET", null, 200);
+    }
+
+    public JSONObject setupTotp(String currentPassword) throws Exception {
+        return json("/users/me/2fa/setup", "POST",
+                body(new JSONObject().put("currentPassword", currentPassword)), 200);
+    }
+
+    public void enableTotp(String code) throws Exception {
+        json("/users/me/2fa/enable", "POST", body(new JSONObject().put("code", code)), 204);
+    }
+
+    public void disableTotp(String currentPassword, String code) throws Exception {
+        json("/users/me/2fa/disable", "POST", body(new JSONObject()
+                .put("currentPassword", currentPassword).put("code", code)), 204);
+    }
+
     void update(long account, String name, String bio) throws Exception {
         JSONObject patch = new JSONObject().put("displayName", name)
                 .put("bio", bio.isEmpty() ? JSONObject.NULL : bio);
