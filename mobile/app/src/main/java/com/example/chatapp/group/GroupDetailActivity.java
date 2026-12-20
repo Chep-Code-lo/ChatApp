@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.media.MediaPickerDialog;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -24,6 +25,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class GroupDetailActivity extends GroupActivity {
+    @Override GroupEventRouter.Screen eventScreen() {
+        return GroupEventRouter.Screen.DETAIL;
+    }
+
     private long id;
     private TextView status;
     private View content, add, leave;
@@ -33,6 +38,7 @@ public class GroupDetailActivity extends GroupActivity {
     private JSONArray activeInvites;
     private boolean canManage;
     private long avatarId;
+    private Runnable changePhoto;
     private String nameDraft;
 
     @Override protected void showInitialScreen(Bundle state) {
@@ -42,6 +48,12 @@ public class GroupDetailActivity extends GroupActivity {
             return;
         }
         screen(R.layout.group_activity_detail, R.string.group_ui_details_title);
+        changePhoto = MediaPickerDialog.bindGroupPhoto(this, sessionIdentity(),
+                accountId(), id, mediaFiles(), upload -> {
+                    if (upload.accountId != accountId() || upload.conversationId != id || !"IMAGE".equals(upload.type)) return;
+                    // The server checks current membership and role again when applying the uploaded file.
+                    applyUploadedPhoto(upload.fileId);
+                });
         pending = new ViewModelProvider(this).get(PendingInvite.class);
         pending.bind(sessionIdentity(), id);
         status = findViewById(R.id.toolbarSubtitle);
@@ -288,16 +300,28 @@ public class GroupDetailActivity extends GroupActivity {
         }, () -> { /* Thumbnail generation may still be pending. Keep the placeholder. */ });
     }
 
+    private void applyUploadedPhoto(String fileId) {
+        updatingMember = true;
+        showProcessing();
+        runWithError(() -> {
+            JSONObject detail = putShared("/groups/" + id + "/avatar", new JSONObject().put("fileId", fileId));
+            if (detail == null || detail.getLong("conversationId") != id
+                    || !fileId.equals(detail.getString("avatarFileId"))) throw new IOException("Unexpected group photo");
+            return R.string.group_avatar_saved;
+        }, this::finishMemberUpdate, error -> finishMemberUpdate(httpStatus(error) == 403
+                ? R.string.group_edit_denied : R.string.group_edit_uncertain));
+    }
+
     private void editGroup(String name) {
         if (loading || leaving || updatingMember || (confirmation != null && confirmation.isShowing())) return;
-        if (avatarId <= 0) {
-            rename(name);
-            return;
-        }
-        String[] actions = {getString(R.string.group_rename), getString(R.string.group_delete_avatar)};
+        List<String> actions = new ArrayList<>();
+        actions.add(getString(R.string.group_rename));
+        actions.add(getString(R.string.group_change_avatar));
+        if (avatarId > 0) actions.add(getString(R.string.group_delete_avatar));
         confirmation = new AlertDialog.Builder(this).setTitle(R.string.group_edit)
-                .setItems(actions, (dialog, index) -> {
+                .setItems(actions.toArray(new String[0]), (dialog, index) -> {
                     if (index == 0) rename(name);
+                    else if (index == 1) changePhoto.run();
                     else confirmDeleteAvatar(name);
                 }).setNegativeButton(android.R.string.cancel, null).show();
     }

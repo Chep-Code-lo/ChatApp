@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_invites">Einladungscodes</string>
+    <string name="group_invite_join">Gruppe beitreten</string>
+    <string name="group_invite_join_title">Mit Einladungscode beitreten</string>
+    <string name="group_invite_input">Einladungscode einfügen</string>
+    <string name="group_invite_create">Einladungscode erstellen</string>
+    <string name="group_invite_hours">Gültigkeit: 1 bis 168 Stunden</string>
+    <string name="group_invite_invalid">Gib einen gültigen Einladungscode ein.</string>
+    <string name="group_invite_empty">Es gibt keine gültigen Einladungscodes.</string>
+    <string name="group_invite_row">Code Nr. %1$d · Erstellt von Nutzer Nr. %2$d\nGültig bis %3$s</string>
+    <string name="group_invite_revoke">Code widerrufen</string>
+    <string name="group_invite_revoke_text">Code Nr. %1$d widerrufen? Danach kann niemand mehr mit diesem Code beitreten.</string>
+    <string name="group_invite_revoked">Einladungscode widerrufen.</string>
+    <string name="group_invite_created">Einladungscode Nr. %1$d</string>
+    <string name="group_invite_once">Dieser Code wird nur einmal angezeigt und gilt bis %1$s. Teile ihn nur mit Personen, die du einladen möchtest. Zum Beitreten „Gruppe beitreten“ wählen und den Code einfügen.\n\n%2$s</string>
+    <string name="group_invite_copy">Code kopieren</string>
+    <string name="group_invite_join_denied">Bitte einen Admin, dich wieder zur Gruppe hinzuzufügen.</string>
+    <string name="group_invite_retry">Zu viele Versuche. Versuche es später erneut.</string>
+    <string name="group_invite_wait">Versuche es in %1$d Sekunden erneut.</string>
+    <string name="group_invite_uncertain">Das Ergebnis konnte nicht bestätigt werden. Prüfe zuerst die Liste.</string>
+    <string name="group_invite_expired">Der Einladungscode ist ungültig, abgelaufen oder wurde widerrufen.</string>
+</resources>

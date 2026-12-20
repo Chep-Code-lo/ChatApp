@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_invites">招待コード</string>
+    <string name="group_invite_join">グループに参加</string>
+    <string name="group_invite_join_title">招待コードで参加</string>
+    <string name="group_invite_input">招待コードを貼り付け</string>
+    <string name="group_invite_create">招待コードを作成</string>
+    <string name="group_invite_hours">有効期間は1〜168時間です</string>
+    <string name="group_invite_invalid">有効な招待コードを入力してください。</string>
+    <string name="group_invite_empty">有効な招待コードはありません。</string>
+    <string name="group_invite_row">コード番号：%1$d · 作成者のユーザー番号：%2$d\n有効期限：%3$s</string>
+    <string name="group_invite_revoke">コードを無効にする</string>
+    <string name="group_invite_revoke_text">コード番号 %1$d を無効にしますか？このコードでは参加できなくなります。</string>
+    <string name="group_invite_revoked">招待コードを無効にしました。</string>
+    <string name="group_invite_created">招待コード番号 %1$d</string>
+    <string name="group_invite_once">このコードは一度だけ表示されます。有効期限は%1$sです。招待したい相手にのみ共有してください。参加するには「グループに参加」を選び、コードを貼り付けます。\n\n%2$s</string>
+    <string name="group_invite_copy">コードをコピー</string>
+    <string name="group_invite_join_denied">再参加するには、管理者に追加を依頼してください。</string>
+    <string name="group_invite_retry">試行回数が多すぎます。しばらくしてからお試しください。</string>
+    <string name="group_invite_wait">%1$d秒後にもう一度お試しください。</string>
+    <string name="group_invite_uncertain">結果を確認できませんでした。もう一度試す前に一覧を確認してください。</string>
+    <string name="group_invite_expired">この招待コードは無効、期限切れ、または取り消し済みです。</string>
+</resources>

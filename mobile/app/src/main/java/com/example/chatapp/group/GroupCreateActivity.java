@@ -23,6 +23,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class GroupCreateActivity extends GroupActivity {
+    @Override GroupEventRouter.Screen eventScreen() {
+        return GroupEventRouter.Screen.CREATE;
+    }
+
     private GroupPersonAdapter adapter;
     private EditText nameInput, search;
     private TextInputLayout nameLayout;

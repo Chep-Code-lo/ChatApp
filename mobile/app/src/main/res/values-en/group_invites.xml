@@ -1,0 +1,22 @@
+<resources>
+    <string name="group_invites">Invite codes</string>
+    <string name="group_invite_join">Join group</string>
+    <string name="group_invite_join_title">Join with an invite code</string>
+    <string name="group_invite_input">Paste invite code</string>
+    <string name="group_invite_create">Create invite code</string>
+    <string name="group_invite_hours">Valid for 1 to 168 hours</string>
+    <string name="group_invite_invalid">Enter a valid invite code.</string>
+    <string name="group_invite_empty">This group has no active invite codes.</string>
+    <string name="group_invite_row">Code #%1$d · Created by #%2$d\nExpires %3$s</string>
+    <string name="group_invite_revoke">Revoke code</string>
+    <string name="group_invite_revoke_text">Revoke code #%1$d? Recipients will no longer be able to use it to join the group.</string>
+    <string name="group_invite_revoked">Invite code revoked.</string>
+    <string name="group_invite_created">Invite code #%1$d</string>
+    <string name="group_invite_once">This code is shown only once and expires at %1$s. Share it only with people you want to invite. Recipients should select Join group and paste the code.\n\n%2$s</string>
+    <string name="group_invite_copy">Copy code</string>
+    <string name="group_invite_join_denied">Contact a group admin to be added to the group again.</string>
+    <string name="group_invite_retry">Too many attempts. Please try again later.</string>
+    <string name="group_invite_wait">Try again in %1$d seconds.</string>
+    <string name="group_invite_uncertain">The result could not be confirmed. Check the list before trying again.</string>
+    <string name="group_invite_expired">The invite code is invalid, expired, or revoked.</string>
+</resources>

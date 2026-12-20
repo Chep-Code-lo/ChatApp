@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_invites">Codes d’invitation</string>
+    <string name="group_invite_join">Rejoindre un groupe</string>
+    <string name="group_invite_join_title">Rejoindre avec un code</string>
+    <string name="group_invite_input">Coller le code d’invitation</string>
+    <string name="group_invite_create">Créer un code d’invitation</string>
+    <string name="group_invite_hours">Durée de validité : 1 à 168 heures</string>
+    <string name="group_invite_invalid">Saisissez un code d’invitation valide.</string>
+    <string name="group_invite_empty">Aucun code d’invitation actif.</string>
+    <string name="group_invite_row">Code nº %1$d · Créé par l’utilisateur nº %2$d\nExpire le %3$s</string>
+    <string name="group_invite_revoke">Révoquer le code</string>
+    <string name="group_invite_revoke_text">Révoquer le code nº %1$d ? Il ne permettra plus de rejoindre le groupe.</string>
+    <string name="group_invite_revoked">Code d’invitation révoqué.</string>
+    <string name="group_invite_created">Code d’invitation nº %1$d</string>
+    <string name="group_invite_once">Ce code ne s’affiche qu’une fois et expire le %1$s. Partagez-le uniquement avec les personnes à inviter. Pour rejoindre le groupe, choisissez « Rejoindre un groupe » et collez le code.\n\n%2$s</string>
+    <string name="group_invite_copy">Copier le code</string>
+    <string name="group_invite_join_denied">Contactez un administrateur pour réintégrer le groupe.</string>
+    <string name="group_invite_retry">Trop de tentatives. Réessayez plus tard.</string>
+    <string name="group_invite_wait">Réessayez dans %1$d s.</string>
+    <string name="group_invite_uncertain">Impossible de confirmer le résultat. Vérifiez la liste avant de réessayer.</string>
+    <string name="group_invite_expired">Ce code d’invitation est invalide, expiré ou révoqué.</string>
+</resources>

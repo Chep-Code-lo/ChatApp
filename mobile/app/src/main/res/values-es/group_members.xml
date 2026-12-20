@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · Gestionar rol</string>
+    <string name="group_promote">Nombrar administrador</string>
+    <string name="group_demote">Quitar rol de administrador</string>
+    <string name="group_transfer">Transferir la propiedad</string>
+    <string name="group_promote_confirm">¿Permitir que %1$s gestione los miembros, la información y los enlaces de invitación del grupo «%2$s»?</string>
+    <string name="group_demote_confirm">¿Cambiar el rol de %1$s a miembro de «%2$s»? Se revocarán sus enlaces de invitación.</string>
+    <string name="group_transfer_confirm">¿Transferir la propiedad de «%2$s» a %1$s? Pasarás a ser administrador y no podrás recuperar la propiedad por tu cuenta.</string>
+    <string name="group_role_saved">Rol del miembro actualizado.</string>
+    <string name="group_transfer_saved">Propiedad transferida. Ahora eres administrador.</string>
+    <string name="group_role_denied">Solo el propietario puede cambiar los roles.</string>
+    <string name="group_role_leave_hint">Antes de salir del grupo, toca un miembro y elige «Transferir la propiedad».</string>
+    <string name="group_members_forbidden">No tienes permiso o tu lista de amigos ha cambiado.</string>
+    <string name="group_members_missing">No se encontró el grupo o el miembro.</string>
+    <string name="group_members_closed">El grupo está cerrado.</string>
+    <string name="group_members_changed">La información del grupo ha cambiado. Revisa la lista.</string>
+    <string name="group_members_unavailable">Este grupo no está disponible o ya no tienes acceso.</string>
+</resources>

@@ -8,4 +8,6 @@
     <string name="group_avatar_deleted">Đã xóa ảnh nhóm.</string>
     <string name="group_edit_denied">Chỉ trưởng nhóm và quản trị viên được chỉnh sửa nhóm.</string>
     <string name="group_edit_uncertain">Chưa xác nhận được thay đổi. Hãy kiểm tra lại thông tin nhóm.</string>
+    <string name="group_change_avatar">Đổi ảnh nhóm</string>
+    <string name="group_avatar_saved">Đã cập nhật ảnh nhóm.</string>
 </resources>

@@ -23,6 +23,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class GroupAddFriendActivity extends GroupActivity {
+    @Override GroupEventRouter.Screen eventScreen() {
+        return groupId() > 0 ? GroupEventRouter.Screen.ADD_MEMBERS : GroupEventRouter.Screen.CONTACTS;
+    }
+
     private static final String RESTORE_SEARCH = "search.submitted";
     private static final String RESTORE_RESULTS = "search.results";
     private long chatId;

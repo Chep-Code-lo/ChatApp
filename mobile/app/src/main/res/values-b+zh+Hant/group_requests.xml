@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_requests_title">好友邀請</string>
+    <string name="group_requests_received">收到的邀請</string>
+    <string name="group_requests_sent">送出的邀請</string>
+    <string name="group_requests_no_received">目前沒有需要你回覆的邀請。</string>
+    <string name="group_requests_no_sent">目前沒有等待回覆的邀請。</string>
+    <string name="group_requests_user">使用者編號 %1$d</string>
+    <string name="group_requests_hint">點選邀請即可查看姓名並選擇操作。</string>
+    <string name="group_request_accept">接受</string>
+    <string name="group_request_reject">拒絕</string>
+    <string name="group_request_cancel">收回</string>
+    <string name="group_request_cancelled">已收回邀請。</string>
+    <string name="group_request_incoming">%1$s 想加你為好友。</string>
+    <string name="group_request_outgoing">要收回傳給 %1$s 的邀請嗎？</string>
+    <string name="group_contact_remove">移除好友</string>
+    <string name="group_contact_remove_confirm">要將 %1$s 從好友中移除嗎？</string>
+    <string name="group_contact_removed">已移除好友。</string>
+    <string name="group_contact_missing">此邀請或好友關係已不存在。</string>
+    <string name="group_contact_conflict">好友關係已變更，請重新查看清單。</string>
+    <string name="group_contact_uncertain">無法確認結果，請先查看清單再重試。</string>
+    <string name="group_contact_processing">處理中…</string>
+    <string name="group_requests_more">顯示更多</string>
+    <string name="group_requests_retry">重新載入</string>
+    <string name="group_requests_profile_error">無法載入姓名，請點選重試。</string>
+</resources>

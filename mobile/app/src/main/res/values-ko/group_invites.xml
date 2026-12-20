@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_invites">초대 코드</string>
+    <string name="group_invite_join">그룹 가입</string>
+    <string name="group_invite_join_title">초대 코드로 가입</string>
+    <string name="group_invite_input">초대 코드 붙여넣기</string>
+    <string name="group_invite_create">초대 코드 만들기</string>
+    <string name="group_invite_hours">유효 기간: 1~168시간</string>
+    <string name="group_invite_invalid">유효한 초대 코드를 입력하세요.</string>
+    <string name="group_invite_empty">사용할 수 있는 초대 코드가 없습니다.</string>
+    <string name="group_invite_row">코드 번호 %1$d · 만든 사람: 사용자 번호 %2$d\n만료 일시: %3$s</string>
+    <string name="group_invite_revoke">코드 취소</string>
+    <string name="group_invite_revoke_text">%1$d번 코드를 취소할까요? 이 코드로는 더 이상 가입할 수 없습니다.</string>
+    <string name="group_invite_revoked">초대 코드를 취소했습니다.</string>
+    <string name="group_invite_created">초대 코드 번호 %1$d</string>
+    <string name="group_invite_once">코드는 한 번만 표시되며 %1$s에 만료됩니다. 초대할 사람에게만 공유하세요. 가입하려면 ‘그룹 가입’을 선택하고 코드를 붙여넣으세요.\n\n%2$s</string>
+    <string name="group_invite_copy">코드 복사</string>
+    <string name="group_invite_join_denied">다시 가입하려면 관리자에게 그룹에 추가해 달라고 요청하세요.</string>
+    <string name="group_invite_retry">시도 횟수가 너무 많습니다. 나중에 다시 시도하세요.</string>
+    <string name="group_invite_wait">%1$d초 후에 다시 시도하세요.</string>
+    <string name="group_invite_uncertain">결과를 확인하지 못했습니다. 다시 시도하기 전에 목록을 확인하세요.</string>
+    <string name="group_invite_expired">유효하지 않거나 만료 또는 취소된 초대 코드입니다.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · 역할 관리</string>
+    <string name="group_promote">관리자로 지정</string>
+    <string name="group_demote">관리자 권한 해제</string>
+    <string name="group_transfer">소유권 이전</string>
+    <string name="group_promote_confirm">%1$s 님에게 ‘%2$s’ 그룹의 멤버, 그룹 정보 및 초대 링크를 관리할 권한을 줄까요?</string>
+    <string name="group_demote_confirm">%1$s 님을 ‘%2$s’의 일반 멤버로 변경할까요? 이 멤버가 만든 초대 링크가 취소됩니다.</string>
+    <string name="group_transfer_confirm">‘%2$s’의 소유권을 %1$s 님에게 이전할까요? 회원님은 관리자가 되며 직접 소유권을 되찾을 수 없습니다.</string>
+    <string name="group_role_saved">멤버 역할을 변경했습니다.</string>
+    <string name="group_transfer_saved">소유권을 이전했습니다. 이제 회원님은 관리자입니다.</string>
+    <string name="group_role_denied">소유자만 역할을 변경할 수 있습니다.</string>
+    <string name="group_role_leave_hint">그룹을 나가기 전에 멤버를 누르고 ‘소유권 이전’을 선택하세요.</string>
+    <string name="group_members_forbidden">권한이 없거나 친구 목록이 변경되었습니다.</string>
+    <string name="group_members_missing">그룹 또는 멤버를 찾을 수 없습니다.</string>
+    <string name="group_members_closed">종료된 그룹입니다.</string>
+    <string name="group_members_changed">그룹 정보가 변경되었습니다. 목록을 다시 확인하세요.</string>
+    <string name="group_members_unavailable">이 그룹을 사용할 수 없거나 더 이상 접근 권한이 없습니다.</string>
+</resources>

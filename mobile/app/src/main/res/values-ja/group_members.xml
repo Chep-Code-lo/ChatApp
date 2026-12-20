@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · 役割を管理</string>
+    <string name="group_promote">管理者にする</string>
+    <string name="group_demote">管理者権限を解除</string>
+    <string name="group_transfer">オーナー権限を譲渡</string>
+    <string name="group_promote_confirm">%1$sに「%2$s」のメンバー、グループ情報、招待リンクの管理を許可しますか？</string>
+    <string name="group_demote_confirm">%1$sを「%2$s」の一般メンバーに戻しますか？この人が作成した招待リンクは無効になります。</string>
+    <string name="group_transfer_confirm">「%2$s」のオーナー権限を%1$sに譲渡しますか？あなたは管理者になり、自分でオーナー権限を取り戻すことはできません。</string>
+    <string name="group_role_saved">メンバーの役割を更新しました。</string>
+    <string name="group_transfer_saved">オーナー権限を譲渡しました。あなたは管理者になりました。</string>
+    <string name="group_role_denied">役割を変更できるのはオーナーのみです。</string>
+    <string name="group_role_leave_hint">退会する前にメンバーをタップし、「オーナー権限を譲渡」を選んでください。</string>
+    <string name="group_members_forbidden">権限がないか、友だち一覧が変更されています。</string>
+    <string name="group_members_missing">グループまたはメンバーが見つかりません。</string>
+    <string name="group_members_closed">このグループは閉鎖されています。</string>
+    <string name="group_members_changed">グループ情報が変更されました。一覧を確認してください。</string>
+    <string name="group_members_unavailable">このグループは利用できないか、アクセス権がありません。</string>
+</resources>

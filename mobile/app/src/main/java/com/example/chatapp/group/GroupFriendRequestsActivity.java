@@ -28,6 +28,10 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class GroupFriendRequestsActivity extends GroupActivity {
+    @Override GroupEventRouter.Screen eventScreen() {
+        return GroupEventRouter.Screen.REQUESTS;
+    }
+
     private static final String SENT = "requests.sent";
     private final List<PendingRequest> rows = new ArrayList<>();
     private final Set<Long> ids = new HashSet<>(), fetchingNames = new HashSet<>();

@@ -3,6 +3,7 @@ package com.example.chatapp.group;
 import android.content.Intent;
 import android.net.Uri;
 import android.widget.TextView;
+import androidx.lifecycle.Lifecycle;
 import com.example.chatapp.R;
 import com.example.chatapp.chat.ChatActivity;
 import java.io.IOException;
@@ -18,6 +19,31 @@ abstract class GroupActivity extends ChatActivity {
 
     @Override protected final boolean usesDirectEvents() { return false; }
     @Override protected final void onConversationChanged(long id) { refresh(); }
+
+    abstract GroupEventRouter.Screen eventScreen();
+
+    @Override protected final boolean usesChatEvents() { return true; }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (!isFinishing()) refresh();
+    }
+
+    private boolean refreshQueued;
+
+    @Override protected final void onChatEvent(String type, JSONObject data) {
+        GroupEventRouter.Action action = GroupEventRouter.route(eventScreen(), accountId(), groupId(), type, data);
+        if (action == GroupEventRouter.Action.CLOSE) {
+            finish();
+        } else if (action != GroupEventRouter.Action.IGNORE && !refreshQueued) {
+            // Wait for earlier reads to deliver their snapshots before refreshing again.
+            refreshQueued = true;
+            run(() -> true, ignored -> {
+                refreshQueued = false;
+                if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) refresh();
+            }, () -> refreshQueued = false);
+        }
+    }
 
     final void screen(int layout, int title) {
         setContentView(layout);

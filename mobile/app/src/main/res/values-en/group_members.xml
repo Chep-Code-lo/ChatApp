@@ -1,0 +1,18 @@
+<resources>
+    <string name="group_manage_role">%1$s · Manage role</string>
+    <string name="group_promote">Grant admin role</string>
+    <string name="group_demote">Remove admin role</string>
+    <string name="group_transfer">Transfer ownership</string>
+    <string name="group_promote_confirm">Allow %1$s to manage members, details, and invite links for “%2$s”?</string>
+    <string name="group_demote_confirm">Change %1$s to a member of “%2$s”? Invite links created by this person will be revoked.</string>
+    <string name="group_transfer_confirm">Transfer ownership of “%2$s” to %1$s? You will become an admin and cannot reclaim ownership yourself.</string>
+    <string name="group_role_saved">Member role updated.</string>
+    <string name="group_transfer_saved">Ownership transferred. You are now an admin.</string>
+    <string name="group_role_denied">Only the group owner can change roles.</string>
+    <string name="group_role_leave_hint">Tap a member and select “Transfer ownership” before leaving the group.</string>
+    <string name="group_members_forbidden">You cannot perform this action or your friends list has changed.</string>
+    <string name="group_members_missing">Group or member not found.</string>
+    <string name="group_members_closed">The group is closed.</string>
+    <string name="group_members_changed">Group information has changed. Check the list again.</string>
+    <string name="group_members_unavailable">You no longer have access or the group does not exist.</string>
+</resources>

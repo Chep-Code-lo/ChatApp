@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_requests_title">Demandes d’amitié</string>
+    <string name="group_requests_received">Reçues</string>
+    <string name="group_requests_sent">Envoyées</string>
+    <string name="group_requests_no_received">Vous n’avez aucune demande à traiter.</string>
+    <string name="group_requests_no_sent">Aucune demande en attente de réponse.</string>
+    <string name="group_requests_user">Utilisateur nº %1$d</string>
+    <string name="group_requests_hint">Touchez une demande pour voir le nom et les actions possibles.</string>
+    <string name="group_request_accept">Accepter</string>
+    <string name="group_request_reject">Refuser</string>
+    <string name="group_request_cancel">Annuler la demande</string>
+    <string name="group_request_cancelled">Demande annulée.</string>
+    <string name="group_request_incoming">%1$s souhaite vous ajouter à ses amis.</string>
+    <string name="group_request_outgoing">Annuler votre demande à %1$s ?</string>
+    <string name="group_contact_remove">Retirer des amis</string>
+    <string name="group_contact_remove_confirm">Retirer %1$s de vos amis ?</string>
+    <string name="group_contact_removed">Cette personne a été retirée de vos amis.</string>
+    <string name="group_contact_missing">Cette demande ou cette amitié n’existe plus.</string>
+    <string name="group_contact_conflict">Le statut de cette amitié a changé. Vérifiez la liste.</string>
+    <string name="group_contact_uncertain">Impossible de confirmer le résultat. Vérifiez la liste avant de réessayer.</string>
+    <string name="group_contact_processing">Traitement en cours…</string>
+    <string name="group_requests_more">Afficher plus</string>
+    <string name="group_requests_retry">Recharger</string>
+    <string name="group_requests_profile_error">Impossible de charger le nom. Touchez pour réessayer.</string>
+</resources>

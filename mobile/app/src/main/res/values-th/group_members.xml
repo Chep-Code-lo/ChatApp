@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · จัดการบทบาท</string>
+    <string name="group_promote">ตั้งเป็นผู้ดูแล</string>
+    <string name="group_demote">ถอนสิทธิ์ผู้ดูแล</string>
+    <string name="group_transfer">โอนความเป็นเจ้าของ</string>
+    <string name="group_promote_confirm">อนุญาตให้ %1$s จัดการสมาชิก ข้อมูล และลิงก์เชิญของกลุ่ม “%2$s” ไหม</string>
+    <string name="group_demote_confirm">เปลี่ยน %1$s เป็นสมาชิกทั่วไปของ “%2$s” ไหม ลิงก์เชิญที่บุคคลนี้สร้างจะถูกยกเลิก</string>
+    <string name="group_transfer_confirm">โอนความเป็นเจ้าของกลุ่ม “%2$s” ให้ %1$s ไหม คุณจะกลายเป็นผู้ดูแลและไม่สามารถเรียกสิทธิ์เจ้าของคืนได้เอง</string>
+    <string name="group_role_saved">อัปเดตบทบาทสมาชิกแล้ว</string>
+    <string name="group_transfer_saved">โอนความเป็นเจ้าของแล้ว ตอนนี้คุณเป็นผู้ดูแล</string>
+    <string name="group_role_denied">เฉพาะเจ้าของกลุ่มเท่านั้นที่เปลี่ยนบทบาทได้</string>
+    <string name="group_role_leave_hint">ก่อนออกจากกลุ่ม ให้แตะชื่อสมาชิกแล้วเลือก “โอนความเป็นเจ้าของ”</string>
+    <string name="group_members_forbidden">คุณไม่มีสิทธิ์ดำเนินการหรือรายชื่อเพื่อนมีการเปลี่ยนแปลง</string>
+    <string name="group_members_missing">ไม่พบกลุ่มหรือสมาชิก</string>
+    <string name="group_members_closed">กลุ่มนี้ปิดแล้ว</string>
+    <string name="group_members_changed">ข้อมูลกลุ่มมีการเปลี่ยนแปลง โปรดตรวจสอบรายการอีกครั้ง</string>
+    <string name="group_members_unavailable">ไม่พบกลุ่มนี้หรือคุณไม่มีสิทธิ์เข้าถึงแล้ว</string>
+</resources>

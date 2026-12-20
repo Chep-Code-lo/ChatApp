@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · Rolle verwalten</string>
+    <string name="group_promote">Zum Admin ernennen</string>
+    <string name="group_demote">Adminrechte entziehen</string>
+    <string name="group_transfer">Gruppenleitung übertragen</string>
+    <string name="group_promote_confirm">Darf %1$s die Mitglieder, Gruppeninfos und Einladungslinks von „%2$s“ verwalten?</string>
+    <string name="group_demote_confirm">%1$s wieder zum regulären Mitglied von „%2$s“ machen? Die von dieser Person erstellten Einladungslinks werden widerrufen.</string>
+    <string name="group_transfer_confirm">Die Leitung von „%2$s“ an %1$s übertragen? Du wirst Admin und kannst die Leitung nicht selbst zurückfordern.</string>
+    <string name="group_role_saved">Mitgliedsrolle aktualisiert.</string>
+    <string name="group_transfer_saved">Gruppenleitung übertragen. Du bist jetzt Admin.</string>
+    <string name="group_role_denied">Nur die Gruppenleitung kann Rollen ändern.</string>
+    <string name="group_role_leave_hint">Tippe vor dem Verlassen auf ein Mitglied und wähle „Gruppenleitung übertragen“.</string>
+    <string name="group_members_forbidden">Die Berechtigung fehlt oder deine Freundesliste hat sich geändert.</string>
+    <string name="group_members_missing">Gruppe oder Mitglied nicht gefunden.</string>
+    <string name="group_members_closed">Die Gruppe ist geschlossen.</string>
+    <string name="group_members_changed">Die Gruppeninfos haben sich geändert. Prüfe die Liste erneut.</string>
+    <string name="group_members_unavailable">Die Gruppe ist nicht verfügbar oder du hast keinen Zugriff mehr.</string>
+</resources>

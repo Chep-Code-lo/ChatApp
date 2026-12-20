@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_edit">แก้ไขกลุ่ม</string>
+    <string name="group_rename">เปลี่ยนชื่อกลุ่ม</string>
+    <string name="group_rename_saved">เปลี่ยนชื่อกลุ่มแล้ว</string>
+    <string name="group_edit_save">บันทึก</string>
+    <string name="group_delete_avatar">ลบรูปกลุ่ม</string>
+    <string name="group_delete_avatar_confirm">ลบรูปของกลุ่ม “%1$s” ไหม</string>
+    <string name="group_avatar_deleted">ลบรูปกลุ่มแล้ว</string>
+    <string name="group_edit_denied">เฉพาะเจ้าของกลุ่มและผู้ดูแลเท่านั้นที่แก้ไขกลุ่มได้</string>
+    <string name="group_edit_uncertain">ยังยืนยันการเปลี่ยนแปลงไม่ได้ โปรดตรวจสอบข้อมูลกลุ่ม</string>
+    <string name="group_change_avatar">เปลี่ยนรูปกลุ่ม</string>
+    <string name="group_avatar_saved">อัปเดตรูปกลุ่มแล้ว</string>
+</resources>
