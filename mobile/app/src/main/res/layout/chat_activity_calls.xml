@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/luma_background">
+    <include layout="@layout/common_toolbar" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingHorizontal="20dp" android:paddingVertical="12dp"
+        style="@style/Text.Luma.Label" android:textColor="@color/luma_secondary"
+        android:text="@string/call_choose" />
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/callPeople"
+            android:layout_width="match_parent" android:layout_height="match_parent" />
+        <LinearLayout android:id="@+id/callEmpty" android:orientation="vertical" android:gravity="center"
+            android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone">
+            <androidx.appcompat.widget.AppCompatImageView xmlns:app="http://schemas.android.com/apk/res-auto"
+                android:layout_width="68dp" android:layout_height="68dp" android:padding="18dp"
+                android:background="@drawable/bg_luma_icon_button" android:importantForAccessibility="no"
+                app:srcCompat="@drawable/lucide_phone" app:tint="@color/luma_accent_text"/>
+            <TextView style="@style/Text.Luma.Body" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="@string/call_empty" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/callAddFriend"
+                style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:text="@string/quick_friend"
+                android:textColor="@color/luma_accent_text"/>
+        </LinearLayout>
+    </FrameLayout>
+    <TextView android:id="@+id/callState" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:gravity="center" android:minHeight="52dp"
+        android:padding="16dp" style="@style/Text.Luma.Label" android:textColor="@color/luma_accent_text"
+        android:accessibilityLiveRegion="polite" android:background="?attr/selectableItemBackground" />
+    <include layout="@layout/common_bottom_navigation" />
+</LinearLayout>

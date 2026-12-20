@@ -7,6 +7,14 @@ import java.util.List;
 import org.junit.Test;
 
 public class MessageDisplayTest {
+    @Test public void messageDayUsesLocalMidnightAndSkipsInvalidDates() {
+        ZoneId local = ZoneId.of("Asia/Ho_Chi_Minh");
+        assertEquals("2026-12-21", MessageDisplay.day("2026-12-20T17:00:00Z", local));
+        assertEquals("2026-12-20", MessageDisplay.day("2026-12-20T16:59:59", local));
+        assertEquals("", MessageDisplay.day("invalid", local));
+        assertEquals("", MessageDisplay.day(null, local));
+    }
+
     @Test public void missingVoiceDurationDoesNotInventZeroSeconds() {
         for (Object raw : new Object[]{null, 0, -1L, "1000", 1.75, new Object()}) {
             assertEquals("Voice", MessageDisplay.voice("Voice", raw));

@@ -31,7 +31,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/group_ui_new_group"
-                android:textAppearance="@style/Text.Luma.Title30" />
+                android:textAppearance="@style/Text.Luma.Headline" />
 
             <TextView
                 android:layout_width="match_parent"

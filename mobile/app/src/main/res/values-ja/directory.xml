@@ -1,0 +1,18 @@
+<resources>
+    <string name="nav_calls">通話</string>
+    <string name="filter_direct">個人</string>
+    <string name="filter_favorites">お気に入り</string>
+    <string name="quick_friend">友だち追加</string>
+    <string name="quick_chat">新規チャット</string>
+    <string name="favorites_empty">お気に入りはありません。チャットを長押しして追加できます。</string>
+    <string name="favorite_add">お気に入りに追加</string>
+    <string name="favorite_remove">お気に入りから削除</string>
+    <string name="message_today">今日</string>
+    <string name="call_confirm">%1$sに電話しますか？</string>
+    <string name="call_choose">通話する友だちを選択</string>
+    <string name="call_empty">通話できる友だちがいません。</string>
+    <string name="filter_empty">一致するチャットはありません</string>
+    <string name="chat_begin">チャットを開始</string>
+    <string name="directory_more">もっと見る</string>
+    <string name="nav_files">ファイル</string>
+</resources>

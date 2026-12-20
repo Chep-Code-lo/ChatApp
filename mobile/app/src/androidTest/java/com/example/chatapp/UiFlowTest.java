@@ -22,6 +22,10 @@ public class UiFlowTest {
     @Test
     public void requiredLayoutsInflateWithTheAppTheme() {
         int[] layouts = {
+                R.layout.activity_main, R.layout.auth_activity_settings, R.layout.auth_activity_change_password,
+                R.layout.auth_activity_forgot_password, R.layout.auth_activity_reset_password, R.layout.auth_activity_otp,
+                R.layout.chat_activity_calls, R.layout.chat_item_contact, R.layout.chat_item_conversation,
+                R.layout.group_activity_requests, R.layout.group_item_card, R.layout.group_item_person,
                 R.layout.auth_activity_login, R.layout.auth_activity_register,
                 R.layout.auth_activity_profile, R.layout.auth_activity_edit_profile,
                 R.layout.chat_activity_list, R.layout.chat_activity_conversation,
@@ -49,6 +53,7 @@ public class UiFlowTest {
             Context context = themedContext();
             assertEmptyList(context, R.layout.group_activity_add_friend, R.id.groupFriendRecycler);
             assertEmptyList(context, R.layout.group_activity_list, R.id.groupListRecycler);
+            assertEmptyList(context, R.layout.chat_activity_calls, R.id.callPeople);
             assertEmptyList(context, R.layout.chat_activity_list, R.id.chatSearchList);
             assertEmptyList(context, R.layout.chat_activity_conversation, R.id.chatMessagesList);
 

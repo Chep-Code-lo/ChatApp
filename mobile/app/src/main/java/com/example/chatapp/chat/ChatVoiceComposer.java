@@ -1,6 +1,7 @@
 package com.example.chatapp.chat;
 
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleEventObserver;
 import androidx.lifecycle.ViewModelProvider;
@@ -95,7 +96,7 @@ final class ChatVoiceComposer {
             activity.loadError();
         } else if (phase == Phase.UPLOADING) {
             shown = phase;
-            voiceDialog = new AlertDialog.Builder(activity)
+            voiceDialog = new MaterialAlertDialogBuilder(activity)
                     .setMessage(activity.getString(R.string.chat_voice_progress, model.progress.getValue()))
                     .setCancelable(false).show();
         } else if (phase != Phase.IDLE) {
@@ -104,7 +105,7 @@ final class ChatVoiceComposer {
     }
 
     private void showDraft(Phase phase, VoiceDraft draft) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity)
+        AlertDialog.Builder builder = new MaterialAlertDialogBuilder(activity)
                 .setNegativeButton(android.R.string.cancel, (dialog, button) -> {
                     if (dialog == voiceDialog) discardVoice();
                 })

@@ -45,12 +45,17 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         this.source = source;
         this.countLabel = countLabel;
         setContentView(layout);
-        findViewById(R.id.backButton).setOnClickListener(view -> finish());
-        ((TextView) findViewById(R.id.toolbarTitle)).setText(title);
+        bindScreenInsets();
+        setTitle(title);
+        if (findViewById(R.id.backButton) != null) {
+            findViewById(R.id.backButton).setOnClickListener(view -> finish());
+            ((TextView) findViewById(R.id.toolbarTitle)).setText(title);
+        }
         list = findViewById(R.id.chatSearchList);
         count = findViewById(R.id.chatSearchCount);
         empty = findViewById(R.id.chatSearchEmpty);
-        conversationAdapter = new ConversationAdapter(this::openRow);
+        conversationAdapter = new ConversationAdapter(this, this::openRow,
+                layout == R.layout.chat_activity_list ? this::holdRow : null);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(conversationAdapter);
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -310,9 +315,15 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         if (!refreshPages.isEmpty()) main.postDelayed(reconcileDirectory, 150);
     }
 
-    private void renderRows() {
+    void holdRow(ConversationRow row) {}
+
+    List<ConversationRow> visibleRows(List<ConversationRow> rows, boolean complete) {
+        return rows;
+    }
+
+    final void renderRows() {
         ChatDirectoryQuery owner = query;
-        List<ConversationRow> rows = query.snapshot();
+        List<ConversationRow> rows = visibleRows(query.snapshot(), !query.hasMore() && !failed && loading == 0);
         conversationAdapter.submitList(rows, () -> {
             if (loading != 0 || !morePending || query != owner) return;
             morePending = false;
@@ -331,12 +342,26 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         } else {
             count.setText(getString(countLabel, rows.size()));
         }
+        if (!searchScreen) {
+            boolean more = query.hasMore() && !failed && loading == 0;
+            count.setVisibility(failed || more || (loading > 0 && rows.isEmpty()) ? View.VISIBLE : View.GONE);
+            if (more) {
+                count.setText(R.string.directory_more);
+                count.setOnClickListener(view -> loadRows(false));
+            } else if (!failed && loading > 0) {
+                count.setText(R.string.chat_loading);
+            }
+        }
         count.setClickable(count.hasOnClickListeners());
         empty.setVisibility(rows.isEmpty() && loading == 0 && !failed ? View.VISIBLE : View.GONE);
     }
 
     void openRow(ConversationRow row) {
-        if (!foreground || opening != null || row.source != source) return;
+        if (row.source == source) openEntry(row);
+    }
+
+    final void openEntry(ConversationRow row) {
+        if (!foreground || opening != null) return;
         long user = accountId();
         if (row.id <= 0 || (row.source == Source.USERS && row.id == user)) {
             loadError();

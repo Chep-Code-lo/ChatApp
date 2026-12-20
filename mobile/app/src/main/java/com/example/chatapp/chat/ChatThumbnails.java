@@ -20,7 +20,7 @@ final class ChatThumbnails {
     private final BooleanSupplier active;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 15, TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(16), new ThreadPoolExecutor.DiscardOldestPolicy());
+            new ArrayBlockingQueue<>(40), new ThreadPoolExecutor.DiscardOldestPolicy());
     private final LruCache<String, Bitmap> cache = new LruCache<>(6);
 
     ChatThumbnails(ChatData data, BooleanSupplier active) {
@@ -34,6 +34,13 @@ final class ChatThumbnails {
         view.setTag(null);
         view.setImageDrawable(null);
         view.setVisibility(View.GONE);
+    }
+
+    void avatar(ImageView view, String name, long fileId) {
+        clear(view);
+        view.setImageDrawable(new InitialsDrawable(name));
+        view.setVisibility(View.VISIBLE);
+        if (fileId > 0) load(view, Long.toString(fileId));
     }
 
     void load(ImageView view, String fileId) {

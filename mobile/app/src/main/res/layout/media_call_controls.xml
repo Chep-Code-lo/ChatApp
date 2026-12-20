@@ -18,6 +18,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/mediaCallMicButton"
             style="@style/Widget.Luma.OutlinedButton"
+            app:backgroundTint="@color/filter_fill" app:strokeWidth="0dp"
             android:layout_width="60dp"
             android:layout_height="60dp"
             android:contentDescription="@string/media_mic"
@@ -29,7 +30,7 @@
             app:icon="@drawable/lucide_mic"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
-            app:iconTint="@color/luma_text" />
+            app:iconTint="@color/filter_ink" />
 
         <TextView
             android:id="@+id/mediaCallMicLabel"
@@ -51,6 +52,7 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/mediaCallSpeakerButton"
             style="@style/Widget.Luma.OutlinedButton"
+            app:backgroundTint="@color/filter_fill" app:strokeWidth="0dp"
             android:layout_width="60dp"
             android:layout_height="60dp"
             android:contentDescription="@string/media_speaker"
@@ -62,7 +64,7 @@
             app:icon="@drawable/lucide_volume_2"
             app:iconGravity="textStart"
             app:iconPadding="0dp"
-            app:iconTint="@color/luma_text" />
+            app:iconTint="@color/filter_ink" />
 
         <TextView
             android:id="@+id/mediaCallSpeakerLabel"

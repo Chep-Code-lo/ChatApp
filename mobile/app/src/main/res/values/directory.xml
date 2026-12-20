@@ -1,0 +1,19 @@
+<resources>
+    <string name="nav_calls">Gọi</string>
+    <string name="filter_direct">Cá nhân</string>
+    <string name="filter_favorites">Yêu thích</string>
+    <string name="quick_friend">Thêm bạn</string>
+    <string name="quick_chat">Nhắn tin</string>
+    <string name="favorites_empty">Chưa có mục yêu thích. Nhấn giữ một cuộc trò chuyện để thêm vào đây.</string>
+    <string name="favorite_add">Thêm vào yêu thích</string>
+    <string name="favorite_remove">Bỏ yêu thích</string>
+    <string name="message_today">Hôm nay</string>
+    <string name="call_confirm">Gọi cho %1$s?</string>
+    <string name="call_choose">Chọn một người bạn để gọi thoại</string>
+    <string name="call_empty">Bạn chưa có bạn bè để gọi.</string>
+    <string name="filter_empty">Chưa có cuộc trò chuyện phù hợp</string>
+    <string name="chat_begin">Bắt đầu trò chuyện</string>
+    <string name="directory_more">Tải thêm</string>
+    <string name="nav_files">Tệp</string>
+    <string name="unread_over_limit" translatable="false">99+</string>
+</resources>

@@ -25,14 +25,14 @@
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
              android:includeFontPadding="true"
-             android:lineSpacingExtra="6dp"
+             android:lineSpacingExtra="2dp"
              android:text="@string/auth_register_headline"
              android:textAppearance="@style/Text.Luma.Title" />
 
          <TextView
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
-             android:layout_marginTop="12dp"
+             android:layout_marginTop="8dp"
              android:text="@string/auth_register_caption"
              android:textAppearance="@style/Text.Luma.Body"
              android:textColor="@color/luma_secondary" />
@@ -166,7 +166,7 @@
          <TextView
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
-             android:layout_marginTop="12dp"
+             android:layout_marginTop="8dp"
              android:text="@string/auth_password_hint"
              android:textAppearance="@style/Text.Luma.Caption" />
 
@@ -182,7 +182,7 @@
              android:id="@+id/authRegisterStatus"
              android:layout_width="match_parent"
              android:layout_height="wrap_content"
-             android:layout_marginTop="12dp"
+             android:layout_marginTop="8dp"
              android:accessibilityLiveRegion="polite"
              android:textAppearance="@style/Text.Luma.Body"
              android:visibility="gone" />

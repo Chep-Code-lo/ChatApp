@@ -152,14 +152,15 @@ public class ChatConversationActivity extends ChatActivity {
         } else {
             findViewById(R.id.chatRecordButton).setOnClickListener(view -> voice.record());
             findViewById(R.id.chatCallButton).setEnabled(false);
-            MediaGalleryDialog.bind(this, findViewById(R.id.chatMenuButton), session.user, id,
-                    (path, success, failure) -> run(() -> get(path), success, failure), session.files);
         }
+        MediaGalleryDialog.bind(this, findViewById(R.id.chatMenuButton), session.user, id,
+                (path, success, failure) -> run(() -> get(path), success, failure), session.files);
         list = findViewById(group ? R.id.groupMessagesRecycler : R.id.chatMessagesList);
         list.setLayoutManager(new LinearLayoutManager(this));
         messageAdapter = new MessageAdapter(session.user,
                 (message, file) -> voice.play(message, file, group), this::failedAction,
                 this::showActions, this::openOriginal);
+        messageAdapter.showSenders(group);
         reactions = new ChatReactions(this, id, messageAdapter, this::canSend);
         forward = new ChatForward(this, this::refresh);
         translation = new ChatTranslation(this, messageAdapter::refreshRow);
@@ -402,6 +403,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     private void applyConversation(ChatHistoryPage.Detail detail) {
         ((TextView) findViewById(R.id.toolbarTitle)).setText(detail.name);
+        bindAvatar(findViewById(R.id.chatConversationAvatar), detail.name, detail.avatarId);
         history.confirmRead(detail.myRead);
         acknowledgeRead(detail.myRead);
         history.setPeer(detail.peerId, detail.peerRead);
@@ -418,6 +420,7 @@ public class ChatConversationActivity extends ChatActivity {
     private void showGroupStatus() {
         updateAttachButton();
         TextView status = findViewById(R.id.groupConversationStatus);
+        status.setVisibility(View.VISIBLE);
         status.setText(groupClosed ? getString(R.string.group_members_closed)
                 : getString(R.string.group_ui_members_count, memberCount));
         status.setOnClickListener(view -> refresh());

@@ -1,38 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background" tools:context=".group.GroupListActivity">
-    <include layout="@layout/common_toolbar" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginHorizontal="24dp" android:layout_marginBottom="12dp"
-        android:orientation="horizontal">
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/groupRequestsButton"
-        style="@style/Widget.Luma.OutlinedButton"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:minHeight="48dp" android:text="@string/group_requests_title"
-        android:textColor="@color/luma_text" />
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/groupJoinButton" style="@style/Widget.Luma.OutlinedButton"
-        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-        android:layout_marginStart="12dp" android:minHeight="48dp"
-        android:text="@string/group_invite_join" android:textColor="@color/luma_text" />
-    </LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/luma_background" tools:context=".group.GroupListActivity">
+    <include layout="@layout/common_toolbar"/>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingTop="8dp" android:orientation="vertical">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/group_ui_title" android:textAppearance="@style/Text.Luma.Title30" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="@string/group_ui_subtitle" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_secondary" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/groupCreateButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="0dp" android:layout_height="56dp" android:layout_weight="1" android:text="@string/group_ui_create" app:icon="@drawable/lucide_plus" app:iconTint="@color/luma_on_accent" app:iconGravity="textStart" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/groupAddFriendButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="0dp" android:layout_height="56dp" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/group_ui_add_friend" app:icon="@drawable/lucide_users" app:iconTint="@color/luma_text" app:iconGravity="textStart" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="0dp" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/groupCreateButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/group_ui_create" app:icon="@drawable/lucide_plus" app:iconTint="@color/luma_on_accent" app:iconGravity="textStart" android:paddingHorizontal="8dp" android:minHeight="48dp" android:textSize="13sp"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/groupAddFriendButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:layout_weight="1" android:text="@string/group_ui_add_friend" app:icon="@drawable/lucide_users" app:iconTint="@color/luma_text" app:iconGravity="textStart" android:paddingHorizontal="8dp" android:minHeight="48dp" android:textSize="13sp"/>
         </LinearLayout>
-        <EditText android:id="@+id/groupListSearchInput" style="@style/Widget.Luma.EditText" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:hint="@string/group_ui_group_search" android:inputType="text" android:singleLine="true" android:imeOptions="actionSearch" android:drawableStart="@drawable/lucide_search" android:drawableTint="@color/luma_secondary" android:drawablePadding="12dp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/groupRequestsButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/group_requests_title" android:textColor="@color/luma_accent_text" android:paddingHorizontal="8dp" android:textSize="13sp"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/groupJoinButton" style="@style/Widget.Material3.Button.TextButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:minHeight="48dp" android:text="@string/group_invite_join" android:textColor="@color/luma_accent_text" android:paddingHorizontal="8dp" android:textSize="13sp"/>
+        </LinearLayout>
+        <EditText android:id="@+id/groupListSearchInput" style="@style/Widget.Luma.EditText" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="8dp" android:hint="@string/group_ui_group_search" android:inputType="text" android:singleLine="true" android:imeOptions="actionSearch" android:drawableStart="@drawable/lucide_search" android:drawableTint="@color/luma_secondary" android:drawablePadding="12dp"/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:layout_marginBottom="12dp" android:gravity="center_vertical" android:orientation="horizontal">
-            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/group_ui_my_groups" android:textAppearance="@style/Text.Luma.Caption11" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_secondary" />
-            <TextView android:id="@+id/groupListCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Caption11" android:textColor="@color/luma_accent_text" />
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/group_ui_my_groups" android:textAppearance="@style/Text.Luma.Caption11" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_secondary"/>
+            <TextView android:id="@+id/groupListCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Caption11" android:textColor="@color/luma_accent_text"/>
         </LinearLayout>
     </LinearLayout>
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <androidx.recyclerview.widget.RecyclerView android:id="@+id/groupListRecycler" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="16dp" android:clipToPadding="false" tools:listitem="@layout/group_item_card" />
-        <TextView android:id="@+id/groupListEmpty" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="32dp" android:gravity="center" android:text="@string/group_ui_empty_groups" android:textAppearance="@style/Text.Luma.Body15" android:textColor="@color/luma_secondary" android:visibility="gone" />
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/groupListRecycler" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="16dp" android:clipToPadding="false" tools:listitem="@layout/group_item_card"/>
+        <TextView android:id="@+id/groupListEmpty" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="32dp" android:gravity="center" android:text="@string/group_ui_empty_groups" android:textAppearance="@style/Text.Luma.Body15" android:textColor="@color/luma_secondary" android:visibility="gone"/>
     </FrameLayout>
-    <include layout="@layout/common_bottom_navigation" />
+    <include layout="@layout/common_bottom_navigation"/>
 </LinearLayout>

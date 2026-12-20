@@ -8,7 +8,7 @@
         android:id="@+id/groupRequestsTabs"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:background="@color/luma_background"
-        app:tabIndicatorColor="@color/luma_accent" app:tabSelectedTextColor="@color/luma_text"
+        app:tabIndicatorColor="@color/luma_accent" app:tabSelectedTextColor="@color/luma_accent_text" app:tabRippleColor="@color/luma_press"
         app:tabTextColor="@color/luma_secondary">
         <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content" android:layout_height="wrap_content"

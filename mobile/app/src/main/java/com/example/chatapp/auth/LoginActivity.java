@@ -238,6 +238,7 @@ public class LoginActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.auth_activity_login);
+        findViewById(R.id.backButton).setOnClickListener(view -> finish());
         sessions = AndroidSessions.get(this);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.screenRoot), (view, insets) -> {
             Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()

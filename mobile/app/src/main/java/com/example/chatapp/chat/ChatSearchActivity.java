@@ -23,6 +23,10 @@ public final class ChatSearchActivity extends ChatDirectoryActivity {
     private ConversationRow.Type type;
     private Source mode = Source.CONVERSATIONS;
 
+    static Intent people(Context context) {
+        return new Intent(context, ChatSearchActivity.class).putExtra(PEOPLE, true);
+    }
+
     static Intent messages(Context context, long conversation, boolean group) {
         return new Intent(context, ChatSearchActivity.class)
                 .putExtra(CONVERSATION, conversation).putExtra(GROUP, group);

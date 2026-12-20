@@ -32,7 +32,7 @@
         android:fontFamily="@font/manrope_bold"
         android:textColor="@color/luma_on_accent"
         android:background="@drawable/bg_luma_avatar"
-        tools:text="HA"/>
+       />
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/authAvatarImage"
         android:layout_width="match_parent"

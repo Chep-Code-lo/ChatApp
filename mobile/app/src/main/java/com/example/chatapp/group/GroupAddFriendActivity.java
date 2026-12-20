@@ -63,6 +63,7 @@ public class GroupAddFriendActivity extends GroupActivity {
         RecyclerView list = findViewById(R.id.groupFriendRecycler);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new GroupPersonAdapter(state, accountId(), this::renderAction);
+        adapter.setHost(this);
         if (chatId == 0) adapter.setOnUnfriend(this::confirmUnfriend);
         list.setAdapter(adapter);
         if (chatId > 0) {

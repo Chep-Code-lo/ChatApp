@@ -348,6 +348,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         calls = new ViewModelProvider(this).get(ChatCallController.class);
         calls.bind(session);
         showInitialScreen(state);
+        bindTab(R.id.navCalls, CallsActivity.class);
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
         bindTab(R.id.navProfile, ProfileActivity.class);
@@ -358,6 +359,17 @@ public abstract class ChatActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle state) {
         if (session != null) state.putLong(STATE_ACCOUNT, session.user);
         super.onSaveInstanceState(state);
+    }
+
+    private ChatThumbnails avatars;
+
+    protected final void bindAvatar(android.widget.ImageView target, String name, long fileId) {
+        if (avatars == null) avatars = new ChatThumbnails(session.data, session::isActive);
+        avatars.avatar(target, name, fileId);
+    }
+
+    protected final void bindScreenInsets() {
+        ChatInsets.bind(findViewById(R.id.screenRoot));
     }
 
     private void bindTab(int id, Class<? extends ChatActivity> target) {
@@ -495,6 +507,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             displayed.clear();
         }
         main.removeCallbacksAndMessages(null);
+        if (avatars != null) avatars.close();
         network.shutdownNow();
         super.onDestroy();
     }

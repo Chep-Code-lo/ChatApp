@@ -47,9 +47,14 @@ abstract class GroupActivity extends ChatActivity {
 
     final void screen(int layout, int title) {
         setContentView(layout);
+        bindScreenInsets();
         setTitle(title);
         ((TextView) findViewById(R.id.toolbarTitle)).setText(title);
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
+    }
+
+    final void bindPerson(android.widget.ImageView view, String name, long id) {
+        bindAvatar(view, name, id);
     }
 
     final long groupId() { return groupId(getIntent()); }

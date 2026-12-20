@@ -19,12 +19,14 @@
             android:orientation="vertical"
             android:padding="24dp">
 
-            <ImageView
-                android:layout_width="80dp"
-                android:layout_height="80dp"
-                android:layout_gravity="center_horizontal"
+            <ImageView xmlns:app="http://schemas.android.com/apk/res-auto"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:padding="16dp"
+                android:background="@drawable/chat_bg_accent"
                 android:importantForAccessibility="no"
-                android:src="@drawable/auth_qall_logo" />
+                app:tint="@color/luma_on_accent"
+                android:src="@drawable/lucide_circle_check" />
 
             <TextView
                 android:id="@+id/authOtpTitle"

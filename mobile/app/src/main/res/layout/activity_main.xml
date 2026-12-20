@@ -3,8 +3,9 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
-    android:padding="24dp">
+    android:background="@color/luma_background">
+
+    <include layout="@layout/auth_welcome" />
 
     <ProgressBar
         android:id="@+id/coreChecking"
@@ -15,6 +16,7 @@
 
     <LinearLayout
         android:id="@+id/coreRestoreError"
+        android:padding="24dp"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"

@@ -20,6 +20,10 @@ final class MessageDisplay {
         return formatTimestamp(timestamp, deviceZone, TIME);
     }
 
+    static String day(String timestamp, ZoneId deviceZone) {
+        return formatTimestamp(timestamp, deviceZone, DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
     static String dateTime(String timestamp, ZoneId deviceZone) {
         return formatTimestamp(timestamp, deviceZone, DATE_TIME);
     }

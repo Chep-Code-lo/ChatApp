@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="luma_background">#F7F8FA</color>
+    <color name="luma_background">#F5F6F4</color>
     <color name="luma_surface">#FFFFFF</color>
     <color name="luma_elevated">#EDF1F4</color>
     <color name="luma_text">#172027</color>
     <color name="luma_secondary">#5C6973</color>
-    <color name="luma_accent">#A8D948</color>
+    <color name="luma_accent">#A3D644</color>
     <color name="luma_accent_text">#4C6B17</color>
     <color name="luma_on_accent">#0B1014</color>
     <color name="luma_outline">#DDE3E8</color>

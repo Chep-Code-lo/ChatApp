@@ -8,6 +8,7 @@ import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import androidx.lifecycle.AndroidViewModel;
 import com.example.chatapp.R;
 import com.example.chatapp.core.push.PushCoordinator;
@@ -286,7 +287,7 @@ public final class ChatCallController extends AndroidViewModel {
                 entries[index] = activity.getString(state) + (date.isBlank() ? "" : " · " + date)
                         + (duration.isEmpty() ? "" : " · " + duration);
             }
-            var history = new AlertDialog.Builder(activity).setTitle(R.string.chat_call_history)
+            var history = new MaterialAlertDialogBuilder(activity).setTitle(R.string.chat_call_history)
                     .setNegativeButton(android.R.string.cancel, null);
             if (entries.length == 0) {
                 history.setMessage(R.string.chat_call_history_empty);
@@ -413,7 +414,7 @@ public final class ChatCallController extends AndroidViewModel {
         audioChanged(id != 0 && !"RINGING".equals(callStatus));
         if (id == 0 || callStatus == null) return;
         if ("RINGING".equals(callStatus)) {
-            var dialog = new AlertDialog.Builder(activity).setCancelable(false)
+            var dialog = new MaterialAlertDialogBuilder(activity).setCancelable(false)
                     .setMessage(caller ? R.string.chat_call_outgoing : R.string.chat_call_incoming)
                     .setNegativeButton(caller ? android.R.string.cancel : R.string.chat_call_reject,
                             (view, button) -> updateCall(id, caller ? "CANCEL" : "REJECT"));
@@ -434,7 +435,7 @@ public final class ChatCallController extends AndroidViewModel {
             return;
         }
         View controls = activity.getLayoutInflater().inflate(R.layout.media_call_controls, null);
-        callDialog = new AlertDialog.Builder(activity).setCancelable(false)
+        callDialog = new MaterialAlertDialogBuilder(activity).setCancelable(false)
                 .setMessage("CONNECTED".equals(callStatus) ? R.string.chat_call_connected : R.string.chat_call_connecting)
                 .setView(controls)
                 .setNegativeButton(R.string.chat_call_end, (view, button) -> updateCall(id, "END")).show();
