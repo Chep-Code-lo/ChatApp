@@ -46,6 +46,9 @@ public class GlobalExceptionHandler {
         if (exception instanceof MessageRateLimit.Exceeded limit) {
             response.setHeader("Retry-After", Long.toString(limit.retryAfter()));
         }
+        if (exception instanceof com.example.chatapp.ai.provider.AiProvider.RateLimited limit) {
+            response.setHeader("Retry-After", Long.toString(limit.retryAfter()));
+        }
         return ResponseEntity.status(exception.getStatus())
                 .body(ApiError.of(
                         exception.getCode(),

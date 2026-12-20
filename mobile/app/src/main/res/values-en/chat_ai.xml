@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">Show more sources</string>
+    <string name="ai_sensitive">This may contain sensitive data. Remove it before using AI.</string>
+    <string name="ai_cancelled">Request canceled.</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">Chat assistant</string>
+    <string name="ai_write">Writing assistant</string>
+    <string name="ai_summary">Summarize chat</string>
+    <string name="ai_ask">Ask this chat</string>
+    <string name="ai_ask_message">Ask about this message</string>
+    <string name="ai_translate">Translate with AI</string>
+    <string name="ai_standard">Standard translation</string>
+    <string name="ai_settings">AI settings</string>
+    <string name="ai_safety">Check safety</string>
+    <string name="ai_banner">Summarize %1$d unread messages</string>
+    <string name="ai_loading">Working…</string>
+    <string name="ai_failed">Could not connect. Check your network and try again.</string>
+    <string name="ai_unavailable">AI is disabled or has not been configured.</string>
+    <string name="ai_consent">Enable AI and allow context for this chat in settings.</string>
+    <string name="ai_denied">This content is unavailable or your session has expired.</string>
+    <string name="ai_empty">Not enough eligible messages in this range.</string>
+    <string name="ai_limit">Usage limit reached. Try again later.</string>
+    <string name="ai_language_error">Unsupported language. Choose another language.</string>
+    <string name="ai_changed">The conversation changed. Please try again.</string>
+    <string name="ai_timeout">Request timed out. Please try again later.</string>
+    <string name="ai_busy">Service is busy. Please try again later.</string>
+    <string name="ai_invalid">The response was invalid. Please try again.</string>
+    <string name="ai_input_error">Check the input and selected range.</string>
+    <string name="ai_copy">Copy</string>
+    <string name="ai_privacy">When you use AI, drafts, questions or relevant chat excerpts may be sent to an external provider. Results can be inaccurate. Never enter passwords, OTPs or confidential information.</string>
+    <string name="ai_enabled">Allow me to use AI</string>
+    <string name="ai_share">Allow my messages in AI context, including requests from other participants</string>
+    <string name="ai_this_chat">This chat on this device</string>
+    <string name="ai_context">Allow AI to use chat context</string>
+    <string name="ai_auto">Translate new messages while this chat is open</string>
+    <string name="ai_fallback">Allow standard translation when AI is unavailable</string>
+    <string name="ai_auto_note">Auto-translation may send messages and context to the provider without asking each time. Standard translation only receives the selected message.</string>
+    <string name="ai_language">AI and auto-translation language</string>
+    <string name="ai_target">Choose target language</string>
+    <string name="ai_save">Save settings</string>
+    <string name="ai_saved">AI settings saved</string>
+    <string name="ai_replies">Suggest replies</string>
+    <string name="ai_draft_empty">Type a draft in the composer to edit or translate it before sending.</string>
+    <string name="ai_original">Original</string>
+    <string name="ai_draft_only">Only this draft will be processed. You decide when to send it.</string>
+    <string name="ai_length">Shorten your draft to at most 4,000 characters.</string>
+    <string name="ai_proposed">AI suggestion</string>
+    <string name="ai_apply">Use this version</string>
+    <string name="ai_regenerate">Regenerate</string>
+    <string name="ai_inserted">Draft updated</string>
+    <string name="ai_undo">Undo</string>
+    <string name="ai_draft_changed">Draft changed. Your latest edits were preserved.</string>
+    <string name="ai_offer">Translate latest message?</string>
+    <string name="ai_high">High risk</string>
+    <string name="ai_medium">Medium risk</string>
+    <string name="ai_low">Few risk indicators</string>
+    <string name="ai_unknown">Insufficient information</string>
+    <string name="ai_local">Local server rules only. Nothing sent to AI. This assessment is advisory.</string>
+    <string name="ai_hybrid">Rules and AI analysis. This assessment is advisory.</string>
+    <string name="ai_signals">Signals to consider</string>
+    <string name="ai_advice">Recommendations</string>
+    <string name="ai_check_semantic">Allow AI to analyze this message further</string>
+    <string name="ai_block">Open profile to block sender</string>
+    <string name="ai_unread">Unread when chat opened</string>
+    <string name="ai_today">Today</string>
+    <string name="ai_last50">Last 50 messages</string>
+    <string name="ai_last100">Last 100 messages</string>
+    <string name="ai_dates">Choose date range</string>
+    <string name="ai_related">Related to me</string>
+    <string name="ai_no_unread">No unread snapshot for this session. Choose another range.</string>
+    <string name="ai_scope">Messages processed: %1$d</string>
+    <string name="ai_truncated">Limited range. Messages processed: %1$d</string>
+    <string name="ai_overview">Overview</string>
+    <string name="ai_points">Key points</string>
+    <string name="ai_decisions">Decisions</string>
+    <string name="ai_tasks">Tasks and deadlines</string>
+    <string name="ai_open">Open questions</string>
+    <string name="ai_mentions">Mentions of me</string>
+    <string name="ai_topics">Topics</string>
+    <string name="ai_assignee">Assigned to member %1$s</string>
+    <string name="ai_deadline">Deadline · %1$s</string>
+    <string name="ai_about">What is this message about?</string>
+    <string name="ai_question">Your question</string>
+    <string name="ai_question_note">Questions stay out of the shared chat. Check the sources before relying on an answer.</string>
+    <string name="ai_ask_button">Ask</string>
+    <string name="ai_examples">Suggested questions</string>
+    <string name="ai_not_found">No matching information found in this chat.</string>
+    <string name="ai_extracts">Message excerpts</string>
+    <string name="ai_answer">Answer</string>
+    <string name="ai_follow_up">Ask another question</string>
+    <string name="ai_sources">View source messages</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>Correct grammar</item>
+        <item>Rewrite</item>
+        <item>Professional</item>
+        <item>Polite</item>
+        <item>Friendly</item>
+        <item>Shorten</item>
+        <item>Expand</item>
+        <item>Add emoji</item>
+        <item>Remove emoji</item>
+        <item>Translate before sending</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>When is the submission deadline?</item>
+        <item>Who is working on the backend?</item>
+        <item>What did we decide yesterday?</item>
+    </string-array>
+</resources>

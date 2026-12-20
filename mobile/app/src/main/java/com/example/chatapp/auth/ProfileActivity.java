@@ -88,6 +88,7 @@ public final class ProfileActivity extends ChatActivity {
         edit.setOnClickListener(v -> startActivity(new Intent(this, EditProfileActivity.class)
                 .putExtra("name", name.getText().toString())
                 .putExtra("bio", bio.getText().toString()).putExtra("avatarId", avatarId)));
+        com.example.chatapp.chat.ChatAiSettings.bindProfile(this, findViewById(R.id.authAiSettings));
         findViewById(R.id.authSettingsButton).setOnClickListener(v ->
                 startActivity(new Intent(this, SettingsActivity.class)));
         findViewById(R.id.authChangePasswordButton).setOnClickListener(v ->

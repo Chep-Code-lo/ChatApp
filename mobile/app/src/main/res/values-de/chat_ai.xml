@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">Weitere Quellen anzeigen</string>
+    <string name="ai_sensitive">Der Text enthält möglicherweise sensible Daten. Entferne sie, bevor du die KI nutzt.</string>
+    <string name="ai_cancelled">Anfrage abgebrochen.</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">Chat-Assistent</string>
+    <string name="ai_write">Schreibassistent</string>
+    <string name="ai_summary">Chat zusammenfassen</string>
+    <string name="ai_ask">Fragen zum Chat stellen</string>
+    <string name="ai_ask_message">Frage zu dieser Nachricht stellen</string>
+    <string name="ai_translate">Mit KI übersetzen</string>
+    <string name="ai_standard">Standardübersetzung</string>
+    <string name="ai_settings">KI-Einstellungen</string>
+    <string name="ai_safety">Sicherheit prüfen</string>
+    <string name="ai_banner">%1$d ungelesene Nachrichten zusammenfassen</string>
+    <string name="ai_loading">Wird bearbeitet…</string>
+    <string name="ai_failed">Verbindung fehlgeschlagen. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="ai_unavailable">Die KI ist deaktiviert oder noch nicht eingerichtet.</string>
+    <string name="ai_consent">Aktiviere die KI in den Einstellungen und erlaube ihr, den Kontext dieses Chats zu verwenden.</string>
+    <string name="ai_denied">Dieser Inhalt ist nicht verfügbar oder deine Sitzung ist abgelaufen.</string>
+    <string name="ai_empty">In diesem Zeitraum gibt es zu wenige Nachrichten, die verarbeitet werden dürfen.</string>
+    <string name="ai_limit">Nutzungslimit erreicht. Versuche es später erneut.</string>
+    <string name="ai_language_error">Diese Sprache wird nicht unterstützt. Wähle eine andere Sprache.</string>
+    <string name="ai_changed">Der Chat hat sich geändert. Versuche es erneut.</string>
+    <string name="ai_timeout">Zeitüberschreitung bei der Anfrage. Versuche es später erneut.</string>
+    <string name="ai_busy">Der Dienst ist ausgelastet. Versuche es später erneut.</string>
+    <string name="ai_invalid">Die Antwort war ungültig. Versuche es erneut.</string>
+    <string name="ai_input_error">Prüfe deine Eingabe und den gewählten Zeitraum.</string>
+    <string name="ai_copy">Kopieren</string>
+    <string name="ai_privacy">Wenn du die KI nutzt, können Entwürfe, Fragen oder relevante Auszüge aus dem Chat an einen externen Anbieter gesendet werden. Ergebnisse können Fehler enthalten. Gib niemals Passwörter, Einmalcodes oder vertrauliche Informationen ein.</string>
+    <string name="ai_enabled">KI für mein Konto aktivieren</string>
+    <string name="ai_share">Meine Nachrichten als Kontext für die KI freigeben, auch bei Anfragen anderer Chatmitglieder</string>
+    <string name="ai_this_chat">Dieser Chat auf diesem Gerät</string>
+    <string name="ai_context">Der KI erlauben, den Chatverlauf als Kontext zu nutzen</string>
+    <string name="ai_auto">Neue Nachrichten übersetzen, solange dieser Chat geöffnet ist</string>
+    <string name="ai_fallback">Standardübersetzung erlauben, wenn die KI nicht verfügbar ist</string>
+    <string name="ai_auto_note">Bei der automatischen Übersetzung können Nachrichten und Kontext ohne erneute Nachfrage an den Anbieter gesendet werden. Bei der Standardübersetzung wird nur die ausgewählte Nachricht übermittelt.</string>
+    <string name="ai_language">Sprache für KI und automatische Übersetzung</string>
+    <string name="ai_target">Zielsprache wählen</string>
+    <string name="ai_save">Einstellungen speichern</string>
+    <string name="ai_saved">KI-Einstellungen gespeichert</string>
+    <string name="ai_replies">Antworten vorschlagen</string>
+    <string name="ai_draft_empty">Gib einen Entwurf ins Nachrichtenfeld ein, um ihn vor dem Senden zu bearbeiten oder zu übersetzen.</string>
+    <string name="ai_original">Original</string>
+    <string name="ai_draft_only">Nur dieser Entwurf wird verarbeitet. Du entscheidest, wann du ihn sendest.</string>
+    <string name="ai_length">Kürze deinen Entwurf auf höchstens 4.000 Zeichen.</string>
+    <string name="ai_proposed">KI-Vorschlag</string>
+    <string name="ai_apply">Diese Version verwenden</string>
+    <string name="ai_regenerate">Neu erstellen</string>
+    <string name="ai_inserted">Entwurf aktualisiert</string>
+    <string name="ai_undo">Rückgängig</string>
+    <string name="ai_draft_changed">Der Entwurf wurde geändert. Deine letzten Änderungen bleiben erhalten.</string>
+    <string name="ai_offer">Letzte Nachricht übersetzen?</string>
+    <string name="ai_high">Hohes Risiko</string>
+    <string name="ai_medium">Mittleres Risiko</string>
+    <string name="ai_low">Wenige Risikohinweise</string>
+    <string name="ai_unknown">Zu wenige Informationen</string>
+    <string name="ai_local">Nur lokale Regeln auf dem Server. Es wurden keine Daten an die KI gesendet. Die Einschätzung dient zur Orientierung.</string>
+    <string name="ai_hybrid">Analyse anhand von Regeln und KI. Die Einschätzung dient zur Orientierung.</string>
+    <string name="ai_signals">Worauf du achten solltest</string>
+    <string name="ai_advice">Empfehlungen</string>
+    <string name="ai_check_semantic">Der KI erlauben, diese Nachricht genauer zu prüfen</string>
+    <string name="ai_block">Profil öffnen, um den Absender zu blockieren</string>
+    <string name="ai_unread">Beim Öffnen des Chats ungelesen</string>
+    <string name="ai_today">Heute</string>
+    <string name="ai_last50">Letzte 50 Nachrichten</string>
+    <string name="ai_last100">Letzte 100 Nachrichten</string>
+    <string name="ai_dates">Zeitraum wählen</string>
+    <string name="ai_related">Was mich betrifft</string>
+    <string name="ai_no_unread">Für diese Sitzung liegen keine Angaben zu ungelesenen Nachrichten vor. Wähle einen anderen Zeitraum.</string>
+    <string name="ai_scope">%1$d Nachrichten verarbeitet.</string>
+    <string name="ai_truncated">Die Auswahl wurde auf %1$d verarbeitete Nachrichten begrenzt.</string>
+    <string name="ai_overview">Überblick</string>
+    <string name="ai_points">Wichtige Punkte</string>
+    <string name="ai_decisions">Entscheidungen</string>
+    <string name="ai_tasks">Aufgaben und Fristen</string>
+    <string name="ai_open">Offene Fragen</string>
+    <string name="ai_mentions">Erwähnungen meiner Person</string>
+    <string name="ai_topics">Themen</string>
+    <string name="ai_assignee">Mitglied %1$s zugewiesen</string>
+    <string name="ai_deadline">Frist · %1$s</string>
+    <string name="ai_about">Worum geht es in dieser Nachricht?</string>
+    <string name="ai_question">Deine Frage</string>
+    <string name="ai_question_note">Deine Fragen erscheinen nicht im gemeinsamen Chat. Prüfe die Quellen, bevor du dich auf eine Antwort verlässt.</string>
+    <string name="ai_ask_button">Fragen</string>
+    <string name="ai_examples">Vorgeschlagene Fragen</string>
+    <string name="ai_not_found">In diesem Chat wurden keine passenden Informationen gefunden.</string>
+    <string name="ai_extracts">Nachrichtenauszüge</string>
+    <string name="ai_answer">Antwort</string>
+    <string name="ai_follow_up">Weitere Frage stellen</string>
+    <string name="ai_sources">Quellnachrichten anzeigen</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>Grammatik korrigieren</item>
+        <item>Umformulieren</item>
+        <item>Professionell</item>
+        <item>Höflich</item>
+        <item>Freundlich</item>
+        <item>Kürzen</item>
+        <item>Ausführlicher formulieren</item>
+        <item>Emojis hinzufügen</item>
+        <item>Emojis entfernen</item>
+        <item>Vor dem Senden übersetzen</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>Wann ist der Abgabetermin?</item>
+        <item>Wer arbeitet am Backend?</item>
+        <item>Was haben wir gestern beschlossen?</item>
+    </string-array>
+</resources>

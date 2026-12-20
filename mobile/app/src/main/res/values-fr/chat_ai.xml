@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">Afficher plus de sources</string>
+    <string name="ai_sensitive">Ce texte contient peut-être des données sensibles. Retirez-les avant d’utiliser l’IA.</string>
+    <string name="ai_cancelled">Demande annulée.</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">Assistant de discussion</string>
+    <string name="ai_write">Assistant de rédaction</string>
+    <string name="ai_summary">Résumer la discussion</string>
+    <string name="ai_ask">Poser une question sur la discussion</string>
+    <string name="ai_ask_message">Poser une question sur ce message</string>
+    <string name="ai_translate">Traduire avec l’IA</string>
+    <string name="ai_standard">Traduction standard</string>
+    <string name="ai_settings">Paramètres de l’IA</string>
+    <string name="ai_safety">Vérifier la sécurité</string>
+    <string name="ai_banner">Résumer les %1$d messages non lus</string>
+    <string name="ai_loading">Traitement en cours…</string>
+    <string name="ai_failed">Connexion impossible. Vérifiez votre connexion et réessayez.</string>
+    <string name="ai_unavailable">L’IA est désactivée ou n’est pas encore configurée.</string>
+    <string name="ai_consent">Dans les paramètres, activez l’IA et autorisez-la à utiliser le contexte de cette discussion.</string>
+    <string name="ai_denied">Ce contenu est indisponible ou votre session a expiré.</string>
+    <string name="ai_empty">Trop peu de messages peuvent être traités sur cette période.</string>
+    <string name="ai_limit">Limite d’utilisation atteinte. Réessayez plus tard.</string>
+    <string name="ai_language_error">Cette langue n’est pas prise en charge. Choisissez-en une autre.</string>
+    <string name="ai_changed">La discussion a changé. Réessayez.</string>
+    <string name="ai_timeout">Le délai de réponse est dépassé. Réessayez plus tard.</string>
+    <string name="ai_busy">Le service est occupé. Réessayez plus tard.</string>
+    <string name="ai_invalid">La réponse est invalide. Réessayez.</string>
+    <string name="ai_input_error">Vérifiez votre saisie et la période choisie.</string>
+    <string name="ai_copy">Copier</string>
+    <string name="ai_privacy">Lorsque vous utilisez l’IA, vos brouillons, vos questions ou des extraits pertinents de la discussion peuvent être transmis à un prestataire externe. Les résultats peuvent contenir des erreurs. Ne saisissez jamais de mots de passe, de codes à usage unique ni d’informations confidentielles.</string>
+    <string name="ai_enabled">Activer l’IA pour mon compte</string>
+    <string name="ai_share">Permettre à l’IA d’utiliser mes messages comme contexte, y compris pour les demandes des autres participants</string>
+    <string name="ai_this_chat">Cette discussion sur cet appareil</string>
+    <string name="ai_context">Autoriser l’IA à utiliser le contexte de la discussion</string>
+    <string name="ai_auto">Traduire les nouveaux messages tant que cette discussion est ouverte</string>
+    <string name="ai_fallback">Autoriser la traduction standard si l’IA est indisponible</string>
+    <string name="ai_auto_note">La traduction automatique peut transmettre des messages et leur contexte au prestataire sans demander votre accord à chaque fois. La traduction standard transmet uniquement le message sélectionné.</string>
+    <string name="ai_language">Langue de l’IA et de la traduction automatique</string>
+    <string name="ai_target">Choisir la langue cible</string>
+    <string name="ai_save">Enregistrer les paramètres</string>
+    <string name="ai_saved">Paramètres de l’IA enregistrés</string>
+    <string name="ai_replies">Suggérer des réponses</string>
+    <string name="ai_draft_empty">Saisissez un brouillon dans le champ de message pour le modifier ou le traduire avant l’envoi.</string>
+    <string name="ai_original">Original</string>
+    <string name="ai_draft_only">Seul ce brouillon sera traité. Vous décidez quand l’envoyer.</string>
+    <string name="ai_length">Limitez votre brouillon à 4 000 caractères.</string>
+    <string name="ai_proposed">Suggestion de l’IA</string>
+    <string name="ai_apply">Utiliser cette version</string>
+    <string name="ai_regenerate">Générer à nouveau</string>
+    <string name="ai_inserted">Brouillon mis à jour</string>
+    <string name="ai_undo">Annuler</string>
+    <string name="ai_draft_changed">Le brouillon a changé. Vos dernières modifications ont été conservées.</string>
+    <string name="ai_offer">Traduire le dernier message ?</string>
+    <string name="ai_high">Risque élevé</string>
+    <string name="ai_medium">Risque modéré</string>
+    <string name="ai_low">Peu de signes de risque</string>
+    <string name="ai_unknown">Informations insuffisantes</string>
+    <string name="ai_local">Seules les règles locales du serveur ont été appliquées. Rien n’a été envoyé à l’IA. Cette évaluation est indicative.</string>
+    <string name="ai_hybrid">Analyse fondée sur des règles et sur l’IA. Cette évaluation est indicative.</string>
+    <string name="ai_signals">Signes à surveiller</string>
+    <string name="ai_advice">Recommandations</string>
+    <string name="ai_check_semantic">Autoriser l’IA à approfondir l’analyse de ce message</string>
+    <string name="ai_block">Ouvrir le profil pour bloquer l’expéditeur</string>
+    <string name="ai_unread">Messages non lus à l’ouverture de la discussion</string>
+    <string name="ai_today">Aujourd’hui</string>
+    <string name="ai_last50">50 derniers messages</string>
+    <string name="ai_last100">100 derniers messages</string>
+    <string name="ai_dates">Choisir une période</string>
+    <string name="ai_related">Ce qui me concerne</string>
+    <string name="ai_no_unread">La liste des messages non lus à l’ouverture est indisponible pour cette session. Choisissez une autre période.</string>
+    <string name="ai_scope">%1$d messages traités.</string>
+    <string name="ai_truncated">La sélection a été limitée à %1$d messages traités.</string>
+    <string name="ai_overview">Vue d’ensemble</string>
+    <string name="ai_points">Points clés</string>
+    <string name="ai_decisions">Décisions</string>
+    <string name="ai_tasks">Tâches et échéances</string>
+    <string name="ai_open">Questions en suspens</string>
+    <string name="ai_mentions">Mentions de mon nom</string>
+    <string name="ai_topics">Sujets</string>
+    <string name="ai_assignee">Attribué au membre %1$s</string>
+    <string name="ai_deadline">Échéance · %1$s</string>
+    <string name="ai_about">De quoi parle ce message ?</string>
+    <string name="ai_question">Votre question</string>
+    <string name="ai_question_note">Vos questions ne sont pas publiées dans la discussion. Vérifiez les sources avant de vous fier à une réponse.</string>
+    <string name="ai_ask_button">Poser la question</string>
+    <string name="ai_examples">Questions suggérées</string>
+    <string name="ai_not_found">Aucune information correspondante dans cette discussion.</string>
+    <string name="ai_extracts">Extraits de messages</string>
+    <string name="ai_answer">Réponse</string>
+    <string name="ai_follow_up">Poser une autre question</string>
+    <string name="ai_sources">Voir les messages sources</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>Corriger la grammaire</item>
+        <item>Reformuler</item>
+        <item>Ton professionnel</item>
+        <item>Ton poli</item>
+        <item>Ton amical</item>
+        <item>Raccourcir</item>
+        <item>Développer</item>
+        <item>Ajouter des émojis</item>
+        <item>Retirer les émojis</item>
+        <item>Traduire avant l’envoi</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>Quelle est la date limite de remise ?</item>
+        <item>Qui travaille sur le backend ?</item>
+        <item>Qu’avons-nous décidé hier ?</item>
+    </string-array>
+</resources>

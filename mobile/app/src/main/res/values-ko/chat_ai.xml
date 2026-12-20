@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">출처 더 보기</string>
+    <string name="ai_sensitive">민감한 정보가 포함되어 있을 수 있어요. 해당 정보를 삭제한 후 AI를 이용해 주세요.</string>
+    <string name="ai_cancelled">요청이 취소되었어요.</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">채팅 도우미</string>
+    <string name="ai_write">글쓰기 도우미</string>
+    <string name="ai_summary">대화 요약</string>
+    <string name="ai_ask">이 대화에 대해 질문하기</string>
+    <string name="ai_ask_message">이 메시지에 대해 질문하기</string>
+    <string name="ai_translate">AI로 번역</string>
+    <string name="ai_standard">일반 번역</string>
+    <string name="ai_settings">AI 설정</string>
+    <string name="ai_safety">안전 확인</string>
+    <string name="ai_banner">읽지 않은 메시지 %1$d개 요약</string>
+    <string name="ai_loading">처리 중…</string>
+    <string name="ai_failed">연결할 수 없어요. 네트워크 상태를 확인하고 다시 시도해 주세요.</string>
+    <string name="ai_unavailable">AI가 꺼져 있거나 아직 설정되지 않았어요.</string>
+    <string name="ai_consent">설정에서 AI를 켜고 이 채팅의 대화 맥락 사용을 허용해 주세요.</string>
+    <string name="ai_denied">이 내용을 볼 수 없거나 로그인 세션이 만료되었어요.</string>
+    <string name="ai_empty">선택한 범위에 사용할 수 있는 메시지가 부족해요.</string>
+    <string name="ai_limit">사용 한도에 도달했어요. 나중에 다시 시도해 주세요.</string>
+    <string name="ai_language_error">지원하지 않는 언어예요. 다른 언어를 선택해 주세요.</string>
+    <string name="ai_changed">대화 내용이 변경되었어요. 다시 시도해 주세요.</string>
+    <string name="ai_timeout">요청 시간이 초과되었어요. 나중에 다시 시도해 주세요.</string>
+    <string name="ai_busy">현재 요청이 많아요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="ai_invalid">올바른 응답을 받지 못했어요. 다시 시도해 주세요.</string>
+    <string name="ai_input_error">입력 내용과 선택한 범위를 확인해 주세요.</string>
+    <string name="ai_copy">복사</string>
+    <string name="ai_privacy">AI 사용 시 작성 중인 메시지, 질문 또는 관련 대화 일부가 외부 서비스 제공업체에 전송될 수 있어요. 결과가 부정확할 수 있으니 비밀번호, 일회용 인증번호(OTP) 또는 기밀 정보는 입력하지 마세요.</string>
+    <string name="ai_enabled">내 계정에서 AI 사용 허용</string>
+    <string name="ai_share">다른 참여자가 요청할 때도 내 메시지를 AI가 대화 맥락으로 사용하도록 허용</string>
+    <string name="ai_this_chat">이 기기의 현재 채팅</string>
+    <string name="ai_context">AI의 대화 맥락 사용 허용</string>
+    <string name="ai_auto">이 채팅을 열어 둔 동안 새 메시지 자동 번역</string>
+    <string name="ai_fallback">AI를 사용할 수 없을 때 일반 번역 허용</string>
+    <string name="ai_auto_note">자동 번역을 켜면 매번 확인하지 않고 메시지와 대화 맥락을 서비스 제공업체에 보낼 수 있어요. 일반 번역에는 선택한 메시지만 전송돼요.</string>
+    <string name="ai_language">AI 및 자동 번역 언어</string>
+    <string name="ai_target">번역할 언어 선택</string>
+    <string name="ai_save">설정 저장</string>
+    <string name="ai_saved">AI 설정을 저장했어요.</string>
+    <string name="ai_replies">답장 추천</string>
+    <string name="ai_draft_empty">입력창에 메시지를 작성하면 보내기 전에 수정하거나 번역할 수 있어요.</string>
+    <string name="ai_original">원문</string>
+    <string name="ai_draft_only">작성 중인 이 메시지만 처리해요. 전송 여부는 직접 결정할 수 있어요.</string>
+    <string name="ai_length">메시지를 4,000자 이내로 줄여 주세요.</string>
+    <string name="ai_proposed">AI 추천 문구</string>
+    <string name="ai_apply">이 문구 사용</string>
+    <string name="ai_regenerate">다시 생성</string>
+    <string name="ai_inserted">작성 중인 메시지를 수정했어요.</string>
+    <string name="ai_undo">실행 취소</string>
+    <string name="ai_draft_changed">작성 중인 메시지가 변경되어 최근 수정 내용을 유지했어요.</string>
+    <string name="ai_offer">최근 메시지를 번역할까요?</string>
+    <string name="ai_high">위험도 높음</string>
+    <string name="ai_medium">위험도 보통</string>
+    <string name="ai_low">위험 징후가 적음</string>
+    <string name="ai_unknown">정보 부족</string>
+    <string name="ai_local">서버 내부 규칙만 사용했으며 AI에 전송한 내용은 없어요. 결과는 참고용이에요.</string>
+    <string name="ai_hybrid">규칙과 AI를 함께 사용해 분석했어요. 결과는 참고용이에요.</string>
+    <string name="ai_signals">주의할 징후</string>
+    <string name="ai_advice">권장 사항</string>
+    <string name="ai_check_semantic">AI가 이 메시지를 추가로 분석하도록 허용</string>
+    <string name="ai_block">프로필을 열어 보낸 사람 차단하기</string>
+    <string name="ai_unread">채팅을 열 때 읽지 않은 메시지</string>
+    <string name="ai_today">오늘</string>
+    <string name="ai_last50">최근 메시지 50개</string>
+    <string name="ai_last100">최근 메시지 100개</string>
+    <string name="ai_dates">기간 선택</string>
+    <string name="ai_related">나와 관련된 내용</string>
+    <string name="ai_no_unread">채팅을 열었을 때의 읽지 않은 메시지 정보가 없어요. 다른 범위를 선택해 주세요.</string>
+    <string name="ai_scope">메시지 %1$d개를 처리했어요.</string>
+    <string name="ai_truncated">범위를 제한해 메시지 %1$d개만 처리했어요.</string>
+    <string name="ai_overview">개요</string>
+    <string name="ai_points">핵심 내용</string>
+    <string name="ai_decisions">결정 사항</string>
+    <string name="ai_tasks">할 일과 기한</string>
+    <string name="ai_open">미해결 질문</string>
+    <string name="ai_mentions">나를 언급한 내용</string>
+    <string name="ai_topics">주제</string>
+    <string name="ai_assignee">담당자 · 멤버 %1$s</string>
+    <string name="ai_deadline">기한 · %1$s</string>
+    <string name="ai_about">이 메시지는 어떤 내용인가요?</string>
+    <string name="ai_question">질문을 입력하세요</string>
+    <string name="ai_question_note">질문은 채팅방에 공유되지 않아요. 답변을 활용하기 전에 출처를 확인해 주세요.</string>
+    <string name="ai_ask_button">질문하기</string>
+    <string name="ai_examples">추천 질문</string>
+    <string name="ai_not_found">이 채팅에서 일치하는 정보를 찾지 못했어요.</string>
+    <string name="ai_extracts">메시지 발췌</string>
+    <string name="ai_answer">답변</string>
+    <string name="ai_follow_up">다른 질문하기</string>
+    <string name="ai_sources">출처 메시지 보기</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>맞춤법과 문법 수정</item>
+        <item>다시 쓰기</item>
+        <item>전문적인 말투로</item>
+        <item>정중하게</item>
+        <item>친근하게</item>
+        <item>간결하게</item>
+        <item>자세하게</item>
+        <item>이모지 추가</item>
+        <item>이모지 삭제</item>
+        <item>보내기 전에 번역</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>제출 기한이 언제인가요?</item>
+        <item>백엔드는 누가 담당하나요?</item>
+        <item>어제 어떤 결정을 내렸나요?</item>
+    </string-array>
+</resources>

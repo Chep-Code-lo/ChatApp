@@ -64,6 +64,17 @@ CREATE TABLE user_settings (
     CONSTRAINT fk_settings_trans FOREIGN KEY (translation_language) REFERENCES languages (code)
 ) ENGINE = InnoDB;
 
+CREATE TABLE ai_user_preferences (
+    user_id BIGINT UNSIGNED NOT NULL,
+    enabled BOOLEAN NOT NULL DEFAULT FALSE,
+    share_content BOOLEAN NOT NULL DEFAULT FALSE,
+    language VARCHAR(35) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'vi',
+    revision BIGINT UNSIGNED NOT NULL DEFAULT 1,
+    PRIMARY KEY (user_id),
+    CONSTRAINT fk_ai_pref_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_ai_pref_language FOREIGN KEY (language) REFERENCES languages (code)
+) ENGINE = InnoDB;
+
 CREATE TABLE auth_sessions (
     id CHAR(36) CHARACTER SET ascii NOT NULL COMMENT 'Mã định danh phiên đăng nhập (UUID)',
     user_id BIGINT UNSIGNED NOT NULL COMMENT 'Người dùng sở hữu phiên đăng nhập',

@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">ดูแหล่งที่มาเพิ่มเติม</string>
+    <string name="ai_sensitive">ข้อความนี้อาจมีข้อมูลละเอียดอ่อน โปรดลบข้อมูลดังกล่าวก่อนใช้ AI</string>
+    <string name="ai_cancelled">ยกเลิกคำขอแล้ว</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">ผู้ช่วยแชต</string>
+    <string name="ai_write">ผู้ช่วยเขียนข้อความ</string>
+    <string name="ai_summary">สรุปแชต</string>
+    <string name="ai_ask">ถามเกี่ยวกับแชตนี้</string>
+    <string name="ai_ask_message">ถามเกี่ยวกับข้อความนี้</string>
+    <string name="ai_translate">แปลด้วย AI</string>
+    <string name="ai_standard">การแปลแบบปกติ</string>
+    <string name="ai_settings">การตั้งค่า AI</string>
+    <string name="ai_safety">ตรวจสอบความปลอดภัย</string>
+    <string name="ai_banner">สรุปข้อความที่ยังไม่ได้อ่าน %1$d ข้อความ</string>
+    <string name="ai_loading">กำลังดำเนินการ…</string>
+    <string name="ai_failed">เชื่อมต่อไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง</string>
+    <string name="ai_unavailable">AI ปิดอยู่หรือยังไม่ได้ตั้งค่า</string>
+    <string name="ai_consent">โปรดเปิด AI และอนุญาตให้ใช้บริบทของแชตนี้ในการตั้งค่า</string>
+    <string name="ai_denied">ไม่สามารถเข้าถึงเนื้อหานี้ได้ หรือเซสชันของคุณหมดอายุแล้ว</string>
+    <string name="ai_empty">ช่วงที่เลือกมีข้อความที่ใช้ได้ไม่เพียงพอ</string>
+    <string name="ai_limit">ถึงขีดจำกัดการใช้งานแล้ว โปรดลองอีกครั้งภายหลัง</string>
+    <string name="ai_language_error">ไม่รองรับภาษานี้ โปรดเลือกภาษาอื่น</string>
+    <string name="ai_changed">เนื้อหาแชตเปลี่ยนไปแล้ว โปรดลองอีกครั้ง</string>
+    <string name="ai_timeout">คำขอหมดเวลา โปรดลองอีกครั้งภายหลัง</string>
+    <string name="ai_busy">ขณะนี้มีผู้ใช้บริการจำนวนมาก โปรดลองอีกครั้งภายหลัง</string>
+    <string name="ai_invalid">ได้รับคำตอบที่ไม่ถูกต้อง โปรดลองอีกครั้ง</string>
+    <string name="ai_input_error">โปรดตรวจสอบข้อมูลที่ป้อนและช่วงที่เลือก</string>
+    <string name="ai_copy">คัดลอก</string>
+    <string name="ai_privacy">เมื่อใช้ AI ระบบอาจส่งข้อความร่าง คำถาม หรือบางส่วนของแชตที่เกี่ยวข้องไปยังผู้ให้บริการภายนอก ผลลัพธ์อาจคลาดเคลื่อน ห้ามป้อนรหัสผ่าน รหัส OTP หรือข้อมูลลับ</string>
+    <string name="ai_enabled">อนุญาตให้บัญชีของฉันใช้ AI</string>
+    <string name="ai_share">อนุญาตให้ AI ใช้ข้อความของฉันเป็นบริบท รวมถึงเมื่อผู้ร่วมแชตคนอื่นส่งคำขอ</string>
+    <string name="ai_this_chat">เฉพาะแชตนี้บนอุปกรณ์นี้</string>
+    <string name="ai_context">อนุญาตให้ AI ใช้บริบทของแชต</string>
+    <string name="ai_auto">แปลข้อความใหม่อัตโนมัติขณะเปิดแชตนี้</string>
+    <string name="ai_fallback">อนุญาตให้ใช้การแปลแบบปกติเมื่อ AI ไม่พร้อมใช้งาน</string>
+    <string name="ai_auto_note">การแปลอัตโนมัติอาจส่งข้อความและบริบทไปยังผู้ให้บริการโดยไม่ถามทุกครั้ง ส่วนการแปลแบบปกติจะส่งเฉพาะข้อความที่เลือก</string>
+    <string name="ai_language">ภาษาสำหรับ AI และการแปลอัตโนมัติ</string>
+    <string name="ai_target">เลือกภาษาปลายทาง</string>
+    <string name="ai_save">บันทึกการตั้งค่า</string>
+    <string name="ai_saved">บันทึกการตั้งค่า AI แล้ว</string>
+    <string name="ai_replies">แนะนำคำตอบ</string>
+    <string name="ai_draft_empty">พิมพ์ข้อความร่างในช่องข้อความเพื่อแก้ไขหรือแปลก่อนส่ง</string>
+    <string name="ai_original">ต้นฉบับ</string>
+    <string name="ai_draft_only">ระบบจะประมวลผลเฉพาะข้อความร่างนี้ คุณเลือกเองว่าจะส่งเมื่อใด</string>
+    <string name="ai_length">โปรดย่อข้อความร่างให้เหลือไม่เกิน 4,000 ตัวอักษร</string>
+    <string name="ai_proposed">ข้อความที่ AI แนะนำ</string>
+    <string name="ai_apply">ใช้ข้อความนี้</string>
+    <string name="ai_regenerate">สร้างใหม่</string>
+    <string name="ai_inserted">อัปเดตข้อความร่างแล้ว</string>
+    <string name="ai_undo">เลิกทำ</string>
+    <string name="ai_draft_changed">ข้อความร่างเปลี่ยนไปแล้ว ระบบจึงเก็บข้อความล่าสุดของคุณไว้</string>
+    <string name="ai_offer">แปลข้อความล่าสุดไหม</string>
+    <string name="ai_high">ความเสี่ยงสูง</string>
+    <string name="ai_medium">ความเสี่ยงปานกลาง</string>
+    <string name="ai_low">พบสัญญาณเสี่ยงน้อย</string>
+    <string name="ai_unknown">ข้อมูลไม่เพียงพอ</string>
+    <string name="ai_local">ตรวจด้วยกฎในเซิร์ฟเวอร์เท่านั้น โดยไม่ได้ส่งข้อมูลไปยัง AI ควรใช้ผลนี้เป็นข้อมูลประกอบการตัดสินใจ</string>
+    <string name="ai_hybrid">วิเคราะห์ด้วยกฎและ AI ควรใช้ผลนี้เป็นข้อมูลประกอบการตัดสินใจ</string>
+    <string name="ai_signals">สัญญาณที่ควรระวัง</string>
+    <string name="ai_advice">คำแนะนำ</string>
+    <string name="ai_check_semantic">อนุญาตให้ AI วิเคราะห์ข้อความนี้เพิ่มเติม</string>
+    <string name="ai_block">เปิดโปรไฟล์เพื่อบล็อกผู้ส่ง</string>
+    <string name="ai_unread">ข้อความที่ยังไม่ได้อ่านตอนเปิดแชต</string>
+    <string name="ai_today">วันนี้</string>
+    <string name="ai_last50">50 ข้อความล่าสุด</string>
+    <string name="ai_last100">100 ข้อความล่าสุด</string>
+    <string name="ai_dates">เลือกช่วงวันที่</string>
+    <string name="ai_related">เรื่องที่เกี่ยวกับฉัน</string>
+    <string name="ai_no_unread">ไม่มีข้อมูลข้อความที่ยังไม่ได้อ่านตอนเปิดแชตครั้งนี้ โปรดเลือกช่วงอื่น</string>
+    <string name="ai_scope">ประมวลผลแล้ว %1$d ข้อความ</string>
+    <string name="ai_truncated">ระบบจำกัดขอบเขตและประมวลผลเพียง %1$d ข้อความ</string>
+    <string name="ai_overview">ภาพรวม</string>
+    <string name="ai_points">ประเด็นสำคัญ</string>
+    <string name="ai_decisions">ข้อตกลง</string>
+    <string name="ai_tasks">งานและกำหนดส่ง</string>
+    <string name="ai_open">คำถามที่ยังไม่มีคำตอบ</string>
+    <string name="ai_mentions">ข้อความที่กล่าวถึงฉัน</string>
+    <string name="ai_topics">หัวข้อ</string>
+    <string name="ai_assignee">มอบหมายให้สมาชิก %1$s</string>
+    <string name="ai_deadline">กำหนดส่ง · %1$s</string>
+    <string name="ai_about">ข้อความนี้เกี่ยวกับอะไร</string>
+    <string name="ai_question">คำถามของคุณ</string>
+    <string name="ai_question_note">คำถามจะไม่ปรากฏในแชตส่วนรวม โปรดตรวจสอบแหล่งที่มาก่อนนำคำตอบไปใช้</string>
+    <string name="ai_ask_button">ถาม</string>
+    <string name="ai_examples">คำถามแนะนำ</string>
+    <string name="ai_not_found">ไม่พบข้อมูลที่ตรงกันในแชตนี้</string>
+    <string name="ai_extracts">ข้อความที่คัดมา</string>
+    <string name="ai_answer">คำตอบ</string>
+    <string name="ai_follow_up">ถามคำถามอื่น</string>
+    <string name="ai_sources">ดูข้อความต้นทาง</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>แก้ไวยากรณ์และการสะกด</item>
+        <item>เขียนใหม่</item>
+        <item>ใช้ภาษามืออาชีพ</item>
+        <item>ปรับให้สุภาพ</item>
+        <item>ปรับให้เป็นกันเอง</item>
+        <item>ย่อให้กระชับ</item>
+        <item>ขยายความ</item>
+        <item>เพิ่มอีโมจิ</item>
+        <item>ลบอีโมจิ</item>
+        <item>แปลก่อนส่ง</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>กำหนดส่งงานคือเมื่อไร</item>
+        <item>ใครรับผิดชอบงานแบ็กเอนด์</item>
+        <item>เมื่อวานเราตกลงอะไรกันบ้าง</item>
+    </string-array>
+</resources>

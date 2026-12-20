@@ -47,8 +47,9 @@ public class SessionAccessTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 .putExtra("accountId", 42L).putExtra("accessToken", "untrusted");
         Instrumentation.ActivityMonitor login = runner.addMonitor(LoginActivity.class.getName(), null, false);
-        try {
-            app.startActivity(launch);
+        try (ActivityScenario<MainActivity> welcome = ActivityScenario.launch(launch)) {
+            androidx.test.espresso.Espresso.onView(androidx.test.espresso.matcher.ViewMatchers.withId(R.id.welcomeLogin))
+                    .perform(androidx.test.espresso.action.ViewActions.click());
             LoginActivity host = (LoginActivity) runner.waitForMonitorWithTimeout(login, 15000);
             assertNotNull(host);
             runner.waitForIdleSync();

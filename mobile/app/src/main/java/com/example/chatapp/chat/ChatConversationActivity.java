@@ -50,6 +50,7 @@ public class ChatConversationActivity extends ChatActivity {
     private ChatReactions reactions;
     private ChatForward forward;
     private ChatTranslation translation;
+    private ChatAi ai;
     private MediaPreviewDialog preview;
     private ChatVoiceComposer voice;
     private MediaPickerDialog.ChatPicker attachmentPicker;
@@ -167,6 +168,7 @@ public class ChatConversationActivity extends ChatActivity {
         messageAdapter.onPreview(this::previewAttachment);
         list.setAdapter(messageAdapter);
         composer = findViewById(R.id.chatMessageInput);
+        ai = new ChatAi(this, id, composer, messageAdapter, translation, this::openOriginal);
         selection = new ViewModelProvider(this).get(ReplySelection.class);
         if (selection.owner != session.identity || selection.conversation != id) {
             selection.owner = session.identity;
@@ -331,6 +333,7 @@ public class ChatConversationActivity extends ChatActivity {
             // Commit cursors only after the validated page is in the adapter.
             reactions.remember(page.messages, before, after, reactionVersion);
             messageAdapter.merge(this, page.messages, history.peerRead());
+            if (!older) ai.received(page.messages, initial);
             boolean more = history.applyPage(older, page.newest, page.next, page.sync);
             loaded = true;
             long target = history.target();
@@ -417,6 +420,7 @@ public class ChatConversationActivity extends ChatActivity {
             bindAvatarLink(avatar, detail.name, R.string.chat_profile, detail.peerId > 0 && detail.peerId != accountId()
                     ? () -> PublicProfileActivity.fromChat(this, detail.peerId) : null);
         }
+        ai.snapshot(detail.unreadToken, detail.unreadCount);
         history.confirmRead(detail.myRead);
         acknowledgeRead(detail.myRead);
         history.setPeer(detail.peerId, detail.peerRead);
@@ -554,6 +558,7 @@ public class ChatConversationActivity extends ChatActivity {
         // Attachments and voice cannot carry the current text reply target.
         boolean ready = loaded && history.target() == 0 && !groupClosed;
         sendButton.setEnabled(ready);
+        findViewById(R.id.chatAiWrite).setEnabled(ready);
         boolean enabled = ready && !checkingGroup && selection.target == null && !calls.isActive();
         attachButton.setEnabled(enabled);
         photoButton.setEnabled(enabled);
@@ -658,6 +663,9 @@ public class ChatConversationActivity extends ChatActivity {
         if (row.textMessage) {
             options.add(R.string.chat_translate_message);
             options.add(R.string.chat_translation_language);
+            options.add(R.string.ai_translate);
+            options.add(R.string.ai_safety);
+            options.add(R.string.ai_ask_message);
         }
         if (messageAdapter.hasReactions(row.id)) {
             options.add(R.string.chat_reactions);
@@ -678,6 +686,12 @@ public class ChatConversationActivity extends ChatActivity {
                         translation.show(row.id, false);
                     } else if (action == R.string.chat_translation_language) {
                         translation.show(row.id, true);
+                    } else if (action == R.string.ai_translate) {
+                        ai.translate(row.id);
+                    } else if (action == R.string.ai_safety) {
+                        ai.safety(row, false);
+                    } else if (action == R.string.ai_ask_message) {
+                        ai.history.askAbout(row);
                     } else if (action == R.string.chat_reactions) {
                         reactions.inspect(row.id);
                     } else if (action == R.string.chat_reaction_remove) {
@@ -823,6 +837,7 @@ public class ChatConversationActivity extends ChatActivity {
                 if (loaded && history.target() == 0 && ChatData.isTimelineMessage(data)) {
                     boolean follow = highlighted == 0 && !list.canScrollVertically(1);
                     messageAdapter.merge(this, List.of(data), history.peerRead());
+                    ai.received(List.of(data), false);
                     findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
                     if (follow) list.scrollToPosition(messageAdapter.getItemCount() - 1);
                 }
@@ -876,6 +891,7 @@ public class ChatConversationActivity extends ChatActivity {
         closePreview();
         if (reactions != null) reactions.close();
         if (forward != null) forward.close();
+        if (ai != null) ai.stop();
         if (translation != null) translation.close();
         main.removeCallbacks(reconcileMessages);
         if (voice != null) {

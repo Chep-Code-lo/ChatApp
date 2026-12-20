@@ -15,10 +15,29 @@ import org.springframework.stereotype.Component;
 
 /** Keyset positions are valid only for the account, conversation, direction and filter that issued them. */
 @Component
-class ChatCursor {
-    enum Direction { LIST, BEFORE, AFTER, SEARCH, REACTIONS }
+public class ChatCursor {
+    enum Direction { LIST, BEFORE, AFTER, SEARCH, REACTIONS, UNREAD }
     record Scope(long user, long conversation, Direction direction, String keyword) {}
     record Position(long id, long updatedMillis) {}
+
+    public record Unread(long after, long through, long count) {}
+
+    // The signed window is independent of subsequent read receipts and new messages.
+    String unread(long user, long conversation, long after, long through, long count) {
+        String prefix = (System.currentTimeMillis() + 1_800_000L) + "." + count;
+        return prefix + "." + encode(new Scope(user, conversation, Direction.UNREAD, prefix), after, through);
+    }
+
+    public Unread verifyUnread(long user, long conversation, String token) {
+        if (token == null || token.length() > 110) throw invalid();
+        String[] parts = token.split("[.]", -1);
+        if (parts.length != 3) throw invalid();
+        var position = decode(new Scope(user, conversation, Direction.UNREAD, parts[0] + "." + parts[1]), parts[2]);
+        if (Long.parseLong(parts[0]) < System.currentTimeMillis()) {
+            throw new ApiException(HttpStatus.CONFLICT, "AI_SOURCE_CHANGED", "Mốc chưa đọc đã hết hạn.");
+        }
+        return new Unread(position.id(), position.updatedMillis(), Long.parseLong(parts[1]));
+    }
 
     private static final int POSITION_BYTES = 2 * Long.BYTES;
     private final SecretKeySpec key;

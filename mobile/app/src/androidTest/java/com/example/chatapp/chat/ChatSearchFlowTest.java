@@ -323,6 +323,14 @@ public class ChatSearchFlowTest {
                 request.body().writeTo(body);
                 assertEquals("3", new JSONObject(body.readUtf8()).getString("userId"));
                 opens++;
+            } else if ((ROOM + "/call-history").equals(url.encodedPath())) {
+                assertEquals("GET", request.method());
+                assertEquals("limit=30", url.encodedQuery());
+            } else if ("/api/v1/friend-activity".equals(url.encodedPath())) {
+                assertEquals("GET", request.method());
+                assertEquals("received", url.queryParameter("view"));
+                assertEquals("3", url.queryParameter("peer"));
+                assertEquals("1", url.queryParameter("limit"));
             } else if (!ROOM.equals(url.encodedPath())) {
                 assertEquals(HISTORY, url.encodedPath());
             }

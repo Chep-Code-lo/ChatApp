@@ -74,6 +74,12 @@ public class ChatGalleryFlowTest {
             String path = request.url().encodedPath();
             if (GALLERY.equals(path)) {
                 assertEquals("type=FILE&limit=20", request.url().encodedQuery());
+            } else if ((ROOM + "/call-history").equals(path)) {
+                assertEquals("limit=30", request.url().encodedQuery());
+            } else if ("/api/v1/friend-activity".equals(path)) {
+                assertEquals("received", request.url().queryParameter("view"));
+                assertEquals("3", request.url().queryParameter("peer"));
+                assertEquals("1", request.url().queryParameter("limit"));
             } else {
                 assertTrue("Unexpected route " + path, ROOM.equals(path) || (ROOM + "/messages").equals(path));
             }
@@ -111,6 +117,10 @@ public class ChatGalleryFlowTest {
             case ROOM:
                 body = "{\"conversationId\":\"17\",\"type\":\"DIRECT\",\"name\":\"Fixture\","
                         + "\"members\":[{\"userId\":\"2\"},{\"userId\":\"3\"}]}";
+                break;
+            case ROOM + "/call-history":
+            case "/api/v1/friend-activity":
+                body = "{\"items\":[],\"hasMore\":false,\"nextCursor\":null}";
                 break;
             case ROOM + "/messages":
                 body = "{\"items\":[],\"hasMore\":false,\"nextCursor\":null,\"syncCursor\":null}";

@@ -50,6 +50,7 @@ final class ChatData {
     private final URI endpoint;
     private final Supplier<String> token;
     private final Call.Factory jsonCalls;
+    private final Call.Factory assistantCalls;
     private final WebSocket.Factory sockets;
 
     ChatData(URI endpoint, Supplier<String> token) {
@@ -68,6 +69,10 @@ final class ChatData {
         this.endpoint = endpoint;
         this.token = token;
         this.jsonCalls = jsonCalls;
+        // Share the authenticated transport, interceptors and connection pool. AI has a longer deadline.
+        this.assistantCalls = jsonCalls instanceof OkHttpClient ? ((OkHttpClient) jsonCalls).newBuilder()
+                .retryOnConnectionFailure(false).readTimeout(36, TimeUnit.SECONDS)
+                .callTimeout(40, TimeUnit.SECONDS).build() : jsonCalls;
         this.sockets = sockets;
     }
 
@@ -504,7 +509,18 @@ final class ChatData {
     }
 
     private JSONObject execute(Request request, Consumer<Call> register) throws IOException, JSONException {
-        Call call = jsonCalls.newCall(request);
+        return execute(request, register, jsonCalls);
+    }
+
+    JSONObject assistant(String path, String method, JSONObject body, Consumer<Call> register)
+            throws IOException, JSONException {
+        Request request = apiRequest(path).method(method, body == null ? null : jsonBody(body)).build();
+        return execute(request, register, assistantCalls);
+    }
+
+    private JSONObject execute(Request request, Consumer<Call> register, Call.Factory calls)
+            throws IOException, JSONException {
+        Call call = calls.newCall(request);
         if (register != null) register.accept(call);
         try (Response response = call.execute()) {
             if (!response.isSuccessful()) {

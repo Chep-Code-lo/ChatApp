@@ -49,6 +49,8 @@ final class ChatHistoryPage {
 
     static final class Detail {
         final String name;
+        final String unreadToken;
+        final long unreadCount;
         final int memberCount;
         final long myRead, peerRead, peerId, avatarId;
 
@@ -59,6 +61,8 @@ final class ChatHistoryPage {
                 throw new JSONException("Invalid conversation detail");
             }
             name = info.getString("name");
+            unreadToken = info.optString("unreadToken", null);
+            unreadCount = Math.max(0, info.optLong("unreadCount"));
             avatarId = ChatData.id(info, "avatarFileId");
             JSONArray members = info.getJSONArray("members");
             memberCount = members.length();

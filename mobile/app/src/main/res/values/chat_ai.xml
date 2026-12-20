@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">Xem thêm nguồn</string>
+    <string name="ai_sensitive">Nội dung có thể chứa dữ liệu nhạy cảm. Hãy bỏ thông tin đó trước khi dùng AI.</string>
+    <string name="ai_cancelled">Yêu cầu đã bị hủy.</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">Trợ lý hội thoại</string>
+    <string name="ai_write">Trợ lý soạn tin</string>
+    <string name="ai_summary">Tóm tắt hội thoại</string>
+    <string name="ai_ask">Hỏi AI về đoạn chat</string>
+    <string name="ai_ask_message">Hỏi AI về tin nhắn này</string>
+    <string name="ai_translate">Dịch bằng AI</string>
+    <string name="ai_standard">Dịch thông thường</string>
+    <string name="ai_settings">Cài đặt AI</string>
+    <string name="ai_safety">Kiểm tra an toàn</string>
+    <string name="ai_banner">Tóm tắt %1$d tin nhắn chưa đọc</string>
+    <string name="ai_loading">Đang xử lý…</string>
+    <string name="ai_failed">Chưa thể kết nối. Hãy kiểm tra mạng rồi thử lại.</string>
+    <string name="ai_unavailable">AI đang tắt hoặc chưa được cấu hình.</string>
+    <string name="ai_consent">Hãy bật AI và cho phép xử lý ngữ cảnh của cuộc trò chuyện này trong cài đặt.</string>
+    <string name="ai_denied">Bạn không có quyền xem nội dung này hoặc phiên đã hết hạn.</string>
+    <string name="ai_empty">Chưa đủ tin nhắn được phép sử dụng trong phạm vi này.</string>
+    <string name="ai_limit">Đã đạt hạn mức. Vui lòng thử lại sau.</string>
+    <string name="ai_language_error">Ngôn ngữ chưa được hỗ trợ. Hãy chọn ngôn ngữ khác.</string>
+    <string name="ai_changed">Nội dung đã thay đổi. Vui lòng tạo lại.</string>
+    <string name="ai_timeout">Xử lý quá lâu. Hãy thử lại sau.</string>
+    <string name="ai_busy">Dịch vụ đang bận. Hãy thử lại sau.</string>
+    <string name="ai_invalid">Không nhận được kết quả hợp lệ. Bạn có thể thử lại.</string>
+    <string name="ai_input_error">Kiểm tra nội dung và phạm vi đã chọn.</string>
+    <string name="ai_copy">Sao chép</string>
+    <string name="ai_privacy">Khi bạn sử dụng AI, bản nháp, câu hỏi hoặc đoạn hội thoại cần thiết có thể được gửi tới nhà cung cấp bên ngoài. Kết quả có thể sai. Không gửi mật khẩu, mã OTP hay dữ liệu riêng tư.</string>
+    <string name="ai_enabled">Cho phép tôi sử dụng AI</string>
+    <string name="ai_share">Cho phép dùng tin tôi gửi làm ngữ cảnh AI, kể cả khi thành viên khác yêu cầu</string>
+    <string name="ai_this_chat">Riêng cuộc trò chuyện này trên thiết bị</string>
+    <string name="ai_context">Cho phép AI dùng ngữ cảnh hội thoại</string>
+    <string name="ai_auto">Tự dịch tin mới khi đang mở chat</string>
+    <string name="ai_fallback">Cho phép dịch thông thường nếu AI không khả dụng</string>
+    <string name="ai_auto_note">Tự dịch có thể gửi tin nhắn và ngữ cảnh tới nhà cung cấp mà không hỏi lại. Nhà cung cấp dịch thông thường chỉ nhận tin cần dịch.</string>
+    <string name="ai_language">Ngôn ngữ AI và dịch tự động</string>
+    <string name="ai_target">Chọn ngôn ngữ đích</string>
+    <string name="ai_save">Lưu cài đặt</string>
+    <string name="ai_saved">Đã lưu cài đặt AI</string>
+    <string name="ai_replies">Gợi ý trả lời</string>
+    <string name="ai_draft_empty">Nhập bản nháp trong ô soạn tin để chỉnh sửa hoặc dịch trước khi gửi.</string>
+    <string name="ai_original">Bản gốc</string>
+    <string name="ai_draft_only">Chỉ bản nháp này sẽ được gửi để xử lý. Bạn tự quyết định khi nào gửi tin.</string>
+    <string name="ai_length">Hãy rút ngắn bản nháp còn tối đa 4.000 ký tự.</string>
+    <string name="ai_proposed">Đề xuất của AI</string>
+    <string name="ai_apply">Dùng bản này</string>
+    <string name="ai_regenerate">Tạo lại</string>
+    <string name="ai_inserted">Đã cập nhật bản nháp</string>
+    <string name="ai_undo">Hoàn tác</string>
+    <string name="ai_draft_changed">Bản nháp đã thay đổi. Nội dung mới được giữ nguyên.</string>
+    <string name="ai_offer">Dịch tin nhắn mới?</string>
+    <string name="ai_high">Rủi ro cao</string>
+    <string name="ai_medium">Rủi ro trung bình</string>
+    <string name="ai_low">Ít dấu hiệu rủi ro</string>
+    <string name="ai_unknown">Chưa đủ dữ liệu</string>
+    <string name="ai_local">Phân tích theo quy tắc trên máy chủ, không gửi tới AI. Đây chỉ là cảnh báo tham khảo.</string>
+    <string name="ai_hybrid">Quy tắc và phân tích AI. Đây chỉ là cảnh báo tham khảo.</string>
+    <string name="ai_signals">Dấu hiệu cần lưu ý</string>
+    <string name="ai_advice">Khuyến nghị</string>
+    <string name="ai_check_semantic">Cho phép AI phân tích thêm tin này</string>
+    <string name="ai_block">Mở hồ sơ để chặn người gửi</string>
+    <string name="ai_unread">Tin nhắn chưa đọc khi mở chat</string>
+    <string name="ai_today">Hôm nay</string>
+    <string name="ai_last50">50 tin nhắn gần nhất</string>
+    <string name="ai_last100">100 tin nhắn gần nhất</string>
+    <string name="ai_dates">Chọn khoảng ngày</string>
+    <string name="ai_related">Liên quan đến tôi</string>
+    <string name="ai_no_unread">Không có mốc tin chưa đọc khi mở chat. Hãy chọn phạm vi khác.</string>
+    <string name="ai_scope">Đã xử lý %1$d tin nhắn.</string>
+    <string name="ai_truncated">Đã giới hạn phạm vi, chỉ xử lý %1$d tin nhắn.</string>
+    <string name="ai_overview">Tổng quan</string>
+    <string name="ai_points">Nội dung quan trọng</string>
+    <string name="ai_decisions">Quyết định</string>
+    <string name="ai_tasks">Công việc và thời hạn</string>
+    <string name="ai_open">Câu hỏi còn bỏ ngỏ</string>
+    <string name="ai_mentions">Nhắc đến tôi</string>
+    <string name="ai_topics">Chủ đề</string>
+    <string name="ai_assignee">Phụ trách · Thành viên %1$s</string>
+    <string name="ai_deadline">Thời hạn · %1$s</string>
+    <string name="ai_about">Tin nhắn này nói về việc gì?</string>
+    <string name="ai_question">Câu hỏi của bạn</string>
+    <string name="ai_question_note">Câu hỏi không được gửi vào cuộc trò chuyện. Hãy kiểm tra nguồn trước khi sử dụng câu trả lời.</string>
+    <string name="ai_ask_button">Hỏi</string>
+    <string name="ai_examples">Câu hỏi gợi ý</string>
+    <string name="ai_not_found">Chưa tìm thấy thông tin phù hợp trong cuộc trò chuyện này.</string>
+    <string name="ai_extracts">Trích từ tin nhắn</string>
+    <string name="ai_answer">Câu trả lời</string>
+    <string name="ai_follow_up">Hỏi tiếp</string>
+    <string name="ai_sources">Xem tin nhắn nguồn</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>Sửa chính tả</item>
+        <item>Viết lại</item>
+        <item>Chuyên nghiệp</item>
+        <item>Lịch sự</item>
+        <item>Thân thiện</item>
+        <item>Ngắn gọn</item>
+        <item>Chi tiết</item>
+        <item>Thêm emoji</item>
+        <item>Bỏ emoji</item>
+        <item>Dịch trước khi gửi</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>Thời hạn nộp bài là khi nào?</item>
+        <item>Ai phụ trách backend?</item>
+        <item>Hôm qua nhóm đã thống nhất những gì?</item>
+    </string-array>
+</resources>

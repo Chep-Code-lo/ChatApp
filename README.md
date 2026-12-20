@@ -1,5 +1,11 @@
 # ChatApp backend
 
+## Trợ lý AI NexaChat
+
+Sáu chức năng gồm soạn thảo, gợi ý trả lời, dịch theo ngữ cảnh, tóm tắt, hỏi lịch sử chat và kiểm tra an toàn. Dịch chuẩn vẫn dùng cấu hình hiện tại. AI mặc định tắt và khóa provider chỉ nằm ở backend. Với MySQL đang có dữ liệu, áp dụng [migration tùy chọn riêng tư](database/migrations/20261221_ai_preferences.sql) trước khi dùng bản mới.
+
+Xem [kiến trúc](docs/ai/02-architecture.md), [REST API](docs/ai/03-api-contract.md), [quyền riêng tư](docs/ai/08-security-and-privacy.md), [kiểm thử](docs/ai/09-testing.md), [cấu hình và rollback](docs/ai/11-deployment.md) và [kịch bản demo](docs/ai/12-demo-scenarios.md).
+
 Backend chạy trên Java 21, Spring Boot và MySQL 8.4. REST dùng tiền tố `/api/v1`. WebSocket dùng `/ws` và nhận `Authorization: Bearer <accessToken>` ngay khi bắt tay.
 
 ## Nâng cấp thông báo và cuộc gọi

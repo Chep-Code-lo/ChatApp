@@ -32,7 +32,7 @@ public class RequestLimits extends OncePerRequestFilter {
     private static final PathPatternRequestMatcher DIRECT_VOICE =
             PathPatternRequestMatcher.withDefaults().matcher("/api/v1/direct-chat/conversations/{id}/voice");
     private static final Map<String, Integer> LIMITS = Map.of(
-            "/api/v1/files", 20, "/api/v1/calls", 10, TRANSLATIONS, 20);
+            "/api/v1/files", 20, "/api/v1/calls", 10, TRANSLATIONS, 20, "ai", 60);
     private final SecurityErrorWriter errors;
     private record Bucket(long user, String path) {}
     private final Map<Bucket, ArrayDeque<Long>> history = new HashMap<>();
@@ -64,6 +64,7 @@ public class RequestLimits extends OncePerRequestFilter {
     }
 
     private static String bucket(HttpServletRequest request) {
+        if (request.getRequestURI().contains("/ai/")) return "ai";
         if (TRANSLATION_REQUEST.matches(request)) return TRANSLATIONS;
         if (DIRECT_CALL.matches(request)) return "/api/v1/calls";
         if (DIRECT_VOICE.matches(request)) return "/api/v1/files";

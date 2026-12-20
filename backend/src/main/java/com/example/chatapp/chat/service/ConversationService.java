@@ -85,7 +85,16 @@ public class ConversationService {
     public Detail detail(long user, long conversation) {
         var rows = conversations.views(conversation, List.of(user));
         if (rows.isEmpty()) throw ConversationRepository.missing();
-        return new Detail(summaries(rows).getFirst(), conversations.members(conversation));
+        var view = rows.getFirst();
+        var members = conversations.members(conversation);
+        String token = null;
+        if (view.unread() > 0 && view.lastId() != null) {
+            long read = members.stream().filter(m -> m.userId().equals(Long.toString(user)))
+                    .map(m -> m.lastReadMessageId()).filter(Objects::nonNull)
+                    .mapToLong(Long::parseLong).findFirst().orElse(0);
+            token = cursors.unread(user, conversation, read, view.lastId(), view.unread());
+        }
+        return new Detail(summaries(rows).getFirst(), members, token);
     }
 
     private List<Summary> summaries(List<View> rows) {

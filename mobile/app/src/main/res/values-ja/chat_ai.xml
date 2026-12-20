@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">出典をさらに表示</string>
+    <string name="ai_sensitive">機密情報が含まれている可能性があります。削除してから AI をご利用ください。</string>
+    <string name="ai_cancelled">リクエストをキャンセルしました。</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">チャットアシスタント</string>
+    <string name="ai_write">文章作成アシスタント</string>
+    <string name="ai_summary">チャットを要約</string>
+    <string name="ai_ask">チャットの内容について質問</string>
+    <string name="ai_ask_message">このメッセージについて質問</string>
+    <string name="ai_translate">AI で翻訳</string>
+    <string name="ai_standard">標準翻訳</string>
+    <string name="ai_settings">AI 設定</string>
+    <string name="ai_safety">安全性を確認</string>
+    <string name="ai_banner">未読メッセージ %1$d 件を要約</string>
+    <string name="ai_loading">処理中…</string>
+    <string name="ai_failed">接続できません。ネットワークを確認して、もう一度お試しください。</string>
+    <string name="ai_unavailable">AI が無効になっているか、まだ設定されていません。</string>
+    <string name="ai_consent">設定で AI を有効にし、このチャットの文脈の使用を許可してください。</string>
+    <string name="ai_denied">この内容を表示できないか、セッションの有効期限が切れています。</string>
+    <string name="ai_empty">この範囲に処理できるメッセージが十分にありません。</string>
+    <string name="ai_limit">利用上限に達しました。しばらくしてからもう一度お試しください。</string>
+    <string name="ai_language_error">この言語には対応していません。別の言語を選んでください。</string>
+    <string name="ai_changed">チャットの内容が変わりました。もう一度お試しください。</string>
+    <string name="ai_timeout">リクエストがタイムアウトしました。しばらくしてからもう一度お試しください。</string>
+    <string name="ai_busy">サービスが混み合っています。しばらくしてからもう一度お試しください。</string>
+    <string name="ai_invalid">正しい応答を受け取れませんでした。もう一度お試しください。</string>
+    <string name="ai_input_error">入力内容と選択した範囲を確認してください。</string>
+    <string name="ai_copy">コピー</string>
+    <string name="ai_privacy">AI の利用時に、下書き、質問、関連するチャットの抜粋が外部のサービス提供元に送信される場合があります。結果には誤りが含まれることがあります。パスワード、ワンタイムコード、機密情報は入力しないでください。</string>
+    <string name="ai_enabled">AI を利用する</string>
+    <string name="ai_share">他の参加者からのリクエストも含め、AI が自分のメッセージを文脈として使うことを許可する</string>
+    <string name="ai_this_chat">この端末でのこのチャットの設定</string>
+    <string name="ai_context">チャットの文脈を AI が使用することを許可する</string>
+    <string name="ai_auto">このチャットを開いている間、新着メッセージを翻訳する</string>
+    <string name="ai_fallback">AI が利用できないときは標準翻訳を許可する</string>
+    <string name="ai_auto_note">自動翻訳では、その都度確認せずにメッセージと文脈をサービス提供元に送信する場合があります。標準翻訳では選択したメッセージのみを送信します。</string>
+    <string name="ai_language">AI と自動翻訳の言語</string>
+    <string name="ai_target">翻訳先の言語を選択</string>
+    <string name="ai_save">設定を保存</string>
+    <string name="ai_saved">AI 設定を保存しました</string>
+    <string name="ai_replies">返信候補を表示</string>
+    <string name="ai_draft_empty">入力欄に下書きを入力すると、送信前に編集や翻訳ができます。</string>
+    <string name="ai_original">原文</string>
+    <string name="ai_draft_only">この下書きのみを処理します。送信するタイミングは自分で決められます。</string>
+    <string name="ai_length">下書きを 4,000 文字以内に短くしてください。</string>
+    <string name="ai_proposed">AI の提案</string>
+    <string name="ai_apply">この文章を使う</string>
+    <string name="ai_regenerate">再生成</string>
+    <string name="ai_inserted">下書きを更新しました</string>
+    <string name="ai_undo">元に戻す</string>
+    <string name="ai_draft_changed">下書きが変更されたため、最新の編集内容を保持しました。</string>
+    <string name="ai_offer">最新のメッセージを翻訳しますか？</string>
+    <string name="ai_high">リスクが高い</string>
+    <string name="ai_medium">リスクは中程度</string>
+    <string name="ai_low">リスクを示す兆候は少なめです</string>
+    <string name="ai_unknown">情報が不足しています</string>
+    <string name="ai_local">サーバー内のルールのみで確認しました。AI には何も送信していません。結果は参考情報です。</string>
+    <string name="ai_hybrid">ルールと AI による分析結果です。参考情報としてご利用ください。</string>
+    <string name="ai_signals">注意すべき点</string>
+    <string name="ai_advice">推奨される対応</string>
+    <string name="ai_check_semantic">このメッセージを AI がさらに分析することを許可する</string>
+    <string name="ai_block">プロフィールを開いて送信者をブロック</string>
+    <string name="ai_unread">チャットを開いた時点の未読メッセージ</string>
+    <string name="ai_today">今日</string>
+    <string name="ai_last50">直近 50 件のメッセージ</string>
+    <string name="ai_last100">直近 100 件のメッセージ</string>
+    <string name="ai_dates">期間を選択</string>
+    <string name="ai_related">自分に関連する内容</string>
+    <string name="ai_no_unread">今回はチャットを開いた時点の未読範囲を取得できませんでした。別の範囲を選んでください。</string>
+    <string name="ai_scope">%1$d 件のメッセージを処理しました。</string>
+    <string name="ai_truncated">範囲を絞り、%1$d 件のメッセージのみを処理しました。</string>
+    <string name="ai_overview">概要</string>
+    <string name="ai_points">要点</string>
+    <string name="ai_decisions">決定事項</string>
+    <string name="ai_tasks">タスクと期限</string>
+    <string name="ai_open">未解決の質問</string>
+    <string name="ai_mentions">自分へのメンション</string>
+    <string name="ai_topics">トピック</string>
+    <string name="ai_assignee">担当メンバー：%1$s</string>
+    <string name="ai_deadline">期限 · %1$s</string>
+    <string name="ai_about">このメッセージはどんな内容ですか？</string>
+    <string name="ai_question">質問を入力</string>
+    <string name="ai_question_note">質問はチャットの他の参加者には送信されません。回答を利用する前に出典を確認してください。</string>
+    <string name="ai_ask_button">質問する</string>
+    <string name="ai_examples">質問の例</string>
+    <string name="ai_not_found">このチャットに該当する情報は見つかりませんでした。</string>
+    <string name="ai_extracts">メッセージの抜粋</string>
+    <string name="ai_answer">回答</string>
+    <string name="ai_follow_up">続けて質問する</string>
+    <string name="ai_sources">出典のメッセージを表示</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>文法を修正</item>
+        <item>書き換える</item>
+        <item>ビジネス向け</item>
+        <item>丁寧な表現</item>
+        <item>親しみやすい表現</item>
+        <item>短くする</item>
+        <item>詳しくする</item>
+        <item>絵文字を追加</item>
+        <item>絵文字を削除</item>
+        <item>送信前に翻訳</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>提出期限はいつですか？</item>
+        <item>バックエンドの担当者は誰ですか？</item>
+        <item>昨日決まったことは何ですか？</item>
+    </string-array>
+</resources>

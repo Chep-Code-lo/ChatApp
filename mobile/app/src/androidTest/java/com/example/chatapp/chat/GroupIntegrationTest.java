@@ -226,11 +226,17 @@ public class GroupIntegrationTest {
         };
         var pending = new java.util.concurrent.atomic.AtomicBoolean();
         String row = new JSONObject().put("requestId", 12).put("senderId", 8).put("receiverId", 7)
-                .put("status", "PENDING").put("createdAt", "2025-01-01T00:00:00Z").toString();
+                .put("status", "PENDING").put("occurredAt", "2025-01-01T00:00:00Z")
+                .put("otherUser", new JSONObject().put("userId", "8").put("displayName", "Lan")).toString();
+        var received = new java.util.concurrent.CopyOnWriteArrayList<okhttp3.Request>();
         OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
             var req = chain.request();
-            assertEquals("/api/v1/friend-requests", req.url().encodedPath());
-            assertEquals("received", req.url().queryParameter("direction"));
+            received.add(req);
+            if (req.url().encodedPath().equals("/api/v1/call-rooms/active")
+                    || req.url().encodedPath().equals("/api/v1/calls/active")) {
+                return new Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
+                        .body(json("{}")).build();
+            }
             return new Response.Builder().request(req).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
                     .body(json("{\"items\":[" + (pending.get() ? row : "") + "]}")).build();
         }).build();
@@ -252,11 +258,30 @@ public class GroupIntegrationTest {
             pending.set(true);
             socket.event("request-created", "friend.request.created", new JSONObject().put("requestId", 12));
             await(() -> {
-                int[] count = {0};
-                screen.onActivity(a -> count[0] = a.<androidx.recyclerview.widget.RecyclerView>
-                        findViewById(R.id.groupRequestsList).getAdapter().getItemCount());
-                return count[0] == 1;
+                boolean[] visible = {false};
+                screen.onActivity(a -> {
+                    androidx.recyclerview.widget.RecyclerView list = a.findViewById(R.id.groupRequestsList);
+                    var holder = list.findViewHolderForAdapterPosition(0);
+                    if (holder == null || list.getAdapter().getItemCount() != 1) return;
+                    visible[0] = "Lan".contentEquals(holder.itemView.<android.widget.TextView>
+                            findViewById(R.id.groupPersonName).getText())
+                            && holder.itemView.findViewById(R.id.requestAccept).isShown()
+                            && holder.itemView.findViewById(R.id.requestDecline).isShown();
+                });
+                return visible[0];
             });
+            // Assert on the test thread so a bad fixture route cannot crash the instrumentation process.
+            int refreshes = 0;
+            for (var req : received) {
+                assertEquals("GET", req.method());
+                if (req.url().encodedPath().equals("/api/v1/call-rooms/active")
+                        || req.url().encodedPath().equals("/api/v1/calls/active")) continue;
+                assertEquals("/api/v1/friend-activity", req.url().encodedPath());
+                assertEquals("received", req.url().queryParameter("view"));
+                assertNull(req.url().queryParameter("peer"));
+                refreshes++;
+            }
+            assertTrue(refreshes >= 2);
         } finally {
             runner.runOnMainSync(ChatActivity::clearSession);
         }

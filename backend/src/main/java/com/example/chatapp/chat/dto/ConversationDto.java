@@ -17,10 +17,20 @@ public final class ConversationDto {
     public record Member(String userId, String displayName, String avatarFileId, String lastReadMessageId) {}
 
     public record Detail(String conversationId, String type, String name, String avatarFileId,
-                         Message lastMessage, long unreadCount, Instant updatedAt, List<Member> members) {
+                         Message lastMessage, long unreadCount, Instant updatedAt, List<Member> members,
+                         String unreadToken) {
+        public Detail(String conversationId, String type, String name, String avatarFileId,
+                      Message lastMessage, long unreadCount, Instant updatedAt, List<Member> members) {
+            this(conversationId, type, name, avatarFileId, lastMessage, unreadCount, updatedAt, members, null);
+        }
+
         public Detail(Summary view, List<Member> members) {
+            this(view, members, null);
+        }
+
+        public Detail(Summary view, List<Member> members, String unreadToken) {
             this(view.conversationId(), view.type(), view.name(), view.avatarFileId(), view.lastMessage(),
-                    view.unreadCount(), view.updatedAt(), List.copyOf(members));
+                    view.unreadCount(), view.updatedAt(), List.copyOf(members), unreadToken);
         }
     }
 

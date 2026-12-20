@@ -20,6 +20,8 @@
 
                 <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/luma_outline" />
 
+                <TextView android:id="@+id/authAiSettings" style="@style/AuthMenuRow" app:drawableStartCompat="@drawable/ai_sparkles" android:text="@string/ai_settings" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/luma_outline" />
                 <TextView android:id="@+id/authChangePasswordButton" style="@style/AuthMenuRow" android:drawableStart="@drawable/lucide_shield" android:text="@string/auth_change_password" />
             </LinearLayout>
             <com.google.android.material.button.MaterialButton android:id="@+id/authProfileRetry" style="@style/Widget.Luma.OutlinedButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center_horizontal" android:layout_marginTop="12dp" android:text="@string/chat_retry" android:visibility="gone" />

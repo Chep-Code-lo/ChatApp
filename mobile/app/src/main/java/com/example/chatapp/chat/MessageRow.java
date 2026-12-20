@@ -10,6 +10,7 @@ final class MessageRow {
     final boolean videoCall;
     final boolean own;
     final String sender;
+    long senderId;
     final String body;
     final String time;
     final String day;

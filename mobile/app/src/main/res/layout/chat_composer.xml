@@ -45,6 +45,14 @@
                 app:srcCompat="@drawable/lucide_image"
                 app:tint="@color/luma_text"
                 android:contentDescription="@string/media_gallery"/>
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/chatAiWrite"
+                android:layout_width="@dimen/luma_touch_target"
+                android:layout_height="@dimen/luma_touch_target"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="@dimen/luma_space_md"
+                app:srcCompat="@drawable/ai_sparkles"
+                android:contentDescription="@string/ai_write" />
             <EditText
                 android:id="@+id/chatMessageInput"
                 android:layout_width="0dp"

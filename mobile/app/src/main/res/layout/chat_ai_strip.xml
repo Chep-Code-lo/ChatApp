@@ -1,0 +1,8 @@
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/chatAiStrip" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:background="@color/luma_background" android:paddingHorizontal="@dimen/luma_space_sm"
+    android:scrollbars="none" android:visibility="gone">
+    <com.google.android.material.chip.ChipGroup xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:id="@+id/chatAiChips" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" app:singleLine="true" />
+</HorizontalScrollView>

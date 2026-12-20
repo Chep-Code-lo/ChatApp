@@ -1,0 +1,110 @@
+<resources>
+    <string name="ai_more_sources">显示更多来源</string>
+    <string name="ai_sensitive">此内容可能包含敏感信息。请先移除这些信息，再使用 AI。</string>
+    <string name="ai_cancelled">请求已取消。</string>
+    <string name="ai_jump">%1$s ↗</string>
+    <string name="ai_menu">聊天助手</string>
+    <string name="ai_write">写作助手</string>
+    <string name="ai_summary">总结聊天内容</string>
+    <string name="ai_ask">询问聊天内容</string>
+    <string name="ai_ask_message">询问这条消息的内容</string>
+    <string name="ai_translate">AI 翻译</string>
+    <string name="ai_standard">标准翻译</string>
+    <string name="ai_settings">AI 设置</string>
+    <string name="ai_safety">检查安全性</string>
+    <string name="ai_banner">总结 %1$d 条未读消息</string>
+    <string name="ai_loading">处理中…</string>
+    <string name="ai_failed">无法连接。请检查网络后重试。</string>
+    <string name="ai_unavailable">AI 已停用或尚未配置。</string>
+    <string name="ai_consent">请在设置中开启 AI 并允许使用此聊天的上下文。</string>
+    <string name="ai_denied">此内容不可用或登录已过期。</string>
+    <string name="ai_empty">此范围内可处理的消息不足。</string>
+    <string name="ai_limit">已达到使用上限。请稍后重试。</string>
+    <string name="ai_language_error">不支持此语言。请选择其他语言。</string>
+    <string name="ai_changed">聊天内容已更改。请重试。</string>
+    <string name="ai_timeout">请求超时。请稍后重试。</string>
+    <string name="ai_busy">服务繁忙。请稍后重试。</string>
+    <string name="ai_invalid">返回的内容无效。请重试。</string>
+    <string name="ai_input_error">请检查输入内容和所选范围。</string>
+    <string name="ai_copy">复制</string>
+    <string name="ai_privacy">使用 AI 时，草稿、问题或相关聊天片段可能会发送给外部服务提供商。结果可能有误。请勿输入密码、一次性验证码或机密信息。</string>
+    <string name="ai_enabled">允许我使用 AI</string>
+    <string name="ai_share">允许 AI 将我的消息用作上下文，包括其他成员发起的请求</string>
+    <string name="ai_this_chat">本设备上的此聊天</string>
+    <string name="ai_context">允许 AI 使用聊天上下文</string>
+    <string name="ai_auto">打开此聊天时自动翻译新消息</string>
+    <string name="ai_fallback">AI 不可用时允许使用标准翻译</string>
+    <string name="ai_auto_note">自动翻译可能会将消息和上下文发送给服务提供商，无需每次确认。标准翻译只会收到所选消息。</string>
+    <string name="ai_language">AI 和自动翻译的语言</string>
+    <string name="ai_target">选择目标语言</string>
+    <string name="ai_save">保存设置</string>
+    <string name="ai_saved">AI 设置已保存</string>
+    <string name="ai_replies">生成回复建议</string>
+    <string name="ai_draft_empty">请先在输入框中输入草稿，即可在发送前编辑或翻译。</string>
+    <string name="ai_original">原文</string>
+    <string name="ai_draft_only">只会处理这份草稿。由你决定何时发送。</string>
+    <string name="ai_length">请将草稿缩短至 4,000 个字符以内。</string>
+    <string name="ai_proposed">AI 建议</string>
+    <string name="ai_apply">使用此版本</string>
+    <string name="ai_regenerate">重新生成</string>
+    <string name="ai_inserted">草稿已更新</string>
+    <string name="ai_undo">撤销</string>
+    <string name="ai_draft_changed">草稿已更改。已保留你最新的编辑。</string>
+    <string name="ai_offer">翻译最新消息？</string>
+    <string name="ai_high">高风险</string>
+    <string name="ai_medium">中等风险</string>
+    <string name="ai_low">风险迹象较少</string>
+    <string name="ai_unknown">信息不足</string>
+    <string name="ai_local">仅根据本地服务器规则检查。未向 AI 发送任何内容。结果仅供参考。</string>
+    <string name="ai_hybrid">结合规则与 AI 分析。结果仅供参考。</string>
+    <string name="ai_signals">需要留意的迹象</string>
+    <string name="ai_advice">建议</string>
+    <string name="ai_check_semantic">允许 AI 进一步分析这条消息</string>
+    <string name="ai_block">打开个人资料以屏蔽发送者</string>
+    <string name="ai_unread">打开聊天时的未读消息</string>
+    <string name="ai_today">今天</string>
+    <string name="ai_last50">最近 50 条消息</string>
+    <string name="ai_last100">最近 100 条消息</string>
+    <string name="ai_dates">选择日期范围</string>
+    <string name="ai_related">与我相关</string>
+    <string name="ai_no_unread">未记录本次打开聊天时的未读范围。请选择其他范围。</string>
+    <string name="ai_scope">已处理 %1$d 条消息。</string>
+    <string name="ai_truncated">受范围限制，仅处理了 %1$d 条消息。</string>
+    <string name="ai_overview">概览</string>
+    <string name="ai_points">要点</string>
+    <string name="ai_decisions">决定事项</string>
+    <string name="ai_tasks">任务和截止时间</string>
+    <string name="ai_open">待解决的问题</string>
+    <string name="ai_mentions">提到我的内容</string>
+    <string name="ai_topics">话题</string>
+    <string name="ai_assignee">负责人：成员 %1$s</string>
+    <string name="ai_deadline">截止时间 · %1$s</string>
+    <string name="ai_about">这条消息说了什么？</string>
+    <string name="ai_question">你的问题</string>
+    <string name="ai_question_note">问题不会发送到共享聊天中。使用答案前，请先核对来源。</string>
+    <string name="ai_ask_button">提问</string>
+    <string name="ai_examples">建议的问题</string>
+    <string name="ai_not_found">此聊天中未找到匹配的信息。</string>
+    <string name="ai_extracts">消息摘录</string>
+    <string name="ai_answer">回答</string>
+    <string name="ai_follow_up">继续提问</string>
+    <string name="ai_sources">查看来源消息</string>
+    <string name="ai_source">%1$s · %2$s\n%3$s ↗</string>
+    <string-array name="ai_modes">
+        <item>纠正语法</item>
+        <item>改写</item>
+        <item>专业</item>
+        <item>礼貌</item>
+        <item>友好</item>
+        <item>精简</item>
+        <item>扩写</item>
+        <item>添加表情符号</item>
+        <item>移除表情符号</item>
+        <item>发送前翻译</item>
+    </string-array>
+    <string-array name="ai_questions">
+        <item>提交截止时间是什么时候？</item>
+        <item>谁负责后端开发？</item>
+        <item>我们昨天做了哪些决定？</item>
+    </string-array>
+</resources>

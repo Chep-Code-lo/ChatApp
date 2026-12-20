@@ -555,9 +555,9 @@ public class ChatVoiceRotationTest {
                      ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
             await(screen, "peer resolved", host -> host.findViewById(R.id.chatCallButton).isEnabled());
             screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
-            await(screen, "ringing", host -> messageVisible(host.getString(R.string.chat_call_outgoing)));
+            await(screen, "ringing", host -> outgoingVisible(host));
             screen.recreate();
-            await(screen, "restored ringing", host -> messageVisible(host.getString(R.string.chat_call_outgoing)));
+            await(screen, "restored ringing", host -> outgoingVisible(host));
             assertTrue(callActions.isEmpty());
         }
         assertTrue(cancelled.await(10, TimeUnit.SECONDS));
@@ -601,7 +601,7 @@ public class ChatVoiceRotationTest {
             await(screen, "first start failed", host -> outgoingIds.size() == 1 && !host.calls.isActive());
             screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
             await(screen, "retry ringing", host -> outgoingIds.size() == 2 && host.calls.isActive()
-                    && messageVisible(host.getString(R.string.chat_call_outgoing)));
+                    && outgoingVisible(host));
             assertEquals(outgoingIds.get(0), UUID.fromString(outgoingIds.get(1)).toString());
             assertEquals(0, iceRequests.get());
             remoteStatus = "ACCEPTED";
@@ -627,7 +627,7 @@ public class ChatVoiceRotationTest {
             screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
             await(screen, "lost start response", host -> outgoingIds.size() == 1 && !host.calls.isActive());
             screen.onActivity(host -> host.findViewById(R.id.chatCallButton).performClick());
-            await(screen, "outgoing", host -> messageVisible(host.getString(R.string.chat_call_outgoing)));
+            await(screen, "outgoing", host -> outgoingVisible(host));
             remoteStatus = "ACCEPTED";
             screen.onActivity(host -> host.calls.changed(29));
             await(screen, "ICE pending", host -> iceCall != null);
@@ -655,6 +655,16 @@ public class ChatVoiceRotationTest {
             assertEquals(1, iceRequests.get());
             assertEquals(List.of("END"), callActions);
         }
+    }
+
+    private static boolean outgoingVisible(Context host) {
+        for (View window : WindowInspector.getGlobalWindowViews()) {
+            TextView state = window.findViewById(R.id.rtcState);
+            View end = window.findViewById(R.id.rtcEndButton);
+            if (state != null && state.isShown() && end != null && end.isShown()
+                    && host.getString(R.string.chat_call_outgoing).contentEquals(state.getText())) return true;
+        }
+        return false;
     }
 
     private static boolean messageVisible(String text) {

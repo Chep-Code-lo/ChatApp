@@ -7,16 +7,33 @@
             <TextView android:id="@+id/toolbarTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Body" android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_text" android:maxLines="1" android:ellipsize="end"/>
             <TextView android:id="@+id/toolbarSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_accent_text" android:maxLines="2" android:ellipsize="end" android:visibility="gone"/>
         </LinearLayout>
-        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatSearchMessagesButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_search" app:tint="@color/luma_text" android:contentDescription="@string/chat_search_messages"/>
-        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatCallButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_phone" app:tint="@color/luma_text" android:contentDescription="@string/chat_call"/>
-        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatVideoButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_video" app:tint="@color/luma_text" android:contentDescription="@string/chat_video_call"/>
-        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatMenuButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_ellipsis" app:tint="@color/luma_text" android:contentDescription="@string/chat_files_action"/>
+        <HorizontalScrollView android:id="@+id/chatToolbarActions" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:scrollbars="none"
+            android:requiresFadingEdge="horizontal" android:fadingEdgeLength="@dimen/luma_space_sm">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal">
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatAiMenu"
+                    android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target"
+                    android:padding="@dimen/luma_space_md" android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/ai_menu" app:srcCompat="@drawable/ai_sparkles" />
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatSearchMessagesButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_search" app:tint="@color/luma_text" android:contentDescription="@string/chat_search_messages"/>
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatCallButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_phone" app:tint="@color/luma_text" android:contentDescription="@string/chat_call"/>
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatVideoButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_video" app:tint="@color/luma_text" android:contentDescription="@string/chat_video_call"/>
+                <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatMenuButton" android:layout_width="@dimen/luma_touch_target" android:layout_height="@dimen/luma_touch_target" android:background="?attr/selectableItemBackgroundBorderless" android:padding="14dp" app:srcCompat="@drawable/lucide_ellipsis" app:tint="@color/luma_text" android:contentDescription="@string/chat_files_action"/>
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
     <include android:id="@+id/chatFriendRequest" layout="@layout/group_item_request" android:visibility="gone"/>
+    <com.google.android.material.button.MaterialButton android:id="@+id/chatAiUnread"
+        style="@style/Widget.Material3.Button.TonalButton" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginHorizontal="@dimen/luma_space_md"
+        android:minHeight="@dimen/luma_touch_target" android:visibility="gone"
+        app:icon="@drawable/ai_sparkles" app:iconGravity="textStart" />
     <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
         <androidx.recyclerview.widget.RecyclerView android:id="@+id/chatMessagesList" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingTop="12dp" android:paddingBottom="12dp" tools:listitem="@layout/chat_item_message"/>
         <TextView android:id="@+id/chatMessagesEmpty" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="center" android:gravity="center" android:padding="32dp" android:text="@string/chat_empty_conversation" android:textAppearance="@style/Text.Luma.Body" android:textColor="@color/luma_secondary" android:visibility="gone"/>
     </FrameLayout>
+    <include layout="@layout/chat_ai_strip"/>
     <include layout="@layout/chat_reply_panel"/>
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/chatAttachmentPreview"

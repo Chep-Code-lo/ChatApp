@@ -188,10 +188,12 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         boolean playable = voice != null && (fileId != null || voice == message.optJSONObject("voice"));
         List<ChatAttachment> attachments = ChatAttachment.fromMessage(message);
         String body = attachments.isEmpty() ? describe(context, message, false) : textOf(message);
-        return new MessageRow(ChatData.id(message, "messageId"), own, name, body,
+        MessageRow row = new MessageRow(ChatData.id(message, "messageId"), own, name, body,
                 ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message),
                 attachments, "TEXT".equals(message.optString("type")) && !body.isBlank(), by,
                 message.optString("createdAt"), false, voice == null ? 0 : voice.optLong("durationMs"));
+        row.senderId = ChatData.id(sender, "userId");
+        return row;
     }
 
     private static JSONObject voiceOf(JSONObject message) {
@@ -335,6 +337,11 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     long messageIdAt(int position) {
         return position < 0 || position >= rows.size() ? 0 : Math.max(0, rows.get(position).id);
+    }
+
+    MessageRow message(long id) {
+        int position = positionOf(id);
+        return position == RecyclerView.NO_POSITION ? null : rows.get(position);
     }
 
     private MessageRow item(int position) {
