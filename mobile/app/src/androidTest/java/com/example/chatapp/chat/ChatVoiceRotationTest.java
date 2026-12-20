@@ -9,6 +9,8 @@ import static org.junit.Assert.fail;
 
 import android.Manifest;
 import android.app.Instrumentation;
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.UiAutomation;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -27,6 +29,7 @@ import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.R;
+import com.example.chatapp.group.GroupConversationActivity;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
@@ -94,6 +97,7 @@ public class ChatVoiceRotationTest {
     private volatile String expiresAt;
     private volatile boolean holdIce, unavailableIce, iceTimeout;
     private volatile Call iceCall;
+    private boolean groupRoom;
 
     @Before public void setup() {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -293,6 +297,147 @@ public class ChatVoiceRotationTest {
     private static boolean audioReady(ChatConversationActivity host) {
         View dialog = endCallDialog(host);
         return dialog != null && dialog.findViewById(R.id.mediaCallMicButton).isEnabled();
+    }
+
+    @Test public void microphoneDenialExplainsRetryAndOffersSettingsOnlyWhenBlocked() {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            screen.onActivity(host -> host.explainMicrophone(true));
+            await(screen, "permission explanation", host -> messageVisible(host.getString(R.string.chat_voice_permission)));
+            screen.onActivity(host -> {
+                assertTrue(dialogWithButton(host, R.string.media_open_settings) == null);
+                for (View window : WindowInspector.getGlobalWindowViews()) {
+                    TextView button = window.findViewById(android.R.id.button2);
+                    if (button != null && button.isShown() && host.getString(R.string.media_cancel).contentEquals(button.getText())) {
+                        button.performClick();
+                        return;
+                    }
+                }
+                fail("No dismiss button");
+            });
+            await(screen, "permission prompt dismissed", host -> !messageVisible(host.getString(R.string.chat_voice_permission)));
+            screen.onActivity(host -> host.explainMicrophone(false));
+            await(screen, "blocked permission", host -> dialogWithButton(host, R.string.media_open_settings) != null);
+            assertTrue(callActions.isEmpty());
+            assertTrue(newRecordings().isEmpty());
+        }
+    }
+
+    @Test public void groupThreadReceivesPersonalCallOverWsAndMergesVerifiedPush() {
+        groupRoom = true;
+        Intent room = new Intent(context, GroupConversationActivity.class).putExtra("chat_id", "17");
+        try (ActivityScenario<ChatConversationActivity> screen = ActivityScenario.launch(room)) {
+            await(screen, "group socket", host -> socket != null && host.findViewById(R.id.groupMessagesRecycler) != null);
+            event("call.incoming");
+            await(screen, "incoming in group", host -> dialogWithButton(host, R.string.chat_call_accept) != null);
+            screen.onActivity(host -> assertTrue(ChatActivity.onVerifiedPush(host.session.source, 29, 0)));
+            await(screen, "push reverified", host -> callDetails.get() >= 2);
+            rejectCall(screen);
+            assertEquals(List.of("REJECT"), callActions);
+            assertTrue(outgoingIds.isEmpty());
+        }
+    }
+
+    private void event(String type) {
+        ChatRealtimeConnectionTest.Socket active = socket;
+        active.listener.onMessage(active, "{\"eventId\":\"" + UUID.randomUUID() + "\",\"type\":\"" + type
+                + "\",\"data\":{\"callId\":\"29\"}}");
+    }
+
+    private Notification ongoing() {
+        for (android.service.notification.StatusBarNotification item :
+                context.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if ("ongoing_voice".equals(item.getNotification().getChannelId())) return item.getNotification();
+        }
+        return null;
+    }
+
+    private void allowCallNotice() {
+        if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            runner.getUiAutomation().grantRuntimePermission(context.getPackageName(), Manifest.permission.POST_NOTIFICATIONS);
+        }
+    }
+
+    private void awaitServiceStopped() {
+        long limit = SystemClock.uptimeMillis() + 10_000;
+        while (SystemClock.uptimeMillis() < limit && (!socket.cancelled || ongoing() != null)) {
+            SystemClock.sleep(50);
+        }
+        assertTrue("Background socket still open", socket.cancelled);
+        assertTrue("Call notification still visible", ongoing() == null);
+    }
+
+    @Test public void backgroundKeepsPeerAndMuteAndNotificationEndsCallOnce() throws Exception {
+        allowCallNotice();
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            acceptCall(screen);
+            await(screen, "foreground audio", host -> audioReady(host) && ongoing() != null);
+            screen.onActivity(host -> endCallDialog(host).findViewById(R.id.mediaCallMicButton).performClick());
+            ChatRealtimeConnectionTest.Socket original = socket;
+            screen.moveToState(Lifecycle.State.CREATED);
+            assertFalse(original.cancelled);
+            screen.moveToState(Lifecycle.State.RESUMED);
+            await(screen, "restored mute", host -> audioReady(host)
+                    && endCallDialog(host).findViewById(R.id.mediaCallMicButton).isSelected());
+            assertSame(original, socket);
+            assertEquals(1, iceRequests.get());
+            screen.moveToState(Lifecycle.State.CREATED);
+            Notification notice = ongoing();
+            assertNotNull(notice);
+            assertTrue((notice.flags & Notification.FLAG_FOREGROUND_SERVICE) != 0);
+            assertTrue(notice.contentIntent.isImmutable());
+            assertEquals(1, notice.actions.length);
+            notice.actions[0].actionIntent.send();
+            assertTrue(ended.await(10, TimeUnit.SECONDS));
+            awaitServiceStopped();
+            assertEquals(List.of("ACCEPT", "END"), callActions);
+            screen.moveToState(Lifecycle.State.RESUMED);
+            screen.onActivity(host -> assertFalse(host.calls.isActive()));
+        }
+    }
+
+    @Test public void backgroundLogoutReleasesServiceAndInvalidatesNotificationActions() {
+        allowCallNotice();
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            acceptCall(screen);
+            await(screen, "foreground audio", host -> audioReady(host) && ongoing() != null);
+            Notification original = ongoing();
+            assertNotNull(original);
+            screen.moveToState(Lifecycle.State.CREATED);
+            runner.runOnMainSync(ChatActivity::clearSession);
+            awaitServiceStopped();
+            runner.waitForIdleSync();
+            for (android.app.PendingIntent action : List.of(original.contentIntent, original.actions[0].actionIntent)) {
+                try {
+                    action.send();
+                    fail("Old call notification still usable after logout");
+                } catch (android.app.PendingIntent.CanceledException expected) {
+                    // Neither action may be delivered to the next session.
+                }
+            }
+            assertEquals(List.of("ACCEPT"), callActions);
+        }
+    }
+
+    @Test public void remoteEndWhileBackgroundedReleasesServiceWithoutSecondEnd() {
+        allowCallNotice();
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(context, 17, 0))) {
+            incomingCall(screen);
+            acceptCall(screen);
+            await(screen, "foreground audio", host -> audioReady(host) && ongoing() != null);
+            screen.moveToState(Lifecycle.State.CREATED);
+            remoteStatus = "ENDED";
+            event("call.ended");
+            awaitServiceStopped();
+            assertEquals(List.of("ACCEPT"), callActions);
+            screen.moveToState(Lifecycle.State.RESUMED);
+            screen.onActivity(host -> assertFalse(host.calls.isActive()));
+        }
     }
 
     @Test public void rotatingLivePeerKeepsMuteAndEndRestoresAudioMode() {
@@ -923,8 +1068,11 @@ public class ChatVoiceRotationTest {
         if (!"GET".equals(request.method())) throw new IOException("Unexpected method");
         String body;
         switch (path) {
+            case "/api/v1/groups/17":
+                body = "{\"conversationId\":\"17\",\"status\":\"ACTIVE\",\"members\":[{\"userId\":\"2\"}]}";
+                break;
             case "/api/v1/conversations/17":
-                body = "{\"conversationId\":\"17\",\"type\":\"DIRECT\",\"name\":\"Fixture\","
+                body = "{\"conversationId\":\"17\",\"type\":\"" + (groupRoom ? "GROUP" : "DIRECT") + "\",\"name\":\"Fixture\","
                         + "\"members\":[{\"userId\":\"2\"},{\"userId\":\"3\"}]}";
                 break;
             case "/api/v1/conversations/17/messages":

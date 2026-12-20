@@ -58,25 +58,46 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     private boolean activeWindow() {
-        return session.isActive() && (session.rotatingCall == this || screen() != null);
+        return session.isActive() && (session.detachedCall == this || screen() != null);
     }
 
     void attach() {
-        if (session.rotatingCall == this) session.rotatingCall = null;
+        if (session.detachedCall == this) session.detachedCall = null;
         main.removeCallbacks(abandoned);
+        if (peer != null && !ending) keepAudioWhileBackgrounded();
         if (isActive()) render();
+    }
+
+    long incomingId() {
+        return !caller && "RINGING".equals(callStatus) && !deciding ? callId : 0;
+    }
+
+    private void keepAudioWhileBackgrounded() {
+        ChatActivity host = screen();
+        if (host != null && microphoneGranted()) CallAudioService.begin(host, this);
+    }
+
+    boolean detachForBackground() {
+        if (peer == null || ending || !CallAudioService.owns(this) || !microphoneGranted()) return false;
+        dismiss();
+        session.detachedCall = this;
+        return true;
+    }
+
+    void backgroundUnavailable() {
+        // A platform denial must never leave the microphone open without a visible owner.
+        if (session.detachedCall == this && !main.hasCallbacks(abandoned)) stop(session.isActive());
     }
 
     void detachForRotation() {
         dismiss();
-        session.rotatingCall = this;
+        session.detachedCall = this;
         main.postDelayed(abandoned, 10_000);
     }
 
     private final Runnable abandoned = () -> {
-        if (session.rotatingCall == this) {
+        if (session.detachedCall == this) {
             stop(session.isActive());
-            if (session.visibleScreen() == null) session.realtime.stop();
         }
     };
 
@@ -293,7 +314,7 @@ public final class ChatCallController extends AndroidViewModel {
 
     void start(long callee) {
         ChatActivity activity = screen();
-        if (activity == null || isActive() || callee <= 0 || callee == session.user) {
+        if (activity == null || isActive() || session.detachedCall != null || callee <= 0 || callee == session.user) {
             return;
         }
         if (outgoingId == null || outgoingCallee != callee) {
@@ -530,6 +551,7 @@ public final class ChatCallController extends AndroidViewModel {
         }, servers);
         try {
             peer.open(caller);
+            if (peer != null && !ending) keepAudioWhileBackgrounded();
             renderAudio();
             for (JSONObject signal : pendingSignals) {
                 if (peer == null) {
@@ -566,6 +588,7 @@ public final class ChatCallController extends AndroidViewModel {
         if (ending && peer != null) {
             peer.close();
             peer = null;
+            CallAudioService.finish(this);
         }
         ChatActivity.Session login = session;
         runCall(() -> login.data.changeCall(id, action.toLowerCase(java.util.Locale.ROOT)), call -> {
@@ -600,7 +623,12 @@ public final class ChatCallController extends AndroidViewModel {
     }
 
     void close() {
-        if (session.rotatingCall == this) session.rotatingCall = null;
+        CallAudioService.finish(this);
+        if (session.detachedCall == this) {
+            session.detachedCall = null;
+            ChatActivity visible = session.visibleScreen();
+            if (visible == null || !visible.usesChatEvents()) session.realtime.stop();
+        }
         main.removeCallbacks(abandoned);
         main.removeCallbacks(deadline);
         main.removeCallbacks(controlTimeout);

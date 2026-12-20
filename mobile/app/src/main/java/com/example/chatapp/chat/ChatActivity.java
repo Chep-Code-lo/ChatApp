@@ -4,6 +4,8 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.provider.Settings;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,6 +13,7 @@ import android.view.View;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.R;
@@ -55,7 +58,8 @@ public abstract class ChatActivity extends AppCompatActivity {
         final ChatOutbox outbox = new ChatOutbox();
         // Call requests and signaling must outlive the window during a configuration change.
         final ExecutorService callWork = Executors.newSingleThreadExecutor();
-        ChatCallController rotatingCall;
+        // The same controller owns the peer and WS during rotation or an ongoing background call.
+        ChatCallController detachedCall;
         // A screen rotation must not cancel a queued send or retain the old Activity.
         private final Handler delivery = new Handler(Looper.getMainLooper());
         private final ExecutorService sends = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
@@ -96,30 +100,31 @@ public abstract class ChatActivity extends AppCompatActivity {
 
         private void disconnected() {
             ChatActivity screen = visibleScreen();
-            if (rotatingCall != null) rotatingCall.controlLost();
-            else if (screen != null && screen.usesDirectEvents()) screen.calls.controlLost();
+            if (detachedCall != null) detachedCall.controlLost();
+            else if (screen != null && screen.usesChatEvents()) screen.calls.controlLost();
         }
 
         private void connected() {
-            if (rotatingCall != null) rotatingCall.refresh();
+            if (detachedCall != null) detachedCall.refresh();
             ChatActivity screen = visibleScreen();
             if (screen == null || !screen.usesChatEvents()) return;
             screen.onChatConnected();
-            if (screen.usesDirectEvents()) screen.calls.refresh();
+            if (detachedCall == null) screen.calls.refresh();
         }
 
         private void event(String type, JSONObject payload) {
             if (currentSession != this) return;
             ChatActivity screen = visibleScreen();
-            if (rotatingCall != null && type.startsWith("call.")) {
-                ChatCallEvents.dispatch(rotatingCall, type, payload);
+            if (detachedCall != null && type.startsWith("call.")) {
+                ChatCallEvents.dispatch(detachedCall, type, payload);
                 return;
             }
             if (screen != null) PushCoordinator.get(screen).realtime(source, type, payload);
             if ("message.created".equals(type) && confirmMessage(payload)) return;
             if (screen == null || !screen.usesChatEvents()) return;
             if (type.startsWith("call.")) {
-                if (screen.usesDirectEvents()) ChatCallEvents.dispatch(screen.calls, type, payload);
+                // Incoming one-to-one calls belong to the account, including in a group thread.
+                ChatCallEvents.dispatch(screen.calls, type, payload);
             } else {
                 screen.onChatEvent(type, payload);
             }
@@ -205,8 +210,8 @@ public abstract class ChatActivity extends AppCompatActivity {
         ChatActivity screen = owner.visibleScreen();
         if (screen == null || !screen.usesChatEvents()) return false;
         if (callId > 0) {
-            if (!screen.usesDirectEvents()) return false;
-            screen.calls.changed(callId);
+            if (owner.detachedCall != null) owner.detachedCall.changed(callId);
+            else screen.calls.changed(callId);
         } else {
             screen.onConversationChanged(conversationId);
         }
@@ -229,7 +234,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             previous.callWork.shutdownNow();
             previous.delivery.removeCallbacksAndMessages(null);
             Runnable stop = () -> {
-                if (previous.rotatingCall != null) previous.rotatingCall.close();
+                if (previous.detachedCall != null) previous.detachedCall.close();
                 previous.realtime.stop();
             };
             if (Looper.myLooper() == previous.delivery.getLooper()) stop.run();
@@ -255,19 +260,61 @@ public abstract class ChatActivity extends AppCompatActivity {
     long generation;
 
     private Runnable microphoneAction;
+    private AlertDialog microphoneDialog;
+    private long settingsCall;
+    private final ActivityResultLauncher<Intent> microphoneSettings = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                long pending = settingsCall;
+                settingsCall = 0;
+                if (!canPrompt()) return;
+                // Re-check the actual grant. Never auto-record or accept on return from Settings.
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                    android.widget.Toast.makeText(this, R.string.chat_voice_permission,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+                if (pending != 0 && !calls.isActive()) calls.changed(pending);
+            });
     private final ActivityResultLauncher<String> microphone = registerForActivityResult(
             new ActivityResultContracts.RequestPermission(), allowed -> {
                 Runnable action = microphoneAction;
                 microphoneAction = null;
-                if (session == null || session != currentSession || !foreground) {
-                    return;
-                }
-                if (allowed && action != null) {
+                if (!canPrompt() || action == null) return;
+                if (allowed) {
                     action.run();
-                } else if (!allowed) {
-                    android.widget.Toast.makeText(this, R.string.chat_voice_permission, android.widget.Toast.LENGTH_SHORT).show();
+                } else {
+                    explainMicrophone(shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO));
                 }
             });
+
+    private boolean canPrompt() {
+        return session != null && session == currentSession && foreground && !isFinishing() && !isDestroyed();
+    }
+
+    void explainMicrophone(boolean canAskAgain) {
+        if (!canPrompt() || microphoneDialog != null) return;
+        AlertDialog.Builder prompt = new AlertDialog.Builder(this)
+                .setTitle(R.string.media_record_permission_title)
+                .setMessage(R.string.chat_voice_permission)
+                .setNegativeButton(R.string.media_cancel, null)
+                .setOnDismissListener(dialog -> {
+                    if (microphoneDialog == dialog) microphoneDialog = null;
+                });
+        if (!canAskAgain) {
+            prompt.setPositiveButton(R.string.media_open_settings, (dialog, which) -> {
+                if (!canPrompt()) return;
+                settingsCall = calls.incomingId();
+                try {
+                    microphoneSettings.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)));
+                } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                    settingsCall = 0;
+                    android.widget.Toast.makeText(this, R.string.chat_voice_permission,
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+        microphoneDialog = prompt.show();
+    }
 
     @Override
     protected void onCreate(Bundle state) {
@@ -365,7 +412,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         return usesDirectEvents();
     }
 
-    // Existing screens use this flag for direct-call controls. All events travel over /ws.
+    // Default subscription for chat screens. Group conversations also subscribe to /ws.
     protected boolean usesDirectEvents() {
         return true;
     }
@@ -388,7 +435,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         if (usesChatEvents()) {
             session.realtime.start();
         } else {
-            session.realtime.stop();
+            if (session.detachedCall == null) session.realtime.stop();
             refresh();
         }
     }
@@ -396,13 +443,19 @@ public abstract class ChatActivity extends AppCompatActivity {
     @Override
     protected void onStop() {
         foreground = false;
+        if (microphoneDialog != null) {
+            microphoneDialog.dismiss();
+            microphoneDialog = null;
+        }
         boolean rotating = isChangingConfigurations() && !isFinishing() && session != null
                 && session == currentSession && calls != null && calls.isActive();
+        boolean background = !rotating && !isFinishing() && session != null && session == currentSession
+                && calls != null && calls.detachForBackground();
         if (calls != null) {
             if (rotating) calls.detachForRotation();
-            else calls.stop(currentSession == session);
+            else if (!background) calls.stop(currentSession == session);
         }
-        if (!rotating && session != null && displayed.get() == this) {
+        if (session != null && session.detachedCall == null && displayed.get() == this) {
             session.realtime.stop();
         }
         super.onStop();
@@ -435,7 +488,7 @@ public abstract class ChatActivity extends AppCompatActivity {
     protected void onCallAudioChanged(boolean needsMicrophone) {}
 
     final void withMicrophone(Runnable action) {
-        if (session == null || session != currentSession || !foreground || microphoneAction != null) {
+        if (!canPrompt() || session.detachedCall != null || microphoneAction != null || microphoneDialog != null) {
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
