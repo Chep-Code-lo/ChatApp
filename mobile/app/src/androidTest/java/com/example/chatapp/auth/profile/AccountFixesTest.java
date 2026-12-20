@@ -61,6 +61,8 @@ public class AccountFixesTest {
                     assertNotNull(nameLayout.getError());
                     name.setText("Minh");
                     assertNull(nameLayout.getError());
+                    assertEquals("M", initials.getText().toString());
+                    assertNotNull(host.findViewById(R.id.authAvatarContainer));
                 });
             }
         } finally {

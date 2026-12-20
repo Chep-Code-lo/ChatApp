@@ -26,6 +26,11 @@
     <string name="auth_edit_title">Chỉnh sửa hồ sơ</string>
     <string name="auth_change_photo">Chọn ảnh từ thiết bị</string>
     <string name="auth_remove_photo">Dùng chữ cái tên</string>
+    <string name="auth_photo_options_title">Ảnh đại diện</string>
+    <string name="auth_take_photo">Chụp ảnh</string>
+    <string name="auth_delete_photo">Xóa ảnh</string>
+    <string name="auth_photo_tap_hint">Nhấn vào ảnh để thay đổi</string>
+    <string name="auth_camera_unavailable">Thiết bị không có ứng dụng máy ảnh.</string>
     <string name="auth_bio">Giới thiệu</string>
     <string name="auth_save_profile">Lưu thay đổi</string>
     <string name="auth_name_error">Nhập tên từ 2 đến 60 ký tự.</string>
