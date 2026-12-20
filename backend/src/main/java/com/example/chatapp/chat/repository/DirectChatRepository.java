@@ -1,5 +1,6 @@
 package com.example.chatapp.chat.repository;
 
+import com.example.chatapp.user.repository.DirectContactPolicy;
 import com.example.chatapp.chat.dto.DirectChatDto.Conversation;
 import com.example.chatapp.chat.dto.DirectChatDto.Message;
 import com.example.chatapp.chat.dto.DirectChatDto.Person;
@@ -121,6 +122,10 @@ public class DirectChatRepository {
             query.param("beforeTime", beforeTime).param("beforeId", beforeId);
         }
         return query.query((rs, row) -> conversation(rs)).list();
+    }
+
+    public void requireContact(long me, long peer) {
+        DirectContactPolicy.requireMessaging(jdbc, me, peer);
     }
 
     public Optional<Long> lockPeer(long me, long id) {

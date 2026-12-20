@@ -61,17 +61,30 @@ class UserControllerTest {
 
     @Test
     void privateProfileUsesPrincipal() throws Exception {
-        when(users.me(owner)).thenReturn(new MyProfile("7", "An", null, null, "+84912345678", null));
+        when(users.me(owner)).thenReturn(new MyProfile("7", "An", null, null, "+84912345678", null, null));
         mvc.perform(get(ME)).andExpect(status().isOk()).andExpect(jsonPath("$.phoneNumber").value("+84912345678"));
     }
 
     @Test
     void publicProfileExcludesContactDetails() throws Exception {
-        when(users.publicProfile(8)).thenReturn(new PublicProfile("8", "Lan", null, null));
+        when(users.publicProfile(owner, 8)).thenReturn(new PublicProfile("8", "Lan", null, null, "23", true, false, true));
         mvc.perform(get(ROOT + "/8")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.userId").value("8"))
                 .andExpect(jsonPath("$.phoneNumber").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.email").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void coverAndBlockAreBoundToAuthenticatedOwner() throws Exception {
+        mvc.perform(put(ME + "/cover").contentType(JSON).content("{\"fileId\":\"77\"}"))
+                .andExpect(status().isNoContent());
+        mvc.perform(delete(ME + "/cover")).andExpect(status().isNoContent());
+        mvc.perform(put(ME + "/blocks/9")).andExpect(status().isNoContent());
+        mvc.perform(delete(ME + "/blocks/9")).andExpect(status().isNoContent());
+        verify(users).changeCover(owner, "77");
+        verify(users).changeCover(owner, null);
+        verify(users).changeBlock(owner, 9, true);
+        verify(users).changeBlock(owner, 9, false);
     }
 
     @Test
@@ -82,7 +95,7 @@ class UserControllerTest {
 
     @Test
     void patchCanExplicitlyClearBio() throws Exception {
-        when(users.update(eq(owner), any())).thenReturn(new MyProfile("7", "An", null, null, null, null));
+        when(users.update(eq(owner), any())).thenReturn(new MyProfile("7", "An", null, null, null, null, null));
         mvc.perform(patch(ME).contentType(JSON).content("{\"bio\":null}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.displayName").value("An"));
         verify(users).update(eq(owner), argThat(body -> body.hasBio() && body.bio() == null));

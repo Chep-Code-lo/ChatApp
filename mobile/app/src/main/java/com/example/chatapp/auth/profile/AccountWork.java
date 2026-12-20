@@ -122,6 +122,20 @@ public final class AccountWork extends AndroidViewModel {
         });
     }
 
+    public void saveCover(Uri photo) {
+        start(client -> {
+            if (photo != null && !photo.equals(uploaded)) {
+                pendingId = upload(client, photo);
+                uploaded = photo;
+            }
+            String file = photo == null ? null : pendingId;
+            client.cover(file);
+            uploaded = null;
+            pendingId = null;
+            return new JSONObject().put("coverFileId", file == null ? JSONObject.NULL : file);
+        });
+    }
+
     // The token may expire while the picker is open. Reopen the image once after a renewal.
     private String upload(AccountApi client, Uri photo) throws Exception {
         ContentResolver resolver = getApplication().getContentResolver();

@@ -1,5 +1,6 @@
 package com.example.chatapp.chat.repository;
 
+import com.example.chatapp.user.repository.DirectContactPolicy;
 import com.example.chatapp.chat.dto.ChatMessageDto.Message;
 import com.example.chatapp.chat.dto.ChatMessageDto.Reply;
 import com.example.chatapp.chat.dto.ChatMessageDto.Send;
@@ -23,6 +24,10 @@ public class MessageSendRepository {
 
     public MessageSendRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    public void requireContact(long me, long peer) {
+        DirectContactPolicy.requireMessaging(jdbc, me, peer);
     }
 
     public Optional<String> lockConversation(long user, long conversation) {

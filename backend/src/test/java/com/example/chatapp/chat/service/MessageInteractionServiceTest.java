@@ -48,6 +48,17 @@ class MessageInteractionServiceTest {
         assertEquals(new MessagePush.ReactionNotice(ws.getValue().eventId(), 42, 101, 3), notice.getValue());
     }
 
+    @Test void blockedPeerCannotUseOldDirectMessagesToNotify() {
+        when(send.lockConversation(3, 42)).thenReturn(Optional.of("DIRECT"));
+        when(send.recipients(42)).thenReturn(List.of(2L, 3L));
+        doThrow(new com.example.chatapp.common.exception.ApiException(
+                org.springframework.http.HttpStatus.FORBIDDEN, "FORBIDDEN", "Restricted"))
+                .when(send).requireContact(3, 2);
+        org.junit.jupiter.api.Assertions.assertThrows(com.example.chatapp.common.exception.ApiException.class,
+                () -> service.react(3, 101, new ReactionRequest("👍")));
+        verifyNoInteractions(repository, events, realtime);
+    }
+
     @Test void identicalAndRemovedReactionsDoNotPush() {
         service.react(3, 101, new ReactionRequest("👍"));
         when(repository.removeReaction(101, 3)).thenReturn(true);

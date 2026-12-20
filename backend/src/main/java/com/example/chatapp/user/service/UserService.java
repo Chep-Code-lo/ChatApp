@@ -39,15 +39,18 @@ public class UserService {
         var profile = users.findMyProfileByIdAndStatus(owner.userId(), UserStatus.ACTIVE)
                 .orElseThrow(UserService::notFound);
         return new MyProfile(profile.getId().toString(), profile.getDisplayName(), profile.getBio(),
-                fileId(profile.getAvatarFileId()), profile.getPhoneNumber(), profile.getEmail());
+                fileId(profile.getAvatarFileId()), profile.getPhoneNumber(), profile.getEmail(),
+                fileId(profile.getCoverFileId()));
     }
 
     @Transactional(readOnly = true)
-    public PublicProfile publicProfile(long userId) {
+    public PublicProfile publicProfile(CurrentUser owner, long userId) {
         var profile = users.findPublicProfileByIdAndStatus(userId, UserStatus.ACTIVE)
                 .orElseThrow(UserService::notFound);
+        var relation = users.relationship(owner.userId(), userId);
         return new PublicProfile(profile.getId().toString(), profile.getDisplayName(),
-                profile.getBio(), fileId(profile.getAvatarFileId()));
+                profile.getBio(), fileId(profile.getAvatarFileId()), fileId(profile.getCoverFileId()),
+                relation.getFriendCount() > 0, relation.getBlockedByMe() > 0, relation.getBlockCount() == 0);
     }
 
     @Transactional
@@ -60,7 +63,7 @@ public class UserService {
             user.updateBio(request.bio());
         }
         return new MyProfile(user.getId().toString(), user.getDisplayName(), user.getBio(),
-                fileId(user.getAvatarFileId()), user.getPhoneNumber(), user.getEmail());
+                fileId(user.getAvatarFileId()), user.getPhoneNumber(), user.getEmail(), fileId(user.getCoverFileId()));
     }
 
     @Transactional
@@ -89,8 +92,35 @@ public class UserService {
         }
     }
 
+    @Transactional
+    public void changeCover(CurrentUser owner, String fileId) {
+        var user = lockActive(owner);
+        Long old = user.getCoverFileId();
+        if (Objects.equals(fileId(old), fileId)) return;
+        AvatarMedia files = requireMedia();
+        user.updateCover(fileId == null ? null : files.attachOwnedImage(owner.userId(), fileId));
+        if (old != null) files.releaseAvatar(owner.userId(), old);
+    }
+
+    @Transactional
+    public void changeBlock(CurrentUser owner, long peer, boolean block) {
+        long me = owner.userId();
+        if (peer <= 0 || peer == me) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Tài khoản không hợp lệ.");
+        }
+        // Take the same pair of locks, in the same order, as outgoing calls and direct sends.
+        lockActive(Math.min(me, peer));
+        lockActive(Math.max(me, peer));
+        if (block) users.block(me, peer);
+        else users.unblock(me, peer);
+    }
+
     private User lockActive(CurrentUser owner) {
-        return users.findWithLockById(owner.userId())
+        return lockActive(owner.userId());
+    }
+
+    private User lockActive(long id) {
+        return users.findWithLockById(id)
                 .filter(user -> user.getStatus() == UserStatus.ACTIVE)
                 .orElseThrow(UserService::notFound);
     }

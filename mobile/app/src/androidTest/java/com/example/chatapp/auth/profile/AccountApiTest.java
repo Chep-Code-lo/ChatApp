@@ -14,6 +14,23 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class AccountApiTest {
+    @Test public void coverUsesSeparateEndpointAndPreservesFileId() throws Exception {
+        java.util.List<String> requests = new java.util.ArrayList<>();
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            Request request = chain.request();
+            Buffer buffer = new Buffer();
+            if (request.body() != null) request.body().writeTo(buffer);
+            requests.add(request.method() + " " + request.url().encodedPath() + " " + buffer.readUtf8());
+            return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(204).message("fixture").body(ResponseBody.create("", null)).build();
+        }).build();
+        AccountApi api = new AccountApi(() -> "fixture", offline);
+        api.cover("9007199254740993");
+        api.cover(null);
+        assertEquals(java.util.List.of("PUT /api/v1/users/me/cover {\"fileId\":\"9007199254740993\"}",
+                "DELETE /api/v1/users/me/cover "), requests);
+    }
+
     @Test public void restoreRenewsOnceAndChecksAccountBeforeOpeningChat() throws Exception {
         for (int lastStatus : new int[]{200, 401, 403}) {
             var sessions = com.example.chatapp.core.storage.AuthTestSessions.memory();

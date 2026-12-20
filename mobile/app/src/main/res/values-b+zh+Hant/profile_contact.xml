@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">封面相片</string>
+    <string name="profile_add_cover">新增封面</string>
+    <string name="profile_edit_cover">更換封面</string>
+    <string name="profile_remove_cover">刪除封面相片？</string>
+    <string name="profile_message">傳訊息</string>
+    <string name="profile_share">分享名片</string>
+    <string name="profile_block">封鎖私訊和通話</string>
+    <string name="profile_unblock">解除封鎖</string>
+    <string name="profile_block_detail">你和%1$s將無法私訊或互相通話。共同群組不受影響。</string>
+    <string name="profile_blocked">已封鎖私訊和通話。</string>
+    <string name="profile_unblocked">已解除封鎖。</string>
+    <string name="profile_shared">已分享名片。</string>
+    <string name="profile_choose">選擇要分享名片的聊天室。</string>
+    <string name="profile_card">名片 · %1$s\n查看個人檔案  #%2$s</string>
+</resources>

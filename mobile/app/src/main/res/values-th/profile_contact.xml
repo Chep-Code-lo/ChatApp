@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">รูปหน้าปก</string>
+    <string name="profile_add_cover">เพิ่มรูปหน้าปก</string>
+    <string name="profile_edit_cover">เปลี่ยนรูปหน้าปก</string>
+    <string name="profile_remove_cover">ลบรูปหน้าปกไหม</string>
+    <string name="profile_message">ส่งข้อความ</string>
+    <string name="profile_share">แชร์นามบัตร</string>
+    <string name="profile_block">บล็อกข้อความและการโทร</string>
+    <string name="profile_unblock">เลิกบล็อก</string>
+    <string name="profile_block_detail">คุณกับ %1$s จะส่งข้อความและโทรหากันแบบส่วนตัวไม่ได้ กลุ่มที่มีร่วมกันจะไม่ได้รับผลกระทบ</string>
+    <string name="profile_blocked">บล็อกการติดต่อส่วนตัวแล้ว</string>
+    <string name="profile_unblocked">เลิกบล็อกแล้ว</string>
+    <string name="profile_shared">แชร์นามบัตรแล้ว</string>
+    <string name="profile_choose">เลือกแชทเพื่อแชร์นามบัตร</string>
+    <string name="profile_card">นามบัตร · %1$s\nดูโปรไฟล์  #%2$s</string>
+</resources>

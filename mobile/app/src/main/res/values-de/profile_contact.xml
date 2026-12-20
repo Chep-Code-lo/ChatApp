@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">Titelbild</string>
+    <string name="profile_add_cover">Titelbild hinzufügen</string>
+    <string name="profile_edit_cover">Titelbild ändern</string>
+    <string name="profile_remove_cover">Titelbild entfernen?</string>
+    <string name="profile_message">Nachricht</string>
+    <string name="profile_share">Kontakt teilen</string>
+    <string name="profile_block">Nachrichten und Anrufe blockieren</string>
+    <string name="profile_unblock">Blockierung aufheben</string>
+    <string name="profile_block_detail">Du und %1$s könnt euch privat weder schreiben noch anrufen. Gemeinsame Gruppen bleiben unverändert.</string>
+    <string name="profile_blocked">Privater Kontakt blockiert.</string>
+    <string name="profile_unblocked">Blockierung aufgehoben.</string>
+    <string name="profile_shared">Kontakt geteilt.</string>
+    <string name="profile_choose">Wähle einen Chat für diesen Kontakt.</string>
+    <string name="profile_card">Kontakt · %1$s\nProfil ansehen  #%2$s</string>
+</resources>

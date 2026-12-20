@@ -115,6 +115,7 @@ public class DirectChatService {
         if (existing.isPresent()) {
             return matchingReplay(existing.get(), id, content);
         }
+        repository.requireContact(me, peer);
         limit.acquire(me, 1);
         try {
             repository.insertMessage(id, me, clientId, content);

@@ -30,9 +30,13 @@ class UserDtoTest {
 
     @Test
     void publicProfileExposesOnlyPublicFields() {
-        var profile = new UserDto.PublicProfile("1", "An", "Bio", "file-123");
+        var profile = new UserDto.PublicProfile("1", "An", "Bio", "file-123", "44", true, false, true);
         var json = mapper.readTree(mapper.writeValueAsString(profile));
-        assertEquals(4, json.size());
+        assertEquals(8, json.size());
+        assertEquals("44", json.get("coverFileId").asString());
+        assertTrue(json.get("friend").asBoolean());
+        assertFalse(json.get("blockedByMe").asBoolean());
+        assertTrue(json.get("canContact").asBoolean());
         assertEquals("1", json.get("userId").asString());
         assertEquals("An", json.get("displayName").asString());
         assertEquals("Bio", json.get("bio").asString());
@@ -41,7 +45,7 @@ class UserDtoTest {
 
     @Test
     void privateProfileHasContactsWithoutSecrets() {
-        var me = new UserDto.MyProfile("1", "An", null, null, "+84901234567", "an@example.com");
+        var me = new UserDto.MyProfile("1", "An", null, null, "+84901234567", "an@example.com", null);
         var json = mapper.readTree(mapper.writeValueAsString(me));
         assertEquals(me.phoneNumber(), json.get("phoneNumber").asString());
         assertEquals(me.email(), json.get("email").asString());

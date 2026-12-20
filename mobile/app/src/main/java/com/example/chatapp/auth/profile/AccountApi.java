@@ -189,6 +189,11 @@ public final class AccountApi {
         else json("/users/me/avatar", "PUT", body(new JSONObject().put("fileId", id)), 204);
     }
 
+    void cover(String id) throws Exception {
+        if (id == null) json("/users/me/cover", "DELETE", null, 204);
+        else json("/users/me/cover", "PUT", body(new JSONObject().put("fileId", id)), 204);
+    }
+
     byte[] thumbnail(long id) throws IOException {
         if (id <= 0) throw new IOException();
         try (Response response = execute("/files/" + id + "/thumbnail", "GET", null, 200)) {

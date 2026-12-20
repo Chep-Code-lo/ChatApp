@@ -55,7 +55,17 @@ class UserServiceTest {
         when(view.getId()).thenReturn(2L);
         when(view.getAvatarFileId()).thenReturn(18L);
         when(users.findPublicProfileByIdAndStatus(2L, UserStatus.ACTIVE)).thenReturn(Optional.of(view));
-        var result = service.publicProfile(2L);
+        var relation = mock(UserRepository.Relationship.class);
+        when(users.relationship(1L, 2L)).thenReturn(relation);
+        when(relation.getBlockCount()).thenReturn(1);
+        when(relation.getFriendCount()).thenReturn(1);
+        when(view.getCoverFileId()).thenReturn(25L);
+        var result = service.publicProfile(owner, 2L);
+        assertEquals("25", result.coverFileId());
+        assertTrue(result.friend());
+        assertFalse(result.canContact());
+        assertFalse(result.blockedByMe());
+        verify(users).relationship(1L, 2L);
         assertEquals("2", result.userId());
         assertEquals("18", result.avatarFileId());
         verify(users).findPublicProfileByIdAndStatus(2L, UserStatus.ACTIVE);
@@ -63,9 +73,35 @@ class UserServiceTest {
     }
 
     @Test
+    void coverHasIndependentOwnershipAndIsIdempotent() {
+        var user = prepare(UserStatus.ACTIVE);
+        user.updateAvatar(33L);
+        when(files.attachOwnedImage(1L, "81")).thenReturn(81L);
+        service.changeCover(owner, "81");
+        service.changeCover(owner, "81");
+        assertEquals(81L, user.getCoverFileId());
+        service.changeCover(owner, null);
+        assertNull(user.getCoverFileId());
+        assertEquals(33L, user.getAvatarFileId());
+        verify(files).attachOwnedImage(1L, "81");
+        verify(files).releaseAvatar(1L, 81L);
+    }
+
+    @Test
+    void blockOnlyChangesOwnersDirection() {
+        var user = prepare(UserStatus.ACTIVE);
+        when(users.findWithLockById(2L)).thenReturn(Optional.of(user));
+        service.changeBlock(owner, 2L, true);
+        service.changeBlock(owner, 2L, false);
+        verify(users).block(1L, 2L);
+        verify(users).unblock(1L, 2L);
+        assertThrows(ApiException.class, () -> service.changeBlock(owner, 1L, true));
+    }
+
+    @Test
     void missingProfilesReturn404() {
         assertEquals("NOT_FOUND", assertThrows(ApiException.class, () -> service.me(owner)).getCode());
-        assertEquals(404, assertThrows(ApiException.class, () -> service.publicProfile(9L)).getStatus().value());
+        assertEquals(404, assertThrows(ApiException.class, () -> service.publicProfile(owner, 9L)).getStatus().value());
     }
 
     @Test

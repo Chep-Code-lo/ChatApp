@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">Foto de portada</string>
+    <string name="profile_add_cover">Añadir portada</string>
+    <string name="profile_edit_cover">Editar portada</string>
+    <string name="profile_remove_cover">¿Eliminar portada?</string>
+    <string name="profile_message">Mensaje</string>
+    <string name="profile_share">Compartir contacto</string>
+    <string name="profile_block">Bloquear mensajes y llamadas</string>
+    <string name="profile_unblock">Desbloquear</string>
+    <string name="profile_block_detail">Tú y %1$s no podréis enviaros mensajes ni llamaros en privado. Los grupos en común no cambiarán.</string>
+    <string name="profile_blocked">Contacto privado bloqueado.</string>
+    <string name="profile_unblocked">Contacto desbloqueado.</string>
+    <string name="profile_shared">Contacto compartido.</string>
+    <string name="profile_choose">Elige un chat para compartir el contacto.</string>
+    <string name="profile_card">Contacto · %1$s\nVer perfil  #%2$s</string>
+</resources>

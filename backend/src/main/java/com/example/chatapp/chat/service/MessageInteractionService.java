@@ -106,6 +106,7 @@ public class MessageInteractionService {
             List<Long> recipients = send.recipients(id);
             boolean direct = "DIRECT".equals(type);
             if (!recipients.contains(user) || (direct && recipients.size() != 2)) throw missing();
+            if (direct) send.requireContact(user, recipients.get(0) == user ? recipients.get(1) : recipients.get(0));
             targets.put(id, new Target(direct, List.copyOf(recipients)));
         }
         return targets;
@@ -135,10 +136,14 @@ public class MessageInteractionService {
         long conversation = views.requireVisible(user, message);
         String type = send.lockConversation(user, conversation).orElseThrow(MessageInteractionService::missing);
         if ("CLOSED".equals(type)) throw missing();
+        var recipients = List.copyOf(send.recipients(conversation));
+        if (emoji != null && "DIRECT".equals(type)) {
+            if (recipients.size() != 2 || !recipients.contains(user)) throw missing();
+            send.requireContact(user, recipients.get(0) == user ? recipients.get(1) : recipients.get(0));
+        }
         boolean changed = emoji == null ? repository.removeReaction(message, user)
                 : repository.putReaction(conversation, message, user, emoji);
         if (!changed) return;
-        var recipients = List.copyOf(send.recipients(conversation));
         var update = new ReactionUpdated(Long.toString(message), Long.toString(conversation),
                 Long.toString(user), emoji, send.reactions(message));
         var event = RealtimeEvent.of("message.reaction.updated", update);

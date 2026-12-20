@@ -56,6 +56,9 @@ public class MessageSendService {
         String clientId = request.clientMessageId().toString();
         var existing = repository.find(user, clientId);
         if (existing.isPresent()) return replay(existing.get(), conversation, request);
+        if ("DIRECT".equals(type)) {
+            repository.requireContact(user, recipients.get(0) == user ? recipients.get(1) : recipients.get(0));
+        }
         if (request.replyToMessageId() != null && !repository.canReply(conversation, request.replyToMessageId())) {
             throw missing();
         }
