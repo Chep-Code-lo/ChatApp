@@ -39,11 +39,16 @@ public class AvatarNavigationTest {
     };
     private final List<String> paths = new CopyOnWriteArrayList<>();
     private volatile boolean wrongUser;
+    private volatile boolean friend = true;
+    private volatile boolean blocked;
+    private volatile String sentCard;
+    private volatile boolean historyCard;
 
     @Before public void open() {
         OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
             String path = chain.request().url().encodedPath();
             paths.add(path);
+            int status = 200;
             String body = "{\"items\":[],\"hasMore\":false}";
             if (path.equals("/api/v1/conversations")) {
                 body = "{\"items\":[{\"conversationId\":\"17\",\"type\":\"DIRECT\",\"name\":\"Lan\","
@@ -55,11 +60,49 @@ public class AvatarNavigationTest {
                 body = "{\"conversationId\":\"42\",\"name\":\"Team\",\"type\":\"GROUP\",\"status\":\"ACTIVE\","
                         + "\"members\":[{\"userId\":\"2\",\"displayName\":\"An\",\"role\":\"MEMBER\"},"
                         + "{\"userId\":\"3\",\"displayName\":\"Lan\",\"role\":\"OWNER\"}]}";
+            } else if (historyCard && path.equals("/api/v1/conversations/17/messages")
+                    && chain.request().method().equals("GET")) {
+                body = chain.request().url().queryParameter("after") == null
+                        ? "{\"items\":[{\"messageId\":\"71\",\"conversationId\":\"17\",\"type\":\"TEXT\","
+                        + "\"text\":\"QALL · Lan\\nqall://user/3\",\"sender\":{\"userId\":\"3\",\"displayName\":\"Lan\"},"
+                        + "\"createdAt\":\"2026-12-17T18:15:45Z\",\"attachments\":[]}],\"syncCursor\":\"s71\",\"hasMore\":false}"
+                        : "{\"items\":[],\"hasMore\":false}";
+            } else if (path.equals("/api/v1/files/25/thumbnail")) {
+                android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(
+                        24, 10, android.graphics.Bitmap.Config.ARGB_8888);
+                bitmap.eraseColor(0xff345678);
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, bytes);
+                bitmap.recycle();
+                return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                        .code(200).message("fixture").body(ResponseBody.create(bytes.toByteArray(),
+                                okhttp3.MediaType.get("image/jpeg"))).build();
             } else if (path.equals("/api/v1/users/3")) {
-                body = "{\"userId\":\"" + (wrongUser ? "4" : "3") + "\",\"displayName\":\"Lan\",\"bio\":\"Hello\"}";
+                body = "{\"userId\":\"" + (wrongUser ? "4" : "3") + "\",\"displayName\":\"Lan\",\"bio\":\"Hello\","
+                        + (historyCard ? "\"coverFileId\":\"25\"," : "")
+                        + "\"friend\":" + friend + ",\"blockedByMe\":" + blocked + ",\"canContact\":" + !blocked + "}";
+            } else if (path.equals("/api/v1/users/me/blocks/3")) {
+                blocked = chain.request().method().equals("PUT");
+                status = 204;
+                body = "";
+            } else if (path.equals("/api/v1/friends/3") && chain.request().method().equals("DELETE")) {
+                friend = false;
+                status = 204;
+                body = "";
+            } else if (path.equals("/api/v1/conversations/17/messages") && chain.request().method().equals("POST")) {
+                okio.Buffer buffer = new okio.Buffer();
+                chain.request().body().writeTo(buffer);
+                try {
+                    org.json.JSONObject request = new org.json.JSONObject(buffer.readUtf8());
+                    sentCard = request.getString("text");
+                    body = "{\"messageId\":\"91\",\"conversationId\":\"17\",\"type\":\"TEXT\","
+                            + "\"sender\":{\"userId\":\"2\"},\"attachments\":[],\"clientMessageId\":\""
+                            + request.getString("clientMessageId") + "\"}";
+                    status = 201;
+                } catch (org.json.JSONException invalid) { throw new java.io.IOException(invalid); }
             }
             return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
-                    .code(200).message("fixture").body(ResponseBody.create(body, null)).build();
+                    .code(status).message("fixture").body(ResponseBody.create(body, null)).build();
         }).build();
         runner.runOnMainSync(() -> ChatActivity.open(app, URI.create("https://example.invalid"),
                 2, () -> "fixture", List.of(), offline, ChatRealtimeConnectionTest.Socket::new));
@@ -112,6 +155,83 @@ public class AvatarNavigationTest {
             assertTrue(paths.contains("/api/v1/conversations/17"));
             click(PublicProfileActivity.class, R.id.backButton);
             await(ChatListActivity.class, a -> true);
+        }
+    }
+
+    @Test public void blockUnblockAndUnfriendReloadOnlyTheChosenPeer() {
+        try (ActivityScenario<PublicProfileActivity> screen =
+                     ActivityScenario.launch(PublicProfileActivity.forUser(app, 3))) {
+            verifyProfile();
+            screen.recreate();
+            verifyProfile();
+            assertFalse(blocked);
+            click(PublicProfileActivity.class, R.id.profileBlock);
+            confirmDialog();
+            await(PublicProfileActivity.class, a -> blocked && a.findViewById(R.id.profileBlock).isShown()
+                    && !a.findViewById(R.id.profileCommunication).isShown());
+            click(PublicProfileActivity.class, R.id.profileBlock);
+            confirmDialog();
+            await(PublicProfileActivity.class, a -> !blocked && a.findViewById(R.id.profileCall).isShown());
+            click(PublicProfileActivity.class, R.id.profileUnfriend);
+            confirmDialog();
+            await(PublicProfileActivity.class, a -> !friend && a.findViewById(R.id.profileMessage).isShown()
+                    && !a.findViewById(R.id.profileUnfriend).isShown() && !a.findViewById(R.id.profileCall).isShown());
+        }
+    }
+
+    private void confirmDialog() {
+        await(PublicProfileActivity.class, a -> {
+            for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                View positive = window.findViewById(android.R.id.button1);
+                if (positive != null && positive.isShown() && positive.isEnabled()) return positive.performClick();
+            }
+            return false;
+        });
+    }
+
+    @Test public void sharingUsesChosenConversationAndOnlyPublicContact() {
+        try (ActivityScenario<PublicProfileActivity> screen =
+                     ActivityScenario.launch(PublicProfileActivity.forUser(app, 3))) {
+            verifyProfile();
+            click(PublicProfileActivity.class, R.id.profileShare);
+            await(PublicProfileActivity.class, a -> {
+                for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                    android.widget.ListView list = window.findViewById(R.id.chatForwardTargets);
+                    if (list == null || !list.isShown() || list.getCount() != 1) continue;
+                    assertNull(sentCard);
+                    list.performItemClick(null, 0, 0);
+                    return window.findViewById(android.R.id.button1).performClick();
+                }
+                return false;
+            });
+            await(PublicProfileActivity.class, a -> sentCard != null);
+            assertEquals(ContactCard.encode(3, "Lan"), sentCard);
+            assertEquals(3, ContactCard.user(sentCard));
+        }
+    }
+
+    @Test public void cardOpensVerifiedProfileWithCover() {
+        historyCard = true;
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(app, 17, 0))) {
+            click(ChatConversationActivity.class, R.id.chatMessageText);
+            verifyProfile();
+            await(PublicProfileActivity.class, a -> a.findViewById(R.id.profileCover).isShown()
+                    && !a.findViewById(R.id.profileCoverAction).isShown());
+            assertTrue(paths.contains("/api/v1/users/3"));
+            assertTrue(paths.contains("/api/v1/files/25/thumbnail"));
+            click(PublicProfileActivity.class, R.id.backButton);
+        }
+    }
+
+    @Test public void messageButtonReturnsToExistingChatWithoutCreatingAnotherOne() {
+        try (ActivityScenario<ChatConversationActivity> screen =
+                     ActivityScenario.launch(ChatConversationActivity.intent(app, 17, 0))) {
+            click(ChatConversationActivity.class, R.id.chatConversationAvatar);
+            verifyProfile();
+            click(PublicProfileActivity.class, R.id.profileMessage);
+            await(ChatConversationActivity.class, a -> true);
+            assertFalse(paths.contains("/api/v1/conversations/direct"));
         }
     }
 

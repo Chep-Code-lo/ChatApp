@@ -122,7 +122,11 @@ public class ChatForwardFlowTest {
                 assertEquals("GET", request.method());
                 assertEquals(pages++ == 0 ? null : CURSOR, request.url().queryParameter("cursor"));
             } else if ("POST".equals(request.method())) assertEquals(FORWARD, path);
-            else assertTrue(path.startsWith(ROOMS + "/17"));
+            else if ("/api/v1/friend-activity".equals(path)) {
+                assertEquals("GET", request.method());
+                assertEquals("3", request.url().queryParameter("peer"));
+                assertEquals("received", request.url().queryParameter("view"));
+            } else assertTrue(path, path.startsWith(ROOMS + "/17"));
         }
         assertEquals(2, pages);
     }
@@ -181,6 +185,10 @@ public class ChatForwardFlowTest {
         int code = 200;
         String json;
         switch (request.url().encodedPath()) {
+            case "/api/v1/friend-activity":
+            case ROOMS + "/17/call-history":
+                json = "{\"items\":[],\"hasMore\":false}";
+                break;
             case ROOMS + "/17":
                 json = "{\"conversationId\":\"17\",\"type\":\"DIRECT\",\"name\":\"Room\","
                         + "\"members\":[{\"userId\":\"2\",\"lastReadMessageId\":\"71\"},{\"userId\":\"3\"}]}";

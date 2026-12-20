@@ -1,9 +1,11 @@
 package com.example.chatapp.chat;
 
 import android.content.Context;
+import android.graphics.Rect;
 import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.LayoutInflater;
+import android.view.TouchDelegate;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -357,6 +359,12 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             return true;
         };
         holder.bubble.setOnLongClickListener(menu);
+        // Extend the compact badge down into the non-interactive timestamp, away from the message.
+        holder.reactions.addOnLayoutChangeListener((view, left, top, right, bottom, l, t, r, b) -> {
+            int target = view.getResources().getDimensionPixelSize(R.dimen.luma_touch_target);
+            Rect bounds = new Rect(left, top, right, Math.max(bottom, top + target));
+            holder.cluster.setTouchDelegate(new TouchDelegate(bounds, view));
+        });
         holder.text.setOnLongClickListener(menu);
         holder.quote.setOnLongClickListener(menu);
         ViewCompat.replaceAccessibilityAction(holder.bubble, AccessibilityActionCompat.ACTION_LONG_CLICK,
@@ -415,7 +423,16 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.sender.setVisibility(showSenders && !row.own ? View.VISIBLE : View.GONE);
         holder.sender.setText(row.sender);
         holder.text.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
-        holder.text.setText(row.body);
+        long contact = row.id > 0 && row.attachments.isEmpty() ? ContactCard.user(row.body) : 0;
+        holder.text.setText(contact == 0 ? row.body : context.getString(R.string.profile_card,
+                row.body.substring("QALL · ".length(), row.body.indexOf('\n')), Long.toString(contact)));
+        holder.text.setOnClickListener(contact == 0 ? null : v -> {
+            if (holder.getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;
+            context.startActivity(contact == userId
+                    ? new android.content.Intent(context, com.example.chatapp.auth.ProfileActivity.class)
+                    : PublicProfileActivity.forUser(context, contact));
+        });
+        holder.text.setClickable(contact > 0);
         holder.text.setVisibility(row.canPlay() || (!row.attachments.isEmpty() && row.body.isBlank()) ? View.GONE : View.VISIBLE);
         holder.time.setTextColor(context.getColor(R.color.luma_secondary));
         holder.time.setText(row.time);
@@ -424,6 +441,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.forwarded.setText(row.forwardedBy == null ? null : context.getString(R.string.chat_forwarded_by,
                 row.forwardedBy.isBlank() ? context.getString(R.string.chat_reply_unknown) : row.forwardedBy));
         String label = reactions.label(row.id);
+        if (label.isEmpty()) holder.cluster.setTouchDelegate(null);
         holder.reactions.setVisibility(label.isEmpty() ? View.GONE : View.VISIBLE);
         holder.reactions.setText(label);
         holder.reactions.setContentDescription(label.isEmpty() ? null : context.getString(R.string.chat_reaction_view, label));

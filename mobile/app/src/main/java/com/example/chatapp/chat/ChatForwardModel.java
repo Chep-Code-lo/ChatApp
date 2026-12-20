@@ -29,6 +29,16 @@ public final class ChatForwardModel extends ViewModel {
     private ChatDirectoryQuery query;
     private Object owner;
     private long source;
+    private String contactText;
+
+    boolean contact() { return contactText != null; }
+
+    void startContact(ChatActivity.Session session, long user, String name) {
+        if (user <= 0 || query != null || !active(session)) return;
+        contactText = ContactCard.encode(user, name);
+        query = new ChatDirectoryQuery("");
+        load(session);
+    }
     private String requestId;
     private List<String> destinations;
     private long retryAt;
@@ -60,6 +70,10 @@ public final class ChatForwardModel extends ViewModel {
     boolean toggle(long id) {
         if (!choosing() || !query.containsConversation(id)) return false;
         String value = Long.toString(id);
+        if (contact()) {
+            selected.clear();
+            return selected.add(value);
+        }
         return selected.remove(value) || (selected.size() < 5 && selected.add(value));
     }
 
@@ -106,12 +120,23 @@ public final class ChatForwardModel extends ViewModel {
         String request = requestId;
         List<String> targets = destinations;
         long message = source;
+        String card = contactText;
         phase.setValue(Phase.SENDING);
         worker.execute(() -> {
             try {
                 if (!session.isActive()) return;
-                JSONObject result = session.data.forward(message, request, targets);
-                validate(result, targets, session.user);
+                if (card != null) {
+                    long destination = Long.parseLong(targets.get(0));
+                    JSONObject result = session.data.sendTextMessage(destination, request, card, null);
+                    if (!ChatData.isTimelineMessage(result) || ChatData.id(result, "conversationId") != destination
+                            || ChatData.id(result.optJSONObject("sender"), "userId") != session.user
+                            || !request.equals(result.optString("clientMessageId"))) {
+                        throw new JSONException("Unexpected contact receipt");
+                    }
+                } else {
+                    JSONObject result = session.data.forward(message, request, targets);
+                    validate(result, targets, session.user);
+                }
                 main.post(() -> {
                     if (request.equals(requestId) && active(session)) phase.setValue(Phase.SENT);
                 });
@@ -160,6 +185,7 @@ public final class ChatForwardModel extends ViewModel {
     void clear() {
         if (query != null) query.cancel();
         query = null;
+        contactText = null;
         selected.clear();
         requestId = null;
         destinations = null;

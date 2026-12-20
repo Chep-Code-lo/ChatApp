@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">Ảnh bìa</string>
+    <string name="profile_add_cover">Thêm ảnh bìa</string>
+    <string name="profile_edit_cover">Đổi ảnh bìa</string>
+    <string name="profile_remove_cover">Xóa ảnh bìa?</string>
+    <string name="profile_message">Nhắn tin</string>
+    <string name="profile_share">Chia sẻ danh thiếp</string>
+    <string name="profile_block">Chặn tin nhắn và cuộc gọi</string>
+    <string name="profile_unblock">Bỏ chặn</string>
+    <string name="profile_block_detail">Bạn và %1$s sẽ không thể nhắn tin hoặc gọi riêng cho nhau. Các nhóm chung vẫn hoạt động bình thường.</string>
+    <string name="profile_blocked">Đã chặn liên lạc riêng.</string>
+    <string name="profile_unblocked">Đã bỏ chặn.</string>
+    <string name="profile_shared">Đã gửi danh thiếp.</string>
+    <string name="profile_choose">Chọn cuộc trò chuyện để gửi danh thiếp.</string>
+    <string name="profile_card">Danh thiếp · %1$s\nXem hồ sơ  #%2$s</string>
+</resources>

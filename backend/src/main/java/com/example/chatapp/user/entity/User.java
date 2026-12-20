@@ -56,6 +56,14 @@ public class User {
     @Column(name = "avatar_file_id")
     private Long avatarFileId;
 
+    @Column(name = "cover_file_id")
+    private Long coverFileId;
+
+    public void updateCover(Long id) {
+        if (id != null && id <= 0) throw new IllegalArgumentException("Invalid cover file");
+        coverFileId = id;
+    }
+
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private UserStatus status;

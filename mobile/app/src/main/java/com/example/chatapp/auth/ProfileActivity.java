@@ -35,6 +35,19 @@ public final class ProfileActivity extends ChatActivity {
     private CompoundButton theme;
     private AccountWork preferences;
     private AccountApi profileApi;
+    private AccountWork coverWork;
+    private TextView coverButton;
+    private long coverId;
+    private int coverRevision;
+    private final androidx.activity.result.ActivityResultLauncher<String> coverPicker =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+                    uri -> {
+                        if (uri != null && "content".equals(uri.getScheme()) && sessionIdentity() != null
+                                && coverWork.active() && !coverWork.busy()) {
+                            coverWork.saveCover(uri);
+                            renderCoverButton();
+                        }
+                    });
     private boolean syncing;
 
     @Override
@@ -99,6 +112,20 @@ public final class ProfileActivity extends ChatActivity {
         theme.setSaveEnabled(false);
         LoginActivity.appServices.cancelInitialSettings();
         preferences = new ViewModelProvider(this).get(AccountWork.class);
+        coverWork = new ViewModelProvider(this).get("profile.cover", AccountWork.class);
+        coverButton = findViewById(R.id.profileCoverAction);
+        coverButton.setOnClickListener(view -> chooseCover());
+        coverWork.result.observe(this, result -> {
+            if (result == null || !coverWork.active() || sessionIdentity() == null) return;
+            coverWork.consume();
+            if (result.error == 0) {
+                coverRevision++;
+                coverId = coverFile(result.data);
+                bindCover(coverId);
+            }
+            renderCoverButton();
+            Toast.makeText(this, result.error == 0 ? R.string.auth_saved : result.error, Toast.LENGTH_LONG).show();
+        });
         syncTheme();
         theme.setOnCheckedChangeListener((button, dark) -> {
             if (syncing || preferences.busy() || !preferences.active()) return;
@@ -119,6 +146,39 @@ public final class ProfileActivity extends ChatActivity {
         super.onDestroy();
     }
 
+    private static long coverFile(JSONObject profile) {
+        try { return Math.max(0, Long.parseLong(profile.optString("coverFileId"))); }
+        catch (NumberFormatException absent) { return 0; }
+    }
+
+    private void chooseCover() {
+        if (coverWork.busy() || !coverWork.active() || sessionIdentity() == null) return;
+        if (coverId == 0) {
+            coverPicker.launch("image/*");
+            return;
+        }
+        new MaterialAlertDialogBuilder(this).setTitle(R.string.profile_cover)
+                .setItems(new String[]{getString(R.string.auth_change_photo), getString(R.string.profile_remove_cover)},
+                        (dialog, which) -> {
+                            if (which == 0) coverPicker.launch("image/*");
+                            else new MaterialAlertDialogBuilder(this)
+                                    .setTitle(R.string.profile_remove_cover)
+                                    .setNegativeButton(R.string.common_cancel, null)
+                                    .setPositiveButton(R.string.voice_delete, (confirm, action) -> {
+                                        if (sessionIdentity() == null || coverWork.busy()) return;
+                                        coverWork.saveCover(null);
+                                        renderCoverButton();
+                                    }).show();
+                        }).show();
+    }
+
+    private void renderCoverButton() {
+        coverButton.setVisibility(coverWork.active() ? View.VISIBLE : View.GONE);
+        coverButton.setEnabled(!loading && !coverWork.busy() && edit.isEnabled());
+        coverButton.setText(coverWork.busy() ? R.string.group_contact_processing
+                : coverId > 0 ? R.string.profile_edit_cover : R.string.profile_add_cover);
+    }
+
     private void syncTheme() {
         syncing = true;
         theme.setChecked(getResources().getConfiguration().isNightModeActive());
@@ -134,7 +194,9 @@ public final class ProfileActivity extends ChatActivity {
             theme.setEnabled(false);
         }
         loading = true;
+        int revision = coverRevision;
         edit.setEnabled(false);
+        renderCoverButton();
         avatar.setVisibility(View.GONE);
         avatar.setImageDrawable(null);
         retry.setVisibility(View.GONE);
@@ -149,7 +211,14 @@ public final class ProfileActivity extends ChatActivity {
                 throw new IOException("Invalid profile for current session");
             }
             return profile;
-        }, this::bindProfile, () -> {
+        }, profile -> {
+            if (revision == coverRevision) {
+                coverId = coverFile(profile);
+                bindCover(coverId);
+            }
+            bindProfile(profile);
+            renderCoverButton();
+        }, () -> {
             loading = false;
             name.setText(R.string.auth_profile_load_failed);
             retry.setVisibility(View.VISIBLE);

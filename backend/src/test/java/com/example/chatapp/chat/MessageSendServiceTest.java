@@ -70,8 +70,21 @@ class MessageSendServiceTest {
     }
 
     @Test
+    void blockedDirectCannotInsertAttachOrNotify() {
+        when(repo.lockConversation(1, 3)).thenReturn(Optional.of("DIRECT"));
+        when(repo.recipients(3)).thenReturn(List.of(2L, 1L));
+        doThrow(new ApiException(org.springframework.http.HttpStatus.FORBIDDEN, "FORBIDDEN", "Restricted"))
+                .when(repo).requireContact(1, 2);
+
+        assertEquals("FORBIDDEN", assertThrows(ApiException.class, () -> service.send(1, 3, request)).getCode());
+        verify(repo, never()).insert(anyLong(), anyLong(), any());
+        verifyNoInteractions(media, events);
+    }
+
+    @Test
     void newMessageBindsOnceAndDeliversOnlyAfterCommit() {
         assertTrue(service.send(1, 3, request).created());
+        verify(repo, never()).requireContact(anyLong(), anyLong());
         var order = inOrder(repo, media);
         order.verify(repo).insert(1, 3, request);
         order.verify(media).lockForMessage(1, AttachmentDto.Kind.VOICE, List.of(41L));

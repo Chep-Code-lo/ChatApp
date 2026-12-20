@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">カバー写真</string>
+    <string name="profile_add_cover">カバーを追加</string>
+    <string name="profile_edit_cover">カバーを変更</string>
+    <string name="profile_remove_cover">カバー写真を削除しますか？</string>
+    <string name="profile_message">メッセージ</string>
+    <string name="profile_share">連絡先を共有</string>
+    <string name="profile_block">メッセージと通話をブロック</string>
+    <string name="profile_unblock">ブロックを解除</string>
+    <string name="profile_block_detail">%1$s さんと個別のメッセージや通話ができなくなります。共通のグループには影響しません。</string>
+    <string name="profile_blocked">個別の連絡をブロックしました。</string>
+    <string name="profile_unblocked">ブロックを解除しました。</string>
+    <string name="profile_shared">連絡先を共有しました。</string>
+    <string name="profile_choose">連絡先を共有するチャットを選択してください。</string>
+    <string name="profile_card">連絡先 · %1$s\nプロフィールを見る  #%2$s</string>
+</resources>

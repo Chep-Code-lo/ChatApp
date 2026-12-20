@@ -4,7 +4,7 @@ Backend chạy trên Java 21, Spring Boot và MySQL 8.4. REST dùng tiền tố 
 
 ## Nâng cấp thông báo và cuộc gọi
 
-Với MySQL đang có dữ liệu, sao lưu rồi áp dụng [20261220_call_rooms.sql](database/migrations/20261220_call_rooms.sql) **trước khi cập nhật backend**. Backend dùng hai bảng mới `call_rooms` và `call_room_members` ngay khi khởi động. Cài mới đã có cả hai bảng trong `database/schema.sql`. Sau khi nâng cấp backend, cài bản Android tương ứng.
+Nguồn schema duy nhất là [database/schema.sql](database/schema.sql). Với MySQL đã có dữ liệu, sao lưu trước rồi chỉ áp dụng các thay đổi còn thiếu. Không chạy lại toàn bộ file. Trước khi nâng cấp backend, kiểm tra hai bảng `call_rooms`, `call_room_members`, cột `users.cover_file_id` cùng khóa ngoại `fk_user_cover` và bảng `user_blocks`. Sau khi nâng cấp backend, cài bản Android tương ứng.
 
 - Chuông thông báo đọc `GET /api/v1/friend-activity`. Ba giá trị `view` là `all`, `received` và `sent`. Thông báo từ chối chỉ hiển thị cho người đã từ chối. Dấu đã xem được lưu riêng cho từng tài khoản trên máy.
 - `GET /api/v1/conversations/{id}/call-history` trả cuộc gọi đã kết thúc, gồm cả dữ liệu thoại 1–1 cũ. Lịch sử cuộc gọi dùng con trỏ phân trang riêng và không thay đổi trạng thái đọc tin nhắn.

@@ -24,7 +24,34 @@ public interface UserRepository extends JpaRepository<User, Long> {
         String getDisplayName();
         String getBio();
         Long getAvatarFileId();
+        Long getCoverFileId();
     }
+
+    interface Relationship {
+        int getFriendCount();
+        int getBlockedByMe();
+        int getBlockCount();
+    }
+
+    @Query(value = """
+            SELECT (SELECT COUNT(*) FROM friendships
+                WHERE user_low=LEAST(:me,:peer) AND user_high=GREATEST(:me,:peer)) AS friendCount,
+                COUNT(CASE WHEN blocker_id=:me THEN 1 END) AS blockedByMe, COUNT(*) AS blockCount
+            FROM user_blocks WHERE (blocker_id=:me AND blocked_id=:peer)
+                OR (blocker_id=:peer AND blocked_id=:me)
+            """, nativeQuery = true)
+    Relationship relationship(long me, long peer);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO user_blocks (blocker_id,blocked_id) VALUES (:me,:peer)
+            ON DUPLICATE KEY UPDATE blocker_id=:me
+            """, nativeQuery = true)
+    void block(long me, long peer);
+
+    @Modifying
+    @Query(value = "DELETE FROM user_blocks WHERE blocker_id=:me AND blocked_id=:peer", nativeQuery = true)
+    void unblock(long me, long peer);
 
     interface MyProfileView extends PublicProfileView {
         String getPhoneNumber();

@@ -16,14 +16,14 @@ import java.util.List;
 
 /** DIRECT and GROUP both forward a confirmed message by ID. Media never gets re-uploaded. */
 final class ChatForward {
-    private final ChatConversationActivity host;
+    private final ChatActivity host;
     private final Runnable refresh;
     private final ChatForwardModel model;
     private final Runnable retryReady = this::render;
     private AlertDialog dialog;
     private List<ConversationRow> rows = List.of();
 
-    ChatForward(ChatConversationActivity host, Runnable refresh) {
+    ChatForward(ChatActivity host, Runnable refresh) {
         this.host = host;
         this.refresh = refresh;
         model = new ViewModelProvider(host).get(ChatForwardModel.class);
@@ -38,14 +38,21 @@ final class ChatForward {
         if (active()) model.start(host.session, messageId);
     }
 
+    void shareContact(long user, String name) {
+        if (active()) model.startContact(host.session, user, name);
+    }
+
     private boolean active() {
         return host.foreground && host.sessionIdentity() != null && !host.isFinishing() && !host.isDestroyed()
                 && host.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
     }
 
     private void open() {
-        dialog = new AlertDialog.Builder(host)
-                .setTitle(R.string.chat_message_forward)
+        AlertDialog.Builder builder = model.contact()
+                ? new com.google.android.material.dialog.MaterialAlertDialogBuilder(host)
+                : new AlertDialog.Builder(host);
+        dialog = builder
+                .setTitle(model.contact() ? R.string.profile_share : R.string.chat_message_forward)
                 .setView(R.layout.chat_forward_dialog)
                 .setPositiveButton(R.string.chat_message_forward, null)
                 .setNegativeButton(android.R.string.cancel, (window, which) -> model.clear())
@@ -59,6 +66,7 @@ final class ChatForward {
             if (active()) model.send(host.session);
         });
         ListView list = dialog.findViewById(R.id.chatForwardTargets);
+        if (model.contact()) list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
         list.setOnItemClickListener((parent, view, position, id) -> {
             if (!active() || !model.choosing()) return;
             long conversation = rows.get(position).id;
@@ -78,8 +86,9 @@ final class ChatForward {
             return;
         }
         if (phase == Phase.SENT) {
+            int notice = model.contact() ? R.string.profile_shared : R.string.chat_forward_sent;
             model.clear();
-            Toast.makeText(host, R.string.chat_forward_sent, Toast.LENGTH_SHORT).show();
+            Toast.makeText(host, notice, Toast.LENGTH_SHORT).show();
             refresh.run();
             return;
         }
@@ -95,7 +104,8 @@ final class ChatForward {
                 labels[i] = host.getString(row.type == ConversationRow.Type.GROUP
                         ? R.string.chat_forward_group : R.string.chat_forward_direct, row.title);
             }
-            list.setAdapter(new ArrayAdapter<>(host, android.R.layout.simple_list_item_multiple_choice, labels));
+            list.setAdapter(new ArrayAdapter<>(host, model.contact()
+                    ? android.R.layout.simple_list_item_single_choice : android.R.layout.simple_list_item_multiple_choice, labels));
             for (int i = 0; i < rows.size(); i++) {
                 if (model.checked(rows.get(i).id)) list.setItemChecked(i, true);
             }
@@ -111,7 +121,8 @@ final class ChatForward {
         more.setVisibility(phase == Phase.LOAD_ERROR || (phase == Phase.CHOOSING && model.hasMore())
                 ? View.VISIBLE : View.GONE);
         Button send = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-        send.setText(phase == Phase.RETRY ? R.string.chat_retry : R.string.chat_message_forward);
+        send.setText(phase == Phase.RETRY ? R.string.chat_retry
+                : model.contact() ? R.string.group_ui_share_invite : R.string.chat_message_forward);
         send.setVisibility(phase == Phase.REJECTED ? View.GONE : View.VISIBLE);
         long wait = model.waitMillis();
         send.setEnabled(wait == 0 && model.count() > 0 && (model.choosing() || phase == Phase.RETRY));
@@ -123,6 +134,7 @@ final class ChatForward {
         else if (phase == Phase.LOADING) status.setText(R.string.chat_loading);
         else if (phase == Phase.LOAD_ERROR) status.setText(R.string.chat_load_failed);
         else if (rows.isEmpty()) status.setText(R.string.chat_empty_title);
+        else if (model.contact()) status.setText(R.string.profile_choose);
         else status.setText(host.getString(R.string.chat_forward_count, model.count()));
     }
 

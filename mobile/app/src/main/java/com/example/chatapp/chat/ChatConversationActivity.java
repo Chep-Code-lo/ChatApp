@@ -412,7 +412,11 @@ public class ChatConversationActivity extends ChatActivity {
         ((TextView) findViewById(R.id.toolbarTitle)).setText(detail.name);
         ImageView avatar = findViewById(R.id.chatConversationAvatar);
         if (group) bindGroupAvatar(avatar, detail.name, detail.avatarId, conversation);
-        else bindPersonAvatar(avatar, detail.name, detail.avatarId, detail.peerId);
+        else {
+            bindAvatar(avatar, detail.name, detail.avatarId);
+            bindAvatarLink(avatar, detail.name, R.string.chat_profile, detail.peerId > 0 && detail.peerId != accountId()
+                    ? () -> PublicProfileActivity.fromChat(this, detail.peerId) : null);
+        }
         history.confirmRead(detail.myRead);
         acknowledgeRead(detail.myRead);
         history.setPeer(detail.peerId, detail.peerRead);

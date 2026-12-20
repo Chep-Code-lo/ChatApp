@@ -26,6 +26,28 @@
                     <com.google.android.material.button.MaterialButton android:id="@+id/chatTranslateMessage" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="@dimen/luma_touch_target" android:minWidth="@dimen/luma_touch_target" android:paddingHorizontal="8dp" android:insetTop="6dp" android:insetBottom="6dp" android:textAllCaps="false" android:text="@string/chat_translate_message" android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/chat_translation_action" android:visibility="gone" app:icon="@drawable/chat_ic_translate" app:iconSize="14dp" app:iconPadding="4dp" app:iconTint="@color/chat_translation_action"/>
                 </LinearLayout>
             </LinearLayout>
+            <!-- Overlap only the bubble's bottom padding. GONE leaves the timestamp in its original position. -->
+            <TextView
+                android:id="@+id/chatMessageReactions"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_marginTop="-10dp"
+                android:minWidth="@dimen/luma_touch_target"
+                android:minHeight="28dp"
+                android:maxWidth="250dp"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="4dp"
+                android:gravity="center"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:background="@drawable/chat_reaction_badge"
+                android:textAppearance="@style/Text.Luma.Label"
+                android:textSize="13sp"
+                android:textColor="@color/luma_text"
+                android:focusable="true"
+                android:visibility="gone"/>
             <LinearLayout android:id="@+id/chatMessageMetadata" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center_vertical" android:orientation="horizontal">
                 <TextView android:id="@+id/chatMessageTime" android:layout_width="wrap_content" android:layout_height="wrap_content" android:drawablePadding="4dp" android:textAppearance="@style/Text.Luma.Caption"/>
                 <androidx.appcompat.widget.AppCompatImageView android:id="@+id/chatDeliveryIcon"
@@ -33,7 +55,6 @@
                     android:layout_marginStart="4dp" android:visibility="gone" />
                 <TextView android:id="@+id/chatMessageStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_secondary" android:visibility="gone"/>
             </LinearLayout>
-            <TextView android:id="@+id/chatMessageReactions" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:paddingHorizontal="12dp" android:minHeight="@dimen/luma_touch_target" android:gravity="center_vertical" android:maxWidth="250dp" android:maxLines="2" android:ellipsize="end" android:background="@drawable/chat_bg_date" android:foreground="?attr/selectableItemBackground" android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/luma_text" android:focusable="true" android:visibility="gone"/>
         </LinearLayout>
     </FrameLayout>
 </LinearLayout>

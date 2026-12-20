@@ -88,6 +88,7 @@ public class DirectVoiceService {
         if (prior.isPresent()) {
             return replay(prior.get(), id);
         }
+        repository.requireContact(me, peer);
         limit.acquire(me, 1);
         try {
             repository.insertVoice(id, me, client, key, size, duration);

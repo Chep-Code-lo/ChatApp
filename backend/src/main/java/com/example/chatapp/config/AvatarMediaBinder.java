@@ -28,7 +28,7 @@ public class AvatarMediaBinder implements UserService.AvatarMedia {
 
     @Override
     public void releaseAvatar(long userId, long fileId) {
-        // Access is derived from users.avatar_file_id at read time. Once UserService commits
+        // Access is derived from users.avatar_file_id or users.cover_file_id at read time. Once UserService commits
         // its change, the old image loses public access. Never recycle an ATTACHED file.
     }
 }

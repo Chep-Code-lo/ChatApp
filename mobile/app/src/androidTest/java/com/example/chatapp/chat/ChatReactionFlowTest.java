@@ -60,6 +60,7 @@ public class ChatReactionFlowTest {
     private volatile String counts = "{}";
     private volatile boolean shifted;
     private boolean group;
+    private boolean own;
 
     @After public void clearSession() {
         release.countDown();
@@ -101,6 +102,22 @@ public class ChatReactionFlowTest {
             screen.recreate();
             expect(screen, "");
             assertEquals(2, detailRequests());
+        }
+    }
+
+    @Test public void outgoingBadgeStaysOnShortBubbleWhenCountsChangeAndAfterRemoval() throws Exception {
+        own = true;
+        counts = "{\"👍\":1}";
+        try (var screen = launch()) {
+            expect(screen, "👍 1");
+            JSONObject multiple = event("17", "3", "😂", "{\"👍\":12,\"😂\":3}");
+            screen.onActivity(host -> host.onChatEvent(EVENT, multiple));
+            expect(screen, "👍 12   😂 3");
+            JSONObject removed = event("17", "3", null, "{}");
+            screen.onActivity(host -> host.onChatEvent(EVENT, removed));
+            expect(screen, "");
+            screen.onActivity(host -> host.onChatEvent(EVENT, multiple));
+            expect(screen, "👍 12   😂 3");
         }
     }
 
@@ -203,7 +220,24 @@ public class ChatReactionFlowTest {
             TextView label = host.findViewById(R.id.chatMessageReactions);
             if (list.hasPendingAdapterUpdates() || label == null || !expected.contentEquals(label.getText())) return false;
             assertEquals(1, list.getAdapter().getItemCount());
-            return label.isShown() == !expected.isEmpty();
+            if (label.isShown() != !expected.isEmpty() || list.isLayoutRequested() || label.isLayoutRequested()
+                    && !expected.isEmpty()) return false;
+            View bubble = host.findViewById(R.id.chatMessageBubble);
+            View metadata = host.findViewById(R.id.chatMessageMetadata);
+            float dp = host.getResources().getDisplayMetrics().density;
+            if (expected.isEmpty()) {
+                assertEquals(bubble.getBottom() + 6 * dp, metadata.getTop(), 1f);
+                assertNull(host.findViewById(R.id.chatMessageCluster).getTouchDelegate());
+            } else {
+                assertTrue(label.getTop() < bubble.getBottom());
+                assertTrue(label.getTop() >= bubble.getBottom() - bubble.getPaddingBottom());
+                assertTrue(label.getBottom() <= metadata.getTop());
+                boolean right = own != (bubble.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+                int inset = right ? bubble.getRight() - label.getRight() : label.getLeft() - bubble.getLeft();
+                assertEquals(6 * dp, inset, 1f);
+                assertTrue(host.findViewById(R.id.chatMessageCluster).getTouchDelegate() != null);
+            }
+            return true;
         });
     }
 
@@ -241,6 +275,8 @@ public class ChatReactionFlowTest {
                     + ID + "\"},{\"userId\":\"3\"}]}");
         }
         String message = "{" + BASE + counts + "}";
+        if (own) message = message.replace("\"userId\":\"3\"", "\"userId\":\"2\"")
+                .replace("\"forwardedFrom\":{\"senderName\":\"Mai\"},", "");
         if (path.equals(ROOM + "/messages")) {
             if (shifted) message = message.replace(ID, "9007199254740994");
             return response(request, 200, request.url().queryParameter("after") == null

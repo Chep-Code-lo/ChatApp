@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">Cover photo</string>
+    <string name="profile_add_cover">Add cover</string>
+    <string name="profile_edit_cover">Edit cover</string>
+    <string name="profile_remove_cover">Remove cover photo?</string>
+    <string name="profile_message">Message</string>
+    <string name="profile_share">Share contact</string>
+    <string name="profile_block">Block messages and calls</string>
+    <string name="profile_unblock">Unblock</string>
+    <string name="profile_block_detail">You and %1$s will be unable to message or call each other privately. Shared groups are unaffected.</string>
+    <string name="profile_blocked">Direct contact blocked.</string>
+    <string name="profile_unblocked">Unblocked.</string>
+    <string name="profile_shared">Contact shared.</string>
+    <string name="profile_choose">Choose a conversation to share this contact.</string>
+    <string name="profile_card">Contact · %1$s\nView profile  #%2$s</string>
+</resources>

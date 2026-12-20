@@ -21,7 +21,8 @@ public final class UserDto {
             String bio,
             String avatarFileId,
             String phoneNumber,
-            String email
+            String email,
+            String coverFileId
     ) {
         @Override
         public String toString() {
@@ -29,7 +30,8 @@ public final class UserDto {
         }
     }
 
-    public record PublicProfile(String userId, String displayName, String bio, String avatarFileId) {
+    public record PublicProfile(String userId, String displayName, String bio, String avatarFileId,
+                                String coverFileId, boolean friend, boolean blockedByMe, boolean canContact) {
     }
 
     public static final class UpdateProfileRequest {

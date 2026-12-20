@@ -55,11 +55,11 @@ public class UserController {
     }
 
     @GetMapping("/{userId:[0-9]+}")
-    public UserDto.PublicProfile publicProfile(@PathVariable("userId") long userId) {
+    public UserDto.PublicProfile publicProfile(@AuthenticatedUser CurrentUser owner, @PathVariable("userId") long userId) {
         if (userId <= 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Mã người dùng không hợp lệ.");
         }
-        return users.publicProfile(userId);
+        return users.publicProfile(owner, userId);
     }
 
     @PatchMapping("/me")
@@ -79,6 +79,31 @@ public class UserController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeAvatar(@AuthenticatedUser CurrentUser owner) {
         users.removeAvatar(owner);
+    }
+
+    @PutMapping("/me/cover")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void setCover(@AuthenticatedUser CurrentUser owner,
+                         @Valid @RequestBody UserDto.UpdateAvatarRequest body) {
+        users.changeCover(owner, body.fileId());
+    }
+
+    @DeleteMapping("/me/cover")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeCover(@AuthenticatedUser CurrentUser owner) {
+        users.changeCover(owner, null);
+    }
+
+    @PutMapping("/me/blocks/{peer}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void block(@AuthenticatedUser CurrentUser owner, @PathVariable("peer") long peer) {
+        users.changeBlock(owner, peer, true);
+    }
+
+    @DeleteMapping("/me/blocks/{peer}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unblock(@AuthenticatedUser CurrentUser owner, @PathVariable("peer") long peer) {
+        users.changeBlock(owner, peer, false);
     }
 
     @PutMapping("/me/password")

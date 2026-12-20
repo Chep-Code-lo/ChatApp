@@ -408,6 +408,14 @@ public abstract class ChatActivity extends AppCompatActivity {
         avatars.avatar(target, name, fileId);
     }
 
+    protected final void bindCover(long fileId) {
+        android.widget.ImageView cover = findViewById(R.id.profileCover);
+        ChatThumbnails.clear(cover);
+        if (fileId <= 0) return;
+        if (avatars == null) avatars = new ChatThumbnails(session.data, session::isActive);
+        avatars.load(cover, Long.toString(fileId), true);
+    }
+
     protected final void bindPersonAvatar(android.widget.ImageView view, String name, long fileId, long userId) {
         bindAvatar(view, name, fileId);
         bindAvatarLink(view, name, R.string.chat_profile, userId > 0 && userId != accountId()
@@ -426,7 +434,7 @@ public abstract class ChatActivity extends AppCompatActivity {
                 () -> PublicProfileActivity.forConversation(this, row.id));
     }
 
-    private void bindAvatarLink(View view, String name, int label, Supplier<Intent> destination) {
+    final void bindAvatarLink(View view, String name, int label, Supplier<Intent> destination) {
         view.setOnClickListener(destination == null ? null : v -> {
             if (canPrompt()) startActivity(destination.get().addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP));
         });

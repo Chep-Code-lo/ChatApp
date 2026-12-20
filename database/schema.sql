@@ -40,6 +40,7 @@ CREATE TABLE users(
     display_name VARCHAR(100) NOT NULL,
     bio VARCHAR(200) NULL,
     avatar_file_id BIGINT UNSIGNED NULL,
+    cover_file_id BIGINT UNSIGNED NULL,
     status ENUM('PENDING', 'ACTIVE', 'DISABLED') NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING: Tài khoản đang chờ xác thực OTP qua email và tự động xóa sau 24 giờ nếu chưa xác thực',
     created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
@@ -167,6 +168,20 @@ ADD
     CONSTRAINT fk_user_avatar FOREIGN KEY (avatar_file_id) REFERENCES files (id) ON DELETE
 SET
     NULL;
+
+ALTER TABLE users
+    ADD CONSTRAINT fk_user_cover FOREIGN KEY (cover_file_id) REFERENCES files (id) ON DELETE SET NULL;
+
+CREATE TABLE user_blocks (
+    blocker_id BIGINT UNSIGNED NOT NULL,
+    blocked_id BIGINT UNSIGNED NOT NULL,
+    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    PRIMARY KEY (blocker_id, blocked_id),
+    KEY idx_user_blocks_reverse (blocked_id, blocker_id),
+    CONSTRAINT fk_block_owner FOREIGN KEY (blocker_id) REFERENCES users(id),
+    CONSTRAINT fk_block_peer FOREIGN KEY (blocked_id) REFERENCES users(id),
+    CONSTRAINT ck_block_distinct CHECK (blocker_id <> blocked_id)
+) ENGINE = InnoDB;
 
 CREATE TABLE friend_requests (
     id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

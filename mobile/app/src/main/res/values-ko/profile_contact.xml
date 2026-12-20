@@ -1,0 +1,16 @@
+<resources>
+    <string name="profile_cover">커버 사진</string>
+    <string name="profile_add_cover">커버 추가</string>
+    <string name="profile_edit_cover">커버 변경</string>
+    <string name="profile_remove_cover">커버 사진을 삭제할까요?</string>
+    <string name="profile_message">메시지</string>
+    <string name="profile_share">연락처 공유</string>
+    <string name="profile_block">메시지 및 통화 차단</string>
+    <string name="profile_unblock">차단 해제</string>
+    <string name="profile_block_detail">%1$s 님과 개인 메시지를 주고받거나 통화할 수 없습니다. 공통 그룹에는 영향을 주지 않습니다.</string>
+    <string name="profile_blocked">개인 연락을 차단했습니다.</string>
+    <string name="profile_unblocked">차단을 해제했습니다.</string>
+    <string name="profile_shared">연락처를 공유했습니다.</string>
+    <string name="profile_choose">연락처를 공유할 대화를 선택하세요.</string>
+    <string name="profile_card">연락처 · %1$s\n프로필 보기  #%2$s</string>
+</resources>

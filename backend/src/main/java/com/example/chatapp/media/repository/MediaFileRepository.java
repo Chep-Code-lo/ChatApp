@@ -15,7 +15,7 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
             SELECT f.* FROM files f WHERE f.id = :id AND (
                 (f.status = 'PENDING' AND f.owner_id = :user)
                 OR (f.status = 'ATTACHED' AND (
-                    EXISTS (SELECT 1 FROM users u WHERE u.avatar_file_id = f.id)
+                    EXISTS (SELECT 1 FROM users u WHERE u.avatar_file_id = f.id OR u.cover_file_id = f.id)
                     OR EXISTS (SELECT 1 FROM conversations c JOIN conversation_members cm
                         ON cm.conversation_id = c.id WHERE c.avatar_file_id = f.id
                         AND cm.user_id = :user AND cm.left_at IS NULL)

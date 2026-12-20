@@ -1,5 +1,6 @@
 package com.example.chatapp.call.repository;
 
+import com.example.chatapp.user.repository.DirectContactPolicy;
 import com.example.chatapp.common.security.CurrentUser;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -53,6 +54,7 @@ public class CallRepository {
     }
 
     public boolean friends(long a, long b) {
+        if (DirectContactPolicy.blocked(jdbc, a, b)) return false;
         return jdbc.sql("SELECT 1 FROM friendships WHERE user_low=? AND user_high=? FOR SHARE")
                 .params(Math.min(a,b), Math.max(a,b)).query(Integer.class).optional().isPresent();
     }
