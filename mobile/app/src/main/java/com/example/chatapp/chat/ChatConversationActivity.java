@@ -17,11 +17,13 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.push.PushCoordinator;
 import com.example.chatapp.media.MediaGalleryDialog;
 import com.example.chatapp.media.MediaPickerDialog;
 import com.example.chatapp.media.MediaPreviewDialog;
@@ -77,7 +79,7 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     private static final String CONVERSATION_ID = "conversationId";
-    private static final String MESSAGE_ID = "messageId";
+    protected static final String MESSAGE_ID = "messageId";
 
     static Intent intent(Context context, long conversationId, long messageId) {
         return new Intent(context, ChatConversationActivity.class)
@@ -115,6 +117,11 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     @Override protected boolean usesChatEvents() { return true; }
+
+    @Override boolean showsConversation(long id) {
+        return id == conversation && loaded && history.target() == 0 && list.isShown()
+                && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
+    }
 
     @Override protected boolean usesDirectEvents() { return !group; }
 
@@ -396,6 +403,7 @@ public class ChatConversationActivity extends ChatActivity {
     private void applyConversation(ChatHistoryPage.Detail detail) {
         ((TextView) findViewById(R.id.toolbarTitle)).setText(detail.name);
         history.confirmRead(detail.myRead);
+        acknowledgeRead(detail.myRead);
         history.setPeer(detail.peerId, detail.peerRead);
         if (!group) {
             View button = findViewById(R.id.chatCallButton);
@@ -442,8 +450,15 @@ public class ChatConversationActivity extends ChatActivity {
             }
         }, confirmed -> {
             history.finishRead(confirmed);
-            if (confirmed) markVisible();
+            if (confirmed) {
+                acknowledgeRead(latest);
+                markVisible();
+            }
         }, () -> history.finishRead(false));
+    }
+
+    private void acknowledgeRead(long messageId) {
+        if (messageId > 0) PushCoordinator.get(this).messagesRead(session.source, conversation, messageId);
     }
 
     private long lastVisibleMessage() {
@@ -752,9 +767,7 @@ public class ChatConversationActivity extends ChatActivity {
                 }
                 return;
             case "message.created":
-                if (loaded && history.target() == 0 && ChatData.id(data, "messageId") > 0
-                        && ChatData.id(data.optJSONObject("sender"), "userId") > 0
-                        && !data.isNull("type") && data.optJSONArray("attachments") != null) {
+                if (loaded && history.target() == 0 && ChatData.isTimelineMessage(data)) {
                     boolean follow = highlighted == 0 && !list.canScrollVertically(1);
                     messageAdapter.merge(this, List.of(data), history.peerRead());
                     if (!group) findViewById(R.id.chatMessagesEmpty).setVisibility(View.GONE);
@@ -791,7 +804,7 @@ public class ChatConversationActivity extends ChatActivity {
     @Override
     protected void onConversationChanged(long conversationId) {
         if (conversation == conversationId) {
-            refresh();
+            scheduleSync();
         }
     }
 

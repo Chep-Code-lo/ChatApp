@@ -146,7 +146,7 @@ public class PushCoordinatorTest {
         assertTrue(shown.isEmpty());
     }
 
-    @Test public void realtimeBeforeOrAfterPushCancelsOnlyTheMatchingNotice() throws Exception {
+    @Test public void onlyCallsAreConsumedBySocketWithoutAnOpenRoom() throws Exception {
         login(42);
         receive(message);
         receive(call);
@@ -156,7 +156,7 @@ public class PushCoordinatorTest {
         runner.runOnMainSync(() -> coordinator.realtime(bound, "call.accepted", accepted));
         assertEquals(List.of(message.key()), shown);
         runner.runOnMainSync(() -> coordinator.realtime(bound, "message.created", created));
-        assertTrue(shown.isEmpty());
+        assertEquals(List.of(message.key()), shown);
         login(42);
         runner.runOnMainSync(() -> {
             coordinator.realtime(bound, "call.ended", accepted);
@@ -164,7 +164,42 @@ public class PushCoordinatorTest {
         });
         receive(call);
         receive(message);
+        assertEquals(List.of(message.key()), shown);
+    }
+
+    @Test public void readMarkerCancelsOnlyThisAccountsMatchingRoomAndOlderNotices() throws Exception {
+        login(42);
+        receive(message);
+        receive(call);
+        JSONObject reader = new JSONObject().put("conversationId", "15")
+                .put("lastReadMessageId", ID).put("userId", "3");
+        runner.runOnMainSync(() -> {
+            coordinator.realtime(bound, "conversation.read", reader);
+            coordinator.messagesRead(bound, 16, Long.parseLong(ID));
+            coordinator.messagesRead(bound, 15, Long.parseLong(ID) - 1);
+        });
+        assertEquals(List.of(message.key(), call.key()), shown);
+        reader.put("userId", "42");
+        runner.runOnMainSync(() -> coordinator.realtime(bound, "conversation.read", reader));
+        assertEquals(List.of(call.key()), shown);
+        receive(message);
+        assertEquals(List.of(call.key()), shown);
+    }
+
+    @Test public void ownReadBeforeDelayedPushDoesNotLeakAcrossLogin() throws Exception {
+        login(42);
+        SessionManager.Session previous = bound;
+        runner.runOnMainSync(() -> {
+            coordinator.messagesRead(bound, 15, Long.parseLong(ID));
+            coordinator.messagesRead(bound, 15, 1);
+        });
+        receive(message);
         assertTrue(shown.isEmpty());
+        login(42);
+        runner.runOnMainSync(() -> coordinator.messagesRead(previous, 15, Long.parseLong(ID)));
+        receive(message);
+        receive(message);
+        assertEquals(List.of(message.key()), shown);
     }
 
     @Test public void signOutImmediatelyBlocksPushBeforeStorageIsCleared() throws Exception {
@@ -183,7 +218,11 @@ public class PushCoordinatorTest {
         Context context = runner.getTargetContext();
         coordinator.tapped(PushEntryActivity.intent(context, message, 42, 60000));
         login(42);
+        PushCoordinator.Target waiting = coordinator.peekTarget(bound);
+        assertNotNull(waiting);
+        assertSame(waiting, coordinator.peekTarget(bound));
         PushCoordinator.Target target = coordinator.takeTarget(bound);
+        assertSame(waiting, target);
         assertNotNull(target);
         assertEquals(15, target.conversation);
         assertEquals(Long.parseLong(ID), target.id);
@@ -194,6 +233,18 @@ public class PushCoordinatorTest {
         assertNull(coordinator.takeTarget(bound));
         coordinator.tapped(PushEntryActivity.intent(context, message, 42, -1));
         assertNull(coordinator.takeTarget(bound));
+    }
+
+    @Test public void anotherTapReplacesThePendingTargetAndReloginDropsIt() throws Exception {
+        Context context = runner.getTargetContext();
+        login(42);
+        coordinator.tapped(PushEntryActivity.intent(context, message, 42, 60000));
+        PushCoordinator.Target old = coordinator.peekTarget(bound);
+        coordinator.tapped(PushEntryActivity.intent(context, call, 42, 60000));
+        assertNotSame(old, coordinator.peekTarget(bound));
+        assertEquals(0, coordinator.peekTarget(bound).conversation);
+        login(42);
+        assertNull(coordinator.peekTarget(bound));
     }
 
     @Test public void notificationTapIsImmutablePrivateAndNeverAnswersTheCall() {
