@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_edit">Gruppe bearbeiten</string>
+    <string name="group_rename">Gruppe umbenennen</string>
+    <string name="group_rename_saved">Gruppe umbenannt.</string>
+    <string name="group_edit_save">Speichern</string>
+    <string name="group_delete_avatar">Gruppenbild entfernen</string>
+    <string name="group_delete_avatar_confirm">Bild der Gruppe „%1$s“ entfernen?</string>
+    <string name="group_avatar_deleted">Gruppenbild entfernt.</string>
+    <string name="group_edit_denied">Nur die Gruppenleitung und Admins können die Gruppe bearbeiten.</string>
+    <string name="group_edit_uncertain">Die Änderung konnte nicht bestätigt werden. Prüfe die Gruppeninfos.</string>
+    <string name="group_change_avatar">Gruppenbild ändern</string>
+    <string name="group_avatar_saved">Gruppenbild aktualisiert.</string>
+</resources>

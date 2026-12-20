@@ -25,6 +25,10 @@ import java.util.Map;
 import org.json.JSONObject;
 
 public class GroupListActivity extends GroupActivity {
+    @Override GroupEventRouter.Screen eventScreen() {
+        return GroupEventRouter.Screen.GROUPS;
+    }
+
     private final List<JSONObject> groups = new ArrayList<>();
     private final List<JSONObject> visible = new ArrayList<>();
     private final Cards cards = new Cards();

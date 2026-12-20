@@ -1,0 +1,25 @@
+<resources>
+    <string name="group_requests_title">Friend requests</string>
+    <string name="group_requests_received">Received</string>
+    <string name="group_requests_sent">Sent</string>
+    <string name="group_requests_no_received">You have no requests to respond to.</string>
+    <string name="group_requests_no_sent">No requests are awaiting a response.</string>
+    <string name="group_requests_user">User #%1$d</string>
+    <string name="group_requests_hint">Tap a request to see the name and choose an action.</string>
+    <string name="group_request_accept">Accept</string>
+    <string name="group_request_reject">Decline</string>
+    <string name="group_request_cancel">Cancel request</string>
+    <string name="group_request_cancelled">Request canceled.</string>
+    <string name="group_request_incoming">%1$s wants to be your friend.</string>
+    <string name="group_request_outgoing">Cancel the request sent to %1$s?</string>
+    <string name="group_contact_remove">Unfriend</string>
+    <string name="group_contact_remove_confirm">Unfriend %1$s?</string>
+    <string name="group_contact_removed">Friend removed.</string>
+    <string name="group_contact_missing">This request or friendship could not be found.</string>
+    <string name="group_contact_conflict">The friendship status has changed. Check the list again.</string>
+    <string name="group_contact_uncertain">The result could not be confirmed. Check the list before trying again.</string>
+    <string name="group_contact_processing">Processing…</string>
+    <string name="group_requests_more">Show more</string>
+    <string name="group_requests_retry">Reload</string>
+    <string name="group_requests_profile_error">Could not load the name. Tap the row to retry.</string>
+</resources>

@@ -383,6 +383,14 @@ public abstract class ChatActivity extends AppCompatActivity {
         return session.data.patchShared(path, body);
     }
 
+    protected final JSONObject putShared(String path, JSONObject body) throws Exception {
+        return session.data.put(path, body);
+    }
+
+    protected final MediaFileSource mediaFiles() {
+        return session.files;
+    }
+
     protected final byte[] imageThumbnail(long fileId) throws java.io.IOException {
         return session.data.imageThumbnail(fileId);
     }
@@ -408,7 +416,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         }
     }
 
-    boolean usesChatEvents() {
+    protected boolean usesChatEvents() {
         return usesDirectEvents();
     }
 
@@ -475,7 +483,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         refresh();
     }
 
-    void onChatEvent(String type, JSONObject data) {}
+    protected void onChatEvent(String type, JSONObject data) {}
 
     protected abstract void refresh();
 

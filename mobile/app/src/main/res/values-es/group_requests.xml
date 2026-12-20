@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_requests_title">Solicitudes de amistad</string>
+    <string name="group_requests_received">Recibidas</string>
+    <string name="group_requests_sent">Enviadas</string>
+    <string name="group_requests_no_received">No tienes solicitudes que responder.</string>
+    <string name="group_requests_no_sent">No hay solicitudes pendientes de respuesta.</string>
+    <string name="group_requests_user">Usuario n.º %1$d</string>
+    <string name="group_requests_hint">Toca una solicitud para ver el nombre y las opciones disponibles.</string>
+    <string name="group_request_accept">Aceptar</string>
+    <string name="group_request_reject">Rechazar</string>
+    <string name="group_request_cancel">Retirar</string>
+    <string name="group_request_cancelled">Solicitud retirada.</string>
+    <string name="group_request_incoming">%1$s quiere ser tu amigo.</string>
+    <string name="group_request_outgoing">¿Retirar la solicitud enviada a %1$s?</string>
+    <string name="group_contact_remove">Eliminar de mis amigos</string>
+    <string name="group_contact_remove_confirm">¿Eliminar a %1$s de tus amigos?</string>
+    <string name="group_contact_removed">Amistad eliminada.</string>
+    <string name="group_contact_missing">Esta solicitud o amistad ya no existe.</string>
+    <string name="group_contact_conflict">El estado de la amistad ha cambiado. Revisa la lista.</string>
+    <string name="group_contact_uncertain">No se pudo confirmar el resultado. Revisa la lista antes de volver a intentarlo.</string>
+    <string name="group_contact_processing">Procesando…</string>
+    <string name="group_requests_more">Ver más</string>
+    <string name="group_requests_retry">Volver a cargar</string>
+    <string name="group_requests_profile_error">No se pudo cargar el nombre. Toca para reintentar.</string>
+</resources>

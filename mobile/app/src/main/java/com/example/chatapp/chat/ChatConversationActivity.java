@@ -100,7 +100,7 @@ public class ChatConversationActivity extends ChatActivity {
         super.onSaveInstanceState(state);
     }
 
-    @Override boolean usesChatEvents() { return true; }
+    @Override protected boolean usesChatEvents() { return true; }
 
     @Override protected boolean usesDirectEvents() { return !group; }
 
@@ -679,9 +679,22 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     @Override
-    void onChatEvent(String type, JSONObject data) {
+    protected void onChatEvent(String type, JSONObject data) {
         if (!foreground || ChatData.id(data, "conversationId") != conversation) return;
         switch (type) {
+            case "group.updated":
+            case "group.member.removed":
+            case "group.member.added":
+            case "group.member.role.updated":
+                if (group) {
+                    if (("group.member.removed".equals(type) && data.optLong("userId") == accountId())
+                            || ("group.updated".equals(type) && "CLOSED".equals(data.optString("status")))) {
+                        unavailable();
+                    } else {
+                        scheduleSync();
+                    }
+                }
+                return;
             case "conversation.read":
                 long reader = ChatData.id(data, "userId");
                 long marker = ChatData.id(data, "lastReadMessageId");

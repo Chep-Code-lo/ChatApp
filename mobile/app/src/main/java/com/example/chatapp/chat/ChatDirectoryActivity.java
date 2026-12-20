@@ -179,7 +179,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
     }
 
     @Override
-    void onChatEvent(String type, JSONObject data) {
+    protected void onChatEvent(String type, JSONObject data) {
         if (!foreground || source != Source.CONVERSATIONS || data == null || type == null) return;
         long id = ChatData.id(data, "conversationId");
         if (id == 0) return;

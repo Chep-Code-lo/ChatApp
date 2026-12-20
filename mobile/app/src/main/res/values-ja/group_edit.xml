@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_edit">グループを編集</string>
+    <string name="group_rename">グループ名を変更</string>
+    <string name="group_rename_saved">グループ名を変更しました。</string>
+    <string name="group_edit_save">保存</string>
+    <string name="group_delete_avatar">グループ写真を削除</string>
+    <string name="group_delete_avatar_confirm">「%1$s」の写真を削除しますか？</string>
+    <string name="group_avatar_deleted">グループ写真を削除しました。</string>
+    <string name="group_edit_denied">グループを編集できるのはオーナーと管理者のみです。</string>
+    <string name="group_edit_uncertain">変更を確認できませんでした。グループ情報を確認してください。</string>
+    <string name="group_change_avatar">グループ写真を変更</string>
+    <string name="group_avatar_saved">グループ写真を更新しました。</string>
+</resources>

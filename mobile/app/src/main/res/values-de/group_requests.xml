@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_requests_title">Freundschaftsanfragen</string>
+    <string name="group_requests_received">Empfangen</string>
+    <string name="group_requests_sent">Gesendet</string>
+    <string name="group_requests_no_received">Du hast keine offenen Anfragen.</string>
+    <string name="group_requests_no_sent">Keine Anfragen warten auf eine Antwort.</string>
+    <string name="group_requests_user">Nutzer Nr. %1$d</string>
+    <string name="group_requests_hint">Tippe auf eine Anfrage, um den Namen und die verfügbaren Aktionen zu sehen.</string>
+    <string name="group_request_accept">Annehmen</string>
+    <string name="group_request_reject">Ablehnen</string>
+    <string name="group_request_cancel">Zurückziehen</string>
+    <string name="group_request_cancelled">Anfrage zurückgezogen.</string>
+    <string name="group_request_incoming">%1$s möchte mit dir befreundet sein.</string>
+    <string name="group_request_outgoing">Anfrage an %1$s zurückziehen?</string>
+    <string name="group_contact_remove">Freundschaft beenden</string>
+    <string name="group_contact_remove_confirm">Freundschaft mit %1$s beenden?</string>
+    <string name="group_contact_removed">Freundschaft beendet.</string>
+    <string name="group_contact_missing">Diese Anfrage oder Freundschaft besteht nicht mehr.</string>
+    <string name="group_contact_conflict">Der Freundschaftsstatus hat sich geändert. Prüfe die Liste erneut.</string>
+    <string name="group_contact_uncertain">Das Ergebnis konnte nicht bestätigt werden. Prüfe die Liste vor einem neuen Versuch.</string>
+    <string name="group_contact_processing">Wird verarbeitet…</string>
+    <string name="group_requests_more">Mehr anzeigen</string>
+    <string name="group_requests_retry">Neu laden</string>
+    <string name="group_requests_profile_error">Name konnte nicht geladen werden. Tippe für einen neuen Versuch.</string>
+</resources>

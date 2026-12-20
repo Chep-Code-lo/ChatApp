@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_invites">รหัสเชิญ</string>
+    <string name="group_invite_join">เข้าร่วมกลุ่ม</string>
+    <string name="group_invite_join_title">เข้าร่วมด้วยรหัสเชิญ</string>
+    <string name="group_invite_input">วางรหัสเชิญ</string>
+    <string name="group_invite_create">สร้างรหัสเชิญ</string>
+    <string name="group_invite_hours">กำหนดอายุได้ตั้งแต่ 1 ถึง 168 ชั่วโมง</string>
+    <string name="group_invite_invalid">กรอกรหัสเชิญที่ถูกต้อง</string>
+    <string name="group_invite_empty">ไม่มีรหัสเชิญที่ใช้งานได้</string>
+    <string name="group_invite_row">รหัสหมายเลข %1$d · สร้างโดยผู้ใช้หมายเลข %2$d\nหมดอายุ %3$s</string>
+    <string name="group_invite_revoke">ยกเลิกรหัส</string>
+    <string name="group_invite_revoke_text">ยกเลิกรหัสหมายเลข %1$d ไหม ผู้รับจะใช้รหัสนี้เข้ากลุ่มไม่ได้อีก</string>
+    <string name="group_invite_revoked">ยกเลิกรหัสเชิญแล้ว</string>
+    <string name="group_invite_created">รหัสเชิญหมายเลข %1$d</string>
+    <string name="group_invite_once">รหัสนี้จะแสดงเพียงครั้งเดียวและหมดอายุเมื่อ %1$s แชร์ให้เฉพาะคนที่ต้องการเชิญ ผู้รับสามารถเลือก “เข้าร่วมกลุ่ม” แล้ววางรหัสได้เลย\n\n%2$s</string>
+    <string name="group_invite_copy">คัดลอกรหัส</string>
+    <string name="group_invite_join_denied">ติดต่อผู้ดูแลเพื่อให้เพิ่มคุณกลับเข้ากลุ่ม</string>
+    <string name="group_invite_retry">ลองหลายครั้งเกินไป โปรดลองอีกครั้งภายหลัง</string>
+    <string name="group_invite_wait">ลองอีกครั้งใน %1$d วินาที</string>
+    <string name="group_invite_uncertain">ยังยืนยันผลไม่ได้ โปรดตรวจสอบรายการก่อนลองอีกครั้ง</string>
+    <string name="group_invite_expired">รหัสเชิญไม่ถูกต้อง หมดอายุ หรือถูกยกเลิกแล้ว</string>
+</resources>

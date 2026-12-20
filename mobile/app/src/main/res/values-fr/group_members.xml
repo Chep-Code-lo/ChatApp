@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · Gérer le rôle</string>
+    <string name="group_promote">Nommer administrateur</string>
+    <string name="group_demote">Retirer le rôle d’administrateur</string>
+    <string name="group_transfer">Transférer la propriété</string>
+    <string name="group_promote_confirm">Autoriser %1$s à gérer les membres, les informations et les liens d’invitation du groupe « %2$s » ?</string>
+    <string name="group_demote_confirm">Rétablir %1$s comme simple membre de « %2$s » ? Ses liens d’invitation seront révoqués.</string>
+    <string name="group_transfer_confirm">Transférer la propriété de « %2$s » à %1$s ? Vous deviendrez administrateur et ne pourrez pas reprendre la propriété de votre propre initiative.</string>
+    <string name="group_role_saved">Rôle du membre mis à jour.</string>
+    <string name="group_transfer_saved">Propriété transférée. Vous êtes désormais administrateur.</string>
+    <string name="group_role_denied">Seul le propriétaire peut modifier les rôles.</string>
+    <string name="group_role_leave_hint">Avant de quitter le groupe, touchez un membre et choisissez « Transférer la propriété ».</string>
+    <string name="group_members_forbidden">Vous n’avez pas l’autorisation requise ou votre liste d’amis a changé.</string>
+    <string name="group_members_missing">Groupe ou membre introuvable.</string>
+    <string name="group_members_closed">Le groupe est fermé.</string>
+    <string name="group_members_changed">Les informations du groupe ont changé. Vérifiez la liste.</string>
+    <string name="group_members_unavailable">Ce groupe est indisponible ou vous n’y avez plus accès.</string>
+</resources>

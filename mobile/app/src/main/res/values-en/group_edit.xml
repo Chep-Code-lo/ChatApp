@@ -1,0 +1,13 @@
+<resources>
+    <string name="group_edit">Edit group</string>
+    <string name="group_rename">Rename group</string>
+    <string name="group_rename_saved">Group renamed.</string>
+    <string name="group_edit_save">Save</string>
+    <string name="group_delete_avatar">Remove group photo</string>
+    <string name="group_delete_avatar_confirm">Remove the photo for group “%1$s”?</string>
+    <string name="group_avatar_deleted">Group photo removed.</string>
+    <string name="group_edit_denied">Only the group owner and admins can edit the group.</string>
+    <string name="group_edit_uncertain">The change could not be confirmed. Check the group details.</string>
+    <string name="group_change_avatar">Change group photo</string>
+    <string name="group_avatar_saved">Group photo updated.</string>
+</resources>

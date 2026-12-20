@@ -73,10 +73,18 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
 
     public static Runnable bind(FragmentActivity host, Object identity, long accountId, long conversationId,
                                 MediaFileSource files, Consumer<UploadedAttachment> onUploaded, Runnable record) {
-        Binding next = new Binding(host, identity, accountId, conversationId, files, onUploaded, record);
+        return bind(new Binding(host, identity, accountId, conversationId, files, onUploaded, record, false));
+    }
+
+    public static Runnable bindGroupPhoto(FragmentActivity host, Object identity, long accountId, long groupId,
+                                          MediaFileSource files, Consumer<UploadedAttachment> onUploaded) {
+        return bind(new Binding(host, identity, accountId, groupId, files, onUploaded, null, true));
+    }
+
+    private static Runnable bind(Binding next) {
         MediaPickerDialog restored = (MediaPickerDialog) next.manager.findFragmentByTag(TAG);
         if (restored != null) {
-            if (next.active() && restored.model.matches(identity, accountId, conversationId)) {
+            if (next.active() && restored.model.matches(next.identity, next.account, next.conversation)) {
                 restored.binding = next;
             } else {
                 restored.cancelPicker();
@@ -93,9 +101,10 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
         final MediaFileSource files;
         final Consumer<UploadedAttachment> callback;
         final Runnable record;
+        final boolean imageOnly;
 
         Binding(FragmentActivity host, Object identity, long account, long conversation,
-                MediaFileSource files, Consumer<UploadedAttachment> callback, Runnable record) {
+                MediaFileSource files, Consumer<UploadedAttachment> callback, Runnable record, boolean imageOnly) {
             this.host = host;
             manager = host.getSupportFragmentManager();
             this.identity = identity;
@@ -104,6 +113,7 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
             this.files = files;
             this.callback = callback;
             this.record = record;
+            this.imageOnly = imageOnly;
         }
 
         boolean active() {
@@ -161,7 +171,12 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
         });
         root.findViewById(R.id.mediaUploadDiscard).setOnClickListener(view -> model.discard());
         root.findViewById(R.id.mediaUploadConfirm).setOnClickListener(view -> {
-            if (active()) model.upload(binding.files);
+            if (active() && binding.imageOnly && model.selection != null
+                    && model.selection.kind != MediaGalleryState.Kind.IMAGE) {
+                model.discard();
+                android.widget.Toast.makeText(requireContext(), R.string.media_upload_invalid,
+                        android.widget.Toast.LENGTH_SHORT).show();
+            } else if (active()) model.upload(binding.files);
             else cancelPicker();
         });
         model.phase.observe(getViewLifecycleOwner(), phase -> render(root, phase));
@@ -213,7 +228,8 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
         try {
             if (isVisual) {
                 visual.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE).build());
+                        .setMediaType(binding.imageOnly ? ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE
+                                : ActivityResultContracts.PickVisualMedia.ImageAndVideo.INSTANCE).build());
             } else {
                 document.launch(MediaSelection.documentTypes());
             }
@@ -242,6 +258,13 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
                 ? R.string.media_upload_choose : R.string.media_preview_title);
         root.findViewById(R.id.mediaPickerOptions).setVisibility(options ? View.VISIBLE : View.GONE);
         root.findViewById(R.id.mediaUploadPreview).setVisibility(options ? View.GONE : View.VISIBLE);
+        if (options && binding.imageOnly) {
+            root.<TextView>findViewById(R.id.toolbarTitle).setText(R.string.group_change_avatar);
+            root.<TextView>findViewById(R.id.mediaGalleryLabel).setText(R.string.chat_image);
+            root.findViewById(R.id.mediaGalleryButton).setContentDescription(getString(R.string.chat_image));
+            root.findViewById(R.id.mediaDocumentButton).setVisibility(View.GONE);
+            root.findViewById(R.id.mediaPickerRecents).setVisibility(View.GONE);
+        }
         if (options) {
             TextView error = root.findViewById(R.id.mediaEmptyText);
             error.setVisibility(model.error == 0 ? View.GONE : View.VISIBLE);

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_manage_role">%1$s · 管理角色</string>
+    <string name="group_promote">設為管理員</string>
+    <string name="group_demote">移除管理員權限</string>
+    <string name="group_transfer">轉移擁有權</string>
+    <string name="group_promote_confirm">要允許 %1$s 管理「%2$s」的成員、群組資訊和邀請連結嗎？</string>
+    <string name="group_demote_confirm">要將 %1$s 改為「%2$s」的一般成員嗎？這位成員建立的邀請連結將會撤銷。</string>
+    <string name="group_transfer_confirm">要將「%2$s」的擁有權轉移給 %1$s 嗎？你將成為管理員，且無法自行取回擁有權。</string>
+    <string name="group_role_saved">已更新成員角色。</string>
+    <string name="group_transfer_saved">已轉移擁有權。你現在是管理員。</string>
+    <string name="group_role_denied">只有群組擁有者可以變更角色。</string>
+    <string name="group_role_leave_hint">離開群組前，請點選一位成員，再選擇「轉移擁有權」。</string>
+    <string name="group_members_forbidden">你沒有權限，或好友清單已有變更。</string>
+    <string name="group_members_missing">找不到群組或成員。</string>
+    <string name="group_members_closed">群組已關閉。</string>
+    <string name="group_members_changed">群組資訊已變更，請重新查看清單。</string>
+    <string name="group_members_unavailable">群組不存在，或你已無權存取。</string>
+</resources>

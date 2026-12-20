@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_requests_title">好友申请</string>
+    <string name="group_requests_received">收到的</string>
+    <string name="group_requests_sent">发出的</string>
+    <string name="group_requests_no_received">没有需要处理的申请。</string>
+    <string name="group_requests_no_sent">没有等待回复的申请。</string>
+    <string name="group_requests_user">用户编号 %1$d</string>
+    <string name="group_requests_hint">点按申请可查看姓名并选择操作。</string>
+    <string name="group_request_accept">接受</string>
+    <string name="group_request_reject">拒绝</string>
+    <string name="group_request_cancel">撤回</string>
+    <string name="group_request_cancelled">申请已撤回。</string>
+    <string name="group_request_incoming">%1$s 想加你为好友。</string>
+    <string name="group_request_outgoing">撤回向 %1$s 发出的申请？</string>
+    <string name="group_contact_remove">删除好友</string>
+    <string name="group_contact_remove_confirm">将 %1$s 从好友中删除？</string>
+    <string name="group_contact_removed">已删除好友。</string>
+    <string name="group_contact_missing">此申请或好友关系已不存在。</string>
+    <string name="group_contact_conflict">好友关系已更改，请重新检查列表。</string>
+    <string name="group_contact_uncertain">未能确认结果，请先检查列表再重试。</string>
+    <string name="group_contact_processing">正在处理…</string>
+    <string name="group_requests_more">查看更多</string>
+    <string name="group_requests_retry">重新加载</string>
+    <string name="group_requests_profile_error">未能加载姓名，点按重试。</string>
+</resources>

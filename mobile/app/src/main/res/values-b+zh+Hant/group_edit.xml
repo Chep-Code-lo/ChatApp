@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_edit">編輯群組</string>
+    <string name="group_rename">變更群組名稱</string>
+    <string name="group_rename_saved">已變更群組名稱。</string>
+    <string name="group_edit_save">儲存</string>
+    <string name="group_delete_avatar">移除群組照片</string>
+    <string name="group_delete_avatar_confirm">要移除「%1$s」的群組照片嗎？</string>
+    <string name="group_avatar_deleted">已移除群組照片。</string>
+    <string name="group_edit_denied">只有群組擁有者和管理員可以編輯群組。</string>
+    <string name="group_edit_uncertain">無法確認變更，請查看群組資訊。</string>
+    <string name="group_change_avatar">更換群組照片</string>
+    <string name="group_avatar_saved">已更新群組照片。</string>
+</resources>

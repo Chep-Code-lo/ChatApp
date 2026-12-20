@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_invites">邀請碼</string>
+    <string name="group_invite_join">加入群組</string>
+    <string name="group_invite_join_title">使用邀請碼加入</string>
+    <string name="group_invite_input">貼上邀請碼</string>
+    <string name="group_invite_create">建立邀請碼</string>
+    <string name="group_invite_hours">有效期限為 1 至 168 小時</string>
+    <string name="group_invite_invalid">請輸入有效的邀請碼。</string>
+    <string name="group_invite_empty">目前沒有有效的邀請碼。</string>
+    <string name="group_invite_row">邀請碼編號 %1$d · 建立者編號 %2$d\n到期時間：%3$s</string>
+    <string name="group_invite_revoke">撤銷邀請碼</string>
+    <string name="group_invite_revoke_text">要撤銷編號 %1$d 的邀請碼嗎？撤銷後將無法再用此碼加入群組。</string>
+    <string name="group_invite_revoked">已撤銷邀請碼。</string>
+    <string name="group_invite_created">邀請碼編號 %1$d</string>
+    <string name="group_invite_once">此邀請碼只會顯示一次，有效期限至 %1$s。請只分享給想邀請的人。對方可選擇「加入群組」，再貼上邀請碼。\n\n%2$s</string>
+    <string name="group_invite_copy">複製邀請碼</string>
+    <string name="group_invite_join_denied">請聯絡管理員，讓你重新加入群組。</string>
+    <string name="group_invite_retry">嘗試次數過多，請稍後再試。</string>
+    <string name="group_invite_wait">請在 %1$d 秒後再試。</string>
+    <string name="group_invite_uncertain">無法確認結果，請先查看清單再重試。</string>
+    <string name="group_invite_expired">邀請碼無效、已過期或已撤銷。</string>
+</resources>

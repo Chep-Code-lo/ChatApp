@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_requests_title">友だち申請</string>
+    <string name="group_requests_received">受信済み</string>
+    <string name="group_requests_sent">送信済み</string>
+    <string name="group_requests_no_received">対応が必要な申請はありません。</string>
+    <string name="group_requests_no_sent">返答待ちの申請はありません。</string>
+    <string name="group_requests_user">ユーザー番号 %1$d</string>
+    <string name="group_requests_hint">申請をタップすると名前と操作を確認できます。</string>
+    <string name="group_request_accept">承認</string>
+    <string name="group_request_reject">拒否</string>
+    <string name="group_request_cancel">取り消す</string>
+    <string name="group_request_cancelled">申請を取り消しました。</string>
+    <string name="group_request_incoming">%1$sから友だち申請が届きました。</string>
+    <string name="group_request_outgoing">%1$sへの申請を取り消しますか？</string>
+    <string name="group_contact_remove">友だちから削除</string>
+    <string name="group_contact_remove_confirm">%1$sを友だちから削除しますか？</string>
+    <string name="group_contact_removed">友だちから削除しました。</string>
+    <string name="group_contact_missing">この申請または友だち関係はすでに存在しません。</string>
+    <string name="group_contact_conflict">友だちの状態が変わりました。一覧を確認してください。</string>
+    <string name="group_contact_uncertain">結果を確認できませんでした。再試行する前に一覧を確認してください。</string>
+    <string name="group_contact_processing">処理中…</string>
+    <string name="group_requests_more">もっと見る</string>
+    <string name="group_requests_retry">再読み込み</string>
+    <string name="group_requests_profile_error">名前を読み込めませんでした。タップして再試行してください。</string>
+</resources>
