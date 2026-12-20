@@ -12,5 +12,7 @@
     <string name="profile_unblocked">Đã bỏ chặn.</string>
     <string name="profile_shared">Đã gửi danh thiếp.</string>
     <string name="profile_choose">Chọn cuộc trò chuyện để gửi danh thiếp.</string>
-    <string name="profile_card">Danh thiếp · %1$s\nXem hồ sơ  #%2$s</string>
+    <string name="profile_card">Danh thiếp</string>
+    <string name="profile_card_open">Xem hồ sơ</string>
+    <string name="profile_card_preview">Danh thiếp · %1$s</string>
 </resources>

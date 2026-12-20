@@ -12,5 +12,7 @@
     <string name="profile_unblocked">ブロックを解除しました。</string>
     <string name="profile_shared">連絡先を共有しました。</string>
     <string name="profile_choose">連絡先を共有するチャットを選択してください。</string>
-    <string name="profile_card">連絡先 · %1$s\nプロフィールを見る  #%2$s</string>
+    <string name="profile_card">連絡先</string>
+    <string name="profile_card_open">プロフィールを見る</string>
+    <string name="profile_card_preview">連絡先 · %1$s</string>
 </resources>

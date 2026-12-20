@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chatContactCard"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:minWidth="194dp" android:orientation="vertical"
+    android:focusable="true" android:foreground="?attr/selectableItemBackground">
+    <LinearLayout
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/chatContactAvatar"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:importantForAccessibility="no" android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar" />
+        <LinearLayout
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="12dp" android:orientation="vertical">
+            <TextView
+                android:id="@+id/chatContactName"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:maxWidth="158dp" android:maxLines="2" android:ellipsize="end"
+                android:fontFamily="@font/manrope_bold" android:textSize="16sp"
+                android:textColor="@color/luma_text" />
+            <TextView
+                android:id="@+id/chatContactLabel"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginTop="2dp" android:text="@string/profile_card"
+                android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_secondary" />
+        </LinearLayout>
+    </LinearLayout>
+    <TextView
+        android:id="@+id/chatContactOpen"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:minHeight="36dp"
+        android:paddingHorizontal="14dp" android:paddingVertical="6dp"
+        android:background="@drawable/chat_contact_open" android:gravity="center"
+        android:text="@string/profile_card_open" android:textSize="13sp"
+        android:fontFamily="@font/manrope_bold" android:textColor="@color/luma_accent_text" />
+</LinearLayout>

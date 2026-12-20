@@ -219,7 +219,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             case "IMAGE": label = R.string.chat_image; break;
             case "VIDEO": label = R.string.chat_video; break;
             case "FILE": label = R.string.chat_file; break;
-            default: return text;
+            default: return preview ? contactPreview(context, text) : text;
         }
         List<String> names = new ArrayList<>();
         var files = message.optJSONArray("attachments");
@@ -230,6 +230,11 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             if (name instanceof String && !((String) name).isBlank()) names.add(((String) name).strip());
         }
         return MessageDisplay.media(text, context.getString(label), names, preview);
+    }
+
+    static String contactPreview(Context context, String text) {
+        ContactCard contact = ContactCard.parse(text);
+        return contact == null ? text : context.getString(R.string.profile_card_preview, contact.name);
     }
 
     private Consumer<Boolean> callback;
@@ -423,17 +428,10 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.sender.setVisibility(showSenders && !row.own ? View.VISIBLE : View.GONE);
         holder.sender.setText(row.sender);
         holder.text.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
-        long contact = row.id > 0 && row.attachments.isEmpty() ? ContactCard.user(row.body) : 0;
-        holder.text.setText(contact == 0 ? row.body : context.getString(R.string.profile_card,
-                row.body.substring("QALL · ".length(), row.body.indexOf('\n')), Long.toString(contact)));
-        holder.text.setOnClickListener(contact == 0 ? null : v -> {
-            if (holder.getBindingAdapterPosition() == RecyclerView.NO_POSITION) return;
-            context.startActivity(contact == userId
-                    ? new android.content.Intent(context, com.example.chatapp.auth.ProfileActivity.class)
-                    : PublicProfileActivity.forUser(context, contact));
-        });
-        holder.text.setClickable(contact > 0);
-        holder.text.setVisibility(row.canPlay() || (!row.attachments.isEmpty() && row.body.isBlank()) ? View.GONE : View.VISIBLE);
+        bindContact(holder, row);
+        holder.text.setText(row.contact == null ? row.body : null);
+        holder.text.setVisibility(row.contact != null || row.canPlay()
+                || (!row.attachments.isEmpty() && row.body.isBlank()) ? View.GONE : View.VISIBLE);
         holder.time.setTextColor(context.getColor(R.color.luma_secondary));
         holder.time.setText(row.time);
         holder.forwarded.setVisibility(row.forwardedBy == null ? View.GONE : View.VISIBLE);
@@ -462,6 +460,45 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             playVoice.unbind(holder.voice);
             holder.voice.setVisibility(View.GONE);
         }
+    }
+
+    private void bindContact(Holder holder, MessageRow row) {
+        ContactCard contact = row.contact;
+        if (holder.card != null) clearContact(holder.card);
+        if (contact == null) return;
+        if (holder.card == null) {
+            holder.card = holder.itemView.<android.view.ViewStub>findViewById(R.id.chatContactStub).inflate();
+        }
+        View card = holder.card;
+        Context context = card.getContext();
+        card.setVisibility(View.VISIBLE);
+        TextView name = card.findViewById(R.id.chatContactName);
+        name.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
+        card.<TextView>findViewById(R.id.chatContactLabel).setTextColor(context.getColor(
+                row.own ? R.color.chat_outgoing_metadata : R.color.luma_secondary));
+        if (thumbnails != null) thumbnails.contact(card, contact);
+        else {
+            name.setText(contact.name);
+            ImageView avatar = card.findViewById(R.id.chatContactAvatar);
+            avatar.setImageDrawable(new InitialsDrawable(contact.name));
+            avatar.setVisibility(View.VISIBLE);
+        }
+        card.setOnClickListener(v -> {
+            int position = holder.getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION || item(position).id != row.id) return;
+            context.startActivity(contact.id == userId
+                    ? new android.content.Intent(context, com.example.chatapp.auth.ProfileActivity.class)
+                    : PublicProfileActivity.forUser(context, contact.id));
+        });
+        card.setOnLongClickListener(v -> holder.bubble.performLongClick());
+    }
+
+    private static void clearContact(View card) {
+        card.setTag(null);
+        ChatThumbnails.clear(card.findViewById(R.id.chatContactAvatar));
+        card.setOnClickListener(null);
+        card.setOnLongClickListener(null);
+        card.setVisibility(View.GONE);
     }
 
     private void bindAttachment(Holder holder, MessageRow row) {
@@ -524,6 +561,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     public void onViewRecycled(Holder holder) {
         if (holder.voice != null) playVoice.unbind(holder.voice);
         if (holder.files != null) clearImages(holder.files);
+        if (holder.card != null) clearContact(holder.card);
         super.onViewRecycled(holder);
     }
 
@@ -548,7 +586,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             }
         }
         holder.quoteSender.setText(sender.isBlank() ? context.getString(R.string.chat_reply_unknown) : sender);
-        holder.quotePreview.setText(preview.isBlank() ? context.getString(R.string.chat_file) : preview);
+        holder.quotePreview.setText(preview.isBlank() ? context.getString(R.string.chat_file) : contactPreview(context, preview));
     }
 
     private void bindStatus(Holder holder, MessageRow row) {
@@ -581,7 +619,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
-        View voice;
+        View voice, card;
         final LinearLayout cluster, files;
         final View bubble, quote;
         final ImageView delivery;

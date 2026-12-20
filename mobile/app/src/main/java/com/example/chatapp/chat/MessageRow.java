@@ -18,6 +18,7 @@ final class MessageRow {
     final String fileId;
     final List<ChatAttachment> attachments;
     final boolean textMessage;
+    final ContactCard contact;
     final String forwardedBy;
     final ChatReply reply;
     final ChatOutbox.Draft draft;
@@ -49,7 +50,8 @@ final class MessageRow {
         this.day = MessageDisplay.day(createdAt, java.time.ZoneId.systemDefault());
         this.timestamp = timestamp(createdAt);
         this.videoCall = videoCall;
-        this.textMessage = textMessage;
+        this.contact = textMessage && id > 0 && attachments.isEmpty() ? ContactCard.parse(body) : null;
+        this.textMessage = textMessage && contact == null;
         this.forwardedBy = forwardedBy;
         this.attachments = List.copyOf(attachments);
         this.reply = reply;
@@ -79,6 +81,7 @@ final class MessageRow {
         this.day = MessageDisplay.day(draft.createdAt, java.time.ZoneId.systemDefault());
         this.textMessage = false;
         this.forwardedBy = null;
+        this.contact = null;
         this.draft = draft;
         this.attachments = draft.attachment == null ? List.of() : List.of(draft.attachment);
         this.reply = draft.reply;

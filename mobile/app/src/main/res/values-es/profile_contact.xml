@@ -12,5 +12,7 @@
     <string name="profile_unblocked">Contacto desbloqueado.</string>
     <string name="profile_shared">Contacto compartido.</string>
     <string name="profile_choose">Elige un chat para compartir el contacto.</string>
-    <string name="profile_card">Contacto · %1$s\nVer perfil  #%2$s</string>
+    <string name="profile_card">Contacto</string>
+    <string name="profile_card_open">Ver perfil</string>
+    <string name="profile_card_preview">Contacto · %1$s</string>
 </resources>
