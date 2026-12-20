@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">วางสาย</string>
+    <string name="media_record_title">ข้อความเสียง</string>
+    <string name="media_record_subtitle">เสียงที่คุ้นเคยทำให้เราใกล้กันยิ่งขึ้น</string>
+    <string name="media_record_ready">แตะเริ่มบันทึกเพื่อเริ่มอัดเสียง</string>
+    <string name="media_record_start">เริ่มบันทึก</string>
+    <string name="media_record_send">ส่งข้อความ</string>
+    <string name="media_record_close">ปิดเครื่องบันทึกเสียง</string>
+</resources>

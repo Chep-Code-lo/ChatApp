@@ -128,7 +128,8 @@ public final class ChatAiSettings {
             SharedPreferences.Editor local = prefs.edit();
             if (!use) {
                 for (String key : prefs.getAll().keySet()) if (key.startsWith(account)) local.remove(key);
-            } else if (prefix != null) {
+            } else if (prefix != null && !room) {
+                // Revoke immediately, but keep an existing grant while an unrelated save is pending.
                 local.remove(prefix + "context");
             }
             local.apply();

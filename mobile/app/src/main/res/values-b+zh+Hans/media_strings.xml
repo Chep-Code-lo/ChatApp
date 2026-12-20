@@ -66,13 +66,6 @@
     <string name="media_speaker_off">听筒</string>
     <string name="media_call_other_audio">音频设备</string>
     <string name="media_call_audio_error">无法切换通话音频输出，请重试。</string>
-    <string name="media_end_call">挂断</string>
-    <string name="media_record_title">语音消息</string>
-    <string name="media_record_subtitle">熟悉的声音，拉近彼此的距离。</string>
-    <string name="media_record_ready">点按“开始录音”即可开始。</string>
-    <string name="media_record_start">开始录音</string>
-    <string name="media_record_send">发送消息</string>
-    <string name="media_record_close">关闭录音机</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">允许使用麦克风</string>
     <string name="media_cancel">暂不</string>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">Raccrocher</string>
+    <string name="media_record_title">Message vocal</string>
+    <string name="media_record_subtitle">Une voix familière vous rapproche.</string>
+    <string name="media_record_ready">Appuyez sur Démarrer l’enregistrement pour commencer.</string>
+    <string name="media_record_start">Démarrer l’enregistrement</string>
+    <string name="media_record_send">Envoyer le message</string>
+    <string name="media_record_close">Fermer l’enregistreur</string>
+</resources>

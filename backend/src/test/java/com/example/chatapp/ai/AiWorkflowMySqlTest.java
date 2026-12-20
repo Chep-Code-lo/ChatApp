@@ -99,6 +99,8 @@ class AiWorkflowMySqlTest {
             assertEquals(5, defaults.path("features").size());
             assertFalse(defaults.path("features").toString().contains("TRANSLATION"));
             api(mine,"POST","ai/rewrite",Map.of("text","Xin chào","mode","POLITE"),403);
+            assertEquals("AI_CONSENT_REQUIRED", api(mine, "POST", room + "/ai/replies",
+                    Map.of("messageId", mid), 403).path("error").path("code").asString());
             for (String token : List.of(mine,theirs,other)) api(token,"PUT",settings,optIn,200);
             api(other,"POST",room+"/ai/summary", Map.of(),403);
             api(other,"POST",message+"/ai/safety-check",Map.of(),403);
@@ -146,6 +148,19 @@ class AiWorkflowMySqlTest {
             var focus = Map.of("question","Tin nhắn này nói gì?", "messageId",mid);
             assertEquals("LLM",api(mine,"POST",room+"/ai/ask",focus,200).path("mode").asString());
             api(other,"POST",room+"/ai/ask",focus,403);
+            int beforeExclusions = calls.get();
+            api(theirs, "PUT", settings, Map.of("enabled", true, "shareContent", false, "language", "vi"), 200);
+            assertEquals("AI_CONTEXT_EMPTY", api(mine, "POST", room + "/ai/replies",
+                    Map.of("messageId", mid), 422).path("error").path("code").asString());
+            api(theirs, "PUT", settings, optIn, 200);
+            long voice = insert("INSERT INTO messages(conversation_id,sender_id,client_message_id,type) VALUES (?,?,UUID(),'VOICE')",
+                    chat, peer);
+            assertEquals("AI_CONTEXT_EMPTY", api(mine, "POST", room + "/ai/replies",
+                    Map.of("messageId", voice), 422).path("error").path("code").asString());
+            assertEquals("AI_ACCESS_DENIED", api(other, "POST", room + "/ai/replies",
+                    Map.of("messageId", voice), 403).path("error").path("code").asString());
+            assertEquals(beforeExclusions, calls.get());
+
             int beforeRemovedModes = calls.get();
             for (String mode : List.of("AI", "AUTO")) {
                 api(mine,"POST",message+"/translations",Map.of("mode",mode,"targetLanguage","en"),400);

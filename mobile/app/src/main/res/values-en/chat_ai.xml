@@ -37,6 +37,8 @@
     <string name="ai_save">Save settings</string>
     <string name="ai_saved">AI settings saved</string>
     <string name="ai_replies">Suggest replies</string>
+    <string name="ai_reply_needs_text">Reply suggestions require the latest message to be text.</string>
+    <string name="ai_reply_excluded">AI cannot use the latest message. Forwarded messages and content without permission to share are excluded.</string>
     <string name="ai_draft_empty">Type a draft in the composer to edit it with AI.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Only this draft will be processed. You decide when to send it.</string>
@@ -58,10 +60,10 @@
     <string name="ai_check_semantic">Allow AI to analyze this message further</string>
     <string name="ai_block">Open profile to block sender</string>
     <string name="ai_unread">Unread when chat opened</string>
-    <string name="ai_today">Today</string>
+    <string name="ai_today">Today (UTC+7)</string>
     <string name="ai_last50">Last 50 messages</string>
     <string name="ai_last100">Last 100 messages</string>
-    <string name="ai_dates">Choose date range</string>
+    <string name="ai_dates">Choose date range (UTC+7)</string>
     <string name="ai_related">Related to me</string>
     <string name="ai_no_unread">No unread snapshot for this session. Choose another range.</string>
     <plurals name="ai_scope">

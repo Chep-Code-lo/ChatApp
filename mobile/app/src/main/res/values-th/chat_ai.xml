@@ -36,6 +36,8 @@
     <string name="ai_save">บันทึกการตั้งค่า</string>
     <string name="ai_saved">บันทึกการตั้งค่า AI แล้ว</string>
     <string name="ai_replies">แนะนำคำตอบ</string>
+    <string name="ai_reply_needs_text">ข้อความล่าสุดต้องเป็นข้อความตัวอักษรจึงจะแนะนำคำตอบได้</string>
+    <string name="ai_reply_excluded">AI ใช้ข้อความล่าสุดไม่ได้ ระบบจะไม่ใช้ข้อความที่ส่งต่อหรือเนื้อหาที่ไม่ได้รับอนุญาตให้แชร์</string>
     <string name="ai_draft_empty">พิมพ์ข้อความร่างเพื่อให้ AI ช่วยแก้ไข</string>
     <string name="ai_original">ต้นฉบับ</string>
     <string name="ai_draft_only">ระบบจะประมวลผลเฉพาะข้อความร่างนี้ คุณเลือกเองว่าจะส่งเมื่อใด</string>
@@ -57,10 +59,10 @@
     <string name="ai_check_semantic">อนุญาตให้ AI วิเคราะห์ข้อความนี้เพิ่มเติม</string>
     <string name="ai_block">เปิดโปรไฟล์เพื่อบล็อกผู้ส่ง</string>
     <string name="ai_unread">ข้อความที่ยังไม่ได้อ่านตอนเปิดแชต</string>
-    <string name="ai_today">วันนี้</string>
+    <string name="ai_today">วันนี้ (UTC+7)</string>
     <string name="ai_last50">50 ข้อความล่าสุด</string>
     <string name="ai_last100">100 ข้อความล่าสุด</string>
-    <string name="ai_dates">เลือกช่วงวันที่</string>
+    <string name="ai_dates">เลือกช่วงวันที่ (UTC+7)</string>
     <string name="ai_related">เรื่องที่เกี่ยวกับฉัน</string>
     <string name="ai_no_unread">ไม่มีข้อมูลข้อความที่ยังไม่ได้อ่านตอนเปิดแชตครั้งนี้ โปรดเลือกช่วงอื่น</string>
     <plurals name="ai_scope">

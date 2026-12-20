@@ -36,6 +36,8 @@
     <string name="ai_save">設定を保存</string>
     <string name="ai_saved">AI 設定を保存しました</string>
     <string name="ai_replies">返信候補を表示</string>
+    <string name="ai_reply_needs_text">返信候補を表示するには、最新のメッセージがテキストである必要があります。</string>
+    <string name="ai_reply_excluded">AI は最新のメッセージを使用できません。転送されたメッセージや共有が許可されていない内容は対象外です。</string>
     <string name="ai_draft_empty">入力欄に下書きを入力すると、AI で編集できます。</string>
     <string name="ai_original">原文</string>
     <string name="ai_draft_only">この下書きのみを処理します。送信するタイミングは自分で決められます。</string>
@@ -57,10 +59,10 @@
     <string name="ai_check_semantic">このメッセージを AI がさらに分析することを許可する</string>
     <string name="ai_block">プロフィールを開いて送信者をブロック</string>
     <string name="ai_unread">チャットを開いた時点の未読メッセージ</string>
-    <string name="ai_today">今日</string>
+    <string name="ai_today">今日 (UTC+7)</string>
     <string name="ai_last50">直近 50 件のメッセージ</string>
     <string name="ai_last100">直近 100 件のメッセージ</string>
-    <string name="ai_dates">期間を選択</string>
+    <string name="ai_dates">期間を選択 (UTC+7)</string>
     <string name="ai_related">自分に関連する内容</string>
     <string name="ai_no_unread">今回はチャットを開いた時点の未読範囲を取得できませんでした。別の範囲を選んでください。</string>
     <plurals name="ai_scope">

@@ -66,13 +66,6 @@
     <string name="media_speaker_off">ลำโพงสนทนา</string>
     <string name="media_call_other_audio">อุปกรณ์เสียง</string>
     <string name="media_call_audio_error">เปลี่ยนเอาต์พุตเสียงของสายไม่ได้ โปรดลองอีกครั้ง</string>
-    <string name="media_end_call">วางสาย</string>
-    <string name="media_record_title">ข้อความเสียง</string>
-    <string name="media_record_subtitle">เสียงที่คุ้นเคยทำให้เราใกล้กันยิ่งขึ้น</string>
-    <string name="media_record_ready">แตะเริ่มบันทึกเพื่อเริ่มอัดเสียง</string>
-    <string name="media_record_start">เริ่มบันทึก</string>
-    <string name="media_record_send">ส่งข้อความ</string>
-    <string name="media_record_close">ปิดเครื่องบันทึกเสียง</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">อนุญาตให้ใช้ไมโครโฟน</string>
     <string name="media_cancel">ไว้ทีหลัง</string>

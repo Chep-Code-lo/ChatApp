@@ -37,6 +37,8 @@
     <string name="ai_save">Einstellungen speichern</string>
     <string name="ai_saved">KI-Einstellungen gespeichert</string>
     <string name="ai_replies">Antworten vorschlagen</string>
+    <string name="ai_reply_needs_text">Antwortvorschläge erfordern eine Textnachricht als letzte Nachricht.</string>
+    <string name="ai_reply_excluded">Die KI kann die letzte Nachricht nicht verwenden. Weitergeleitete Nachrichten und nicht freigegebene Inhalte sind ausgeschlossen.</string>
     <string name="ai_draft_empty">Gib einen Entwurf ein, um ihn mit KI zu bearbeiten.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Nur dieser Entwurf wird verarbeitet. Du entscheidest, wann du ihn sendest.</string>
@@ -58,10 +60,10 @@
     <string name="ai_check_semantic">Der KI erlauben, diese Nachricht genauer zu prüfen</string>
     <string name="ai_block">Profil öffnen, um den Absender zu blockieren</string>
     <string name="ai_unread">Beim Öffnen des Chats ungelesen</string>
-    <string name="ai_today">Heute</string>
+    <string name="ai_today">Heute (UTC+7)</string>
     <string name="ai_last50">Letzte 50 Nachrichten</string>
     <string name="ai_last100">Letzte 100 Nachrichten</string>
-    <string name="ai_dates">Zeitraum wählen</string>
+    <string name="ai_dates">Zeitraum wählen (UTC+7)</string>
     <string name="ai_related">Was mich betrifft</string>
     <string name="ai_no_unread">Für diese Sitzung liegen keine Angaben zu ungelesenen Nachrichten vor. Wähle einen anderen Zeitraum.</string>
     <plurals name="ai_scope">

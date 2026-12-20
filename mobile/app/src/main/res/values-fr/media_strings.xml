@@ -68,13 +68,6 @@
     <string name="media_speaker_off">Écouteur</string>
     <string name="media_call_other_audio">Périphérique audio</string>
     <string name="media_call_audio_error">Impossible de changer la sortie audio de l’appel. Réessayez.</string>
-    <string name="media_end_call">Raccrocher</string>
-    <string name="media_record_title">Message vocal</string>
-    <string name="media_record_subtitle">Une voix familière vous rapproche.</string>
-    <string name="media_record_ready">Appuyez sur Démarrer l’enregistrement pour commencer.</string>
-    <string name="media_record_start">Démarrer l’enregistrement</string>
-    <string name="media_record_send">Envoyer le message</string>
-    <string name="media_record_close">Fermer l’enregistreur</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">Autoriser l’accès au micro</string>
     <string name="media_cancel">Pas maintenant</string>

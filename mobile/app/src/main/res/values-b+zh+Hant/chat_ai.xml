@@ -36,6 +36,8 @@
     <string name="ai_save">儲存設定</string>
     <string name="ai_saved">已儲存 AI 設定</string>
     <string name="ai_replies">產生回覆建議</string>
+    <string name="ai_reply_needs_text">只有最新訊息為文字時，才能提供回覆建議。</string>
+    <string name="ai_reply_excluded">AI 無法使用最新訊息。轉傳的訊息和未經允許分享的內容不會用於處理。</string>
     <string name="ai_draft_empty">在輸入框中輸入草稿，即可使用 AI 編輯。</string>
     <string name="ai_original">原文</string>
     <string name="ai_draft_only">只會處理這份草稿。由你決定何時傳送。</string>
@@ -57,10 +59,10 @@
     <string name="ai_check_semantic">允許 AI 進一步分析這則訊息</string>
     <string name="ai_block">開啟個人檔案以封鎖傳送者</string>
     <string name="ai_unread">開啟聊天室時的未讀訊息</string>
-    <string name="ai_today">今天</string>
+    <string name="ai_today">今天 (UTC+7)</string>
     <string name="ai_last50">最近 50 則訊息</string>
     <string name="ai_last100">最近 100 則訊息</string>
-    <string name="ai_dates">選擇日期範圍</string>
+    <string name="ai_dates">選擇日期範圍 (UTC+7)</string>
     <string name="ai_related">與我相關</string>
     <string name="ai_no_unread">未記錄此次開啟聊天室時的未讀範圍。請選擇其他範圍。</string>
     <plurals name="ai_scope">

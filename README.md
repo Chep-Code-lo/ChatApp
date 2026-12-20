@@ -1,12 +1,25 @@
 # ChatApp backend
 
+Backend chạy trên Java 21, Spring Boot và MySQL 8.4. REST dùng tiền tố `/api/v1`. WebSocket dùng `/ws` và nhận `Authorization: Bearer <accessToken>` ngay khi bắt tay.
+
 ## Trợ lý AI NexaChat
 
 Năm chức năng AI gồm soạn thảo, gợi ý trả lời, tóm tắt, hỏi lịch sử chat và kiểm tra an toàn. Dịch tin nhắn dùng LibreTranslate riêng, chỉ chạy khi người dùng yêu cầu. AI mặc định tắt và khóa provider chỉ nằm ở backend. Với MySQL đang có dữ liệu, áp dụng [migration tùy chọn riêng tư](database/migrations/20261221_ai_preferences.sql) trước khi dùng bản mới.
 
-Xem [kiến trúc](docs/ai/02-architecture.md), [REST API](docs/ai/03-api-contract.md), [quyền riêng tư](docs/ai/08-security-and-privacy.md), [kiểm thử](docs/ai/09-testing.md), [cấu hình và rollback](docs/ai/11-deployment.md) và [kịch bản demo](docs/ai/12-demo-scenarios.md).
+Android gọi [REST API](backend/src/main/java/com/example/chatapp/ai/controller/AiController.java) qua phiên đăng nhập hiện có. [AiService](backend/src/main/java/com/example/chatapp/ai/service/AiService.java) điều phối truy vấn, gọi provider và kiểm tra lại nguồn. [AiContextRepository](backend/src/main/java/com/example/chatapp/ai/repository/AiContextRepository.java) lọc tin theo tư cách thành viên và quyền chia sẻ. Xem thêm [kiểm thử tích hợp](#kiểm-thử-tích-hợp), [cấu hình và khôi phục](#cấu-hình-ai) và [kịch bản demo](#thử-gợi-ý-trả-lời).
 
-Backend chạy trên Java 21, Spring Boot và MySQL 8.4. REST dùng tiền tố `/api/v1`. WebSocket dùng `/ws` và nhận `Authorization: Bearer <accessToken>` ngay khi bắt tay.
+### Cấu hình AI
+
+1. Lưu `AI_BASE_URL`, `AI_API_KEY` và `AI_MODEL` trong môi trường backend. Đặt `AI_API_MODE` thành `CHAT_COMPLETIONS` hoặc `RESPONSES` theo provider. Tham khảo [.env.example](.env.example) để chọn tính năng, thời hạn chờ và ngân sách.
+2. Đặt `AI_ENABLED=true` rồi tạo lại container bằng `docker compose --profile backend up -d --no-deps backend` nếu dùng Compose. Dùng `GET /api/v1/ai/settings` với Bearer token để kiểm tra cấu hình. Thử viết lại một bản nháp không chứa thông tin riêng tư để kiểm tra kết nối thật.
+3. Để tắt AI, đặt `AI_ENABLED=false` và áp dụng lại cấu hình. Có thể tắt riêng gợi ý bằng `AI_SMART_REPLY_ENABLED=false`. Không cần xóa bảng lưu tùy chọn. Dịch bằng LibreTranslate dùng cấu hình riêng.
+
+### Thử gợi ý trả lời
+
+- Dùng hai tài khoản thử trong cùng cuộc trò chuyện. Bật AI và quyền dùng ngữ cảnh trên máy người nhận. Người gửi tự quyết định có cho phép dùng nội dung của họ hay không.
+- Gửi một câu hỏi văn bản được phép chia sẻ, mở **Gợi ý trả lời** rồi chọn một câu. Gợi ý được chèn vào bản nháp để chỉnh sửa. Ứng dụng chỉ gửi khi người dùng bấm gửi.
+- Thử lại với ảnh, ghi âm, tin chuyển tiếp và văn bản không được chia sẻ. Ứng dụng giải thích vì sao không thể gợi ý cho tin đó và không lấy một tin cũ thay thế. API `POST /api/v1/conversations/{id}/ai/replies` trả `AI_CONTEXT_EMPTY` khi tin đích trong phòng không đủ điều kiện, `AI_CONSENT_REQUIRED` khi chính người yêu cầu chưa bật AI và `AI_ACCESS_DENIED` khi không được đọc phòng hoặc tin không thuộc phòng.
+- Tóm tắt **Hôm nay** và **Chọn khoảng ngày** cùng theo giờ Việt Nam (UTC+7). Khoảng thời gian bắt đầu lúc 00:00 ngày đầu và kết thúc ngay trước 00:00 ngày kế tiếp ngày cuối.
 
 ## Nâng cấp thông báo và cuộc gọi
 
@@ -68,6 +81,7 @@ Chỉ dùng schema thử nghiệm có thể bỏ sau khi chạy. Nạp schema m�
 | Bộ test | Cấu hình |
 | --- | --- |
 | Chat, Media, Call, WebSocket và dịch | `CHAT_SEND_TEST_DB_URL`, `CHAT_SEND_TEST_DB_USER`, `CHAT_SEND_TEST_DB_PASSWORD`. Thêm `MEDIA_TOOLS_TEST=true` để chạy ca dùng FFmpeg thật. |
+| AI | `AI_TEST_DB_URL=jdbc:mysql://127.0.0.1:3306/chat_app?connectionTimeZone=UTC`, `AI_TEST_DB_USER`, `AI_TEST_DB_PASSWORD`. Dùng tiến trình MySQL riêng trên máy thử vì tên schema trùng với tên mặc định. Bật `AI_TEST_BENCHMARK=true` để chạy thêm benchmark. Bộ test dùng provider cục bộ, không cần khóa thật. |
 | DIRECT cũ | `DIRECT_CHAT_TEST_DB_URL`, `DIRECT_CHAT_TEST_DB_USER`, `DIRECT_CHAT_TEST_DB_PASSWORD` với schema riêng. |
 | Nhóm và bạn bè | `GROUP_TEST_PORT`, `GROUP_TEST_USER`, `GROUP_TEST_PASSWORD` với `chat_group_test` trên 127.0.0.1. |
 | OTP và phiên | Chạy riêng `mvn -Dtest=OtpFlowIT test` và `mvn -Dtest=SessionLifecycleIT test`. Mỗi lần dùng schema trống riêng với `OTP_IT_URL=jdbc:mysql://127.0.0.1:3306/otp_it_1?connectionTimeZone=UTC`, thay số cuối tên schema cho lượt sau. Dùng `DB_USER` và `DB_PASSWORD` của MySQL thử nghiệm. |

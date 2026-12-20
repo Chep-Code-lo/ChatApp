@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">통화 종료</string>
+    <string name="media_record_title">음성 메시지</string>
+    <string name="media_record_subtitle">익숙한 목소리로 더 가까워져요.</string>
+    <string name="media_record_ready">녹음을 시작하려면 녹음 시작을 누르세요.</string>
+    <string name="media_record_start">녹음 시작</string>
+    <string name="media_record_send">메시지 보내기</string>
+    <string name="media_record_close">녹음기 닫기</string>
+</resources>

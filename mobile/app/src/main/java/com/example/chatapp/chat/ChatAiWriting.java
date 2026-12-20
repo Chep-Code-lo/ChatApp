@@ -100,6 +100,10 @@ final class ChatAiWriting {
     }
 
     private void replies(boolean refresh) {
+        if (ai.state.replyUnavailable != 0) {
+            ai.error(R.string.ai_replies, ai.state.replyUnavailable, null);
+            return;
+        }
         if (!ai.context()) return;
         long newest = ai.state.newest;
         Runnable retry = () -> replies(true);

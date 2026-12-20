@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">Kết thúc</string>
+    <string name="media_record_title">Lời nhắn thoại</string>
+    <string name="media_record_subtitle">Một lời nói, gần nhau thêm một chút.</string>
+    <string name="media_record_ready">Nhấn ghi âm để bắt đầu.</string>
+    <string name="media_record_start">Bắt đầu ghi</string>
+    <string name="media_record_send">Gửi lời nhắn</string>
+    <string name="media_record_close">Đóng ghi âm</string>
+</resources>

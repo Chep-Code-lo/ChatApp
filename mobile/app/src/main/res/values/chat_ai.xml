@@ -36,6 +36,8 @@
     <string name="ai_save">Lưu cài đặt</string>
     <string name="ai_saved">Đã lưu cài đặt AI</string>
     <string name="ai_replies">Gợi ý trả lời</string>
+    <string name="ai_reply_needs_text">Gợi ý trả lời chỉ dùng được khi tin nhắn mới nhất là văn bản.</string>
+    <string name="ai_reply_excluded">AI không thể dùng tin nhắn mới nhất. Tin chuyển tiếp hoặc nội dung chưa được phép chia sẻ sẽ được bỏ qua.</string>
     <string name="ai_draft_empty">Nhập bản nháp vào ô soạn tin để AI chỉnh sửa.</string>
     <string name="ai_original">Bản gốc</string>
     <string name="ai_draft_only">Chỉ bản nháp này sẽ được gửi để xử lý. Bạn tự quyết định khi nào gửi tin.</string>
@@ -57,10 +59,10 @@
     <string name="ai_check_semantic">Cho phép AI phân tích thêm tin này</string>
     <string name="ai_block">Mở hồ sơ để chặn người gửi</string>
     <string name="ai_unread">Tin nhắn chưa đọc khi mở chat</string>
-    <string name="ai_today">Hôm nay</string>
+    <string name="ai_today">Hôm nay (UTC+7)</string>
     <string name="ai_last50">50 tin nhắn gần nhất</string>
     <string name="ai_last100">100 tin nhắn gần nhất</string>
-    <string name="ai_dates">Chọn khoảng ngày</string>
+    <string name="ai_dates">Chọn khoảng ngày (UTC+7)</string>
     <string name="ai_related">Liên quan đến tôi</string>
     <string name="ai_no_unread">Không có mốc tin chưa đọc khi mở chat. Hãy chọn phạm vi khác.</string>
     <plurals name="ai_scope">

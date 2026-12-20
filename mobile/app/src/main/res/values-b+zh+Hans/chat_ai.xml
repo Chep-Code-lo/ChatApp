@@ -36,6 +36,8 @@
     <string name="ai_save">保存设置</string>
     <string name="ai_saved">AI 设置已保存</string>
     <string name="ai_replies">生成回复建议</string>
+    <string name="ai_reply_needs_text">只有最新消息为文字时，才能提供回复建议。</string>
+    <string name="ai_reply_excluded">AI 无法使用最新消息。转发的消息和未经允许分享的内容不参与处理。</string>
     <string name="ai_draft_empty">在输入框中输入草稿，即可使用 AI 编辑。</string>
     <string name="ai_original">原文</string>
     <string name="ai_draft_only">只会处理这份草稿。由你决定何时发送。</string>
@@ -57,10 +59,10 @@
     <string name="ai_check_semantic">允许 AI 进一步分析这条消息</string>
     <string name="ai_block">打开个人资料以屏蔽发送者</string>
     <string name="ai_unread">打开聊天时的未读消息</string>
-    <string name="ai_today">今天</string>
+    <string name="ai_today">今天 (UTC+7)</string>
     <string name="ai_last50">最近 50 条消息</string>
     <string name="ai_last100">最近 100 条消息</string>
-    <string name="ai_dates">选择日期范围</string>
+    <string name="ai_dates">选择日期范围 (UTC+7)</string>
     <string name="ai_related">与我相关</string>
     <string name="ai_no_unread">未记录本次打开聊天时的未读范围。请选择其他范围。</string>
     <plurals name="ai_scope">

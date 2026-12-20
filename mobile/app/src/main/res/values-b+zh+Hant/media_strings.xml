@@ -66,13 +66,6 @@
     <string name="media_speaker_off">聽筒</string>
     <string name="media_call_other_audio">音訊裝置</string>
     <string name="media_call_audio_error">無法切換通話音訊輸出，請再試一次。</string>
-    <string name="media_end_call">掛斷</string>
-    <string name="media_record_title">語音訊息</string>
-    <string name="media_record_subtitle">熟悉的聲音，拉近彼此的距離。</string>
-    <string name="media_record_ready">輕觸「開始錄音」即可開始。</string>
-    <string name="media_record_start">開始錄音</string>
-    <string name="media_record_send">傳送訊息</string>
-    <string name="media_record_close">關閉錄音工具</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">允許使用麥克風</string>
     <string name="media_cancel">稍後再說</string>

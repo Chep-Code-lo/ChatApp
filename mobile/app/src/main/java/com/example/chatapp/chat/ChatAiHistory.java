@@ -5,6 +5,7 @@ import com.example.chatapp.R;
 import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
@@ -17,6 +18,8 @@ import org.json.JSONObject;
 
 /** Only server-authorized source ids are passed to the existing in-room history navigator. */
 final class ChatAiHistory {
+    // The backend interprets TODAY, summary timestamps and relative RAG dates in Vietnam.
+    private static final ZoneId CHAT_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final ChatAi ai;
     private final LongConsumer locate;
     private MaterialDatePicker<androidx.core.util.Pair<Long, Long>> dates;
@@ -45,20 +48,23 @@ final class ChatAiHistory {
         summary("UNREAD", 200, Map.of("unreadToken", ai.state.unreadToken), false);
     }
 
+    // MaterialDatePicker encodes a calendar day at UTC midnight, not at the device's midnight.
+    static Map<String, String> summaryRange(long firstDay, long lastDay) {
+        LocalDate first = Instant.ofEpochMilli(firstDay).atZone(ZoneOffset.UTC).toLocalDate();
+        LocalDate last = Instant.ofEpochMilli(lastDay).atZone(ZoneOffset.UTC).toLocalDate();
+        return Map.of("start", first.atStartOfDay(CHAT_ZONE).toInstant().toString(),
+                "end", last.plusDays(1).atStartOfDay(CHAT_ZONE).toInstant().toString());
+    }
+
     private void dateRange() {
         if (ai.host.getSupportFragmentManager().isStateSaved()) return;
         var constraints = new com.google.android.material.datepicker.CalendarConstraints.Builder()
                 .setValidator(com.google.android.material.datepicker.DateValidatorPointBackward.before(
-                        MaterialDatePicker.todayInUtcMilliseconds())).build();
+                        LocalDate.now(CHAT_ZONE).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())).build();
         dates = MaterialDatePicker.Builder.dateRangePicker().setTitleText(R.string.ai_dates)
                 .setCalendarConstraints(constraints).build();
-        dates.addOnPositiveButtonClickListener(range -> {
-            ZoneId local = ZoneId.systemDefault();
-            var first = Instant.ofEpochMilli(range.first).atZone(ZoneOffset.UTC).toLocalDate();
-            var last = Instant.ofEpochMilli(range.second).atZone(ZoneOffset.UTC).toLocalDate();
-            summary("DATE_RANGE", 200, Map.of("start", first.atStartOfDay(local).toInstant().toString(),
-                    "end", last.plusDays(1).atStartOfDay(local).toInstant().toString()), false);
-        });
+        dates.addOnPositiveButtonClickListener(range ->
+                summary("DATE_RANGE", 200, summaryRange(range.first, range.second), false));
         dates.show(ai.host.getSupportFragmentManager(), "ai-dates");
     }
 

@@ -110,9 +110,12 @@ public class AiContextRepository {
         var rows = query.query(this::line).list();
         if (anchor != null && (rows.isEmpty() || rows.getFirst().id() != anchor)) {
             checkAccess(user, chat);
-            boolean exists = jdbc.sql("SELECT id FROM messages WHERE id=? AND conversation_id=? AND type='TEXT'")
+            boolean inChat = jdbc.sql("SELECT id FROM messages WHERE id=? AND conversation_id=?")
                     .params(anchor, chat).query(Long.class).optional().isPresent();
-            throw exists ? consent() : denied();
+            if (!inChat) throw denied();
+            // Consent of the caller has passed. Do not disclose another member's settings
+            // or silently reply to an earlier message when this one is excluded.
+            return new Window(List.of(), false);
         }
         return window(user, chat, rows, limit);
     }

@@ -1,5 +1,7 @@
 package com.example.chatapp.chat;
 
+import com.example.chatapp.R;
+import java.time.Instant;
 import java.util.HashSet;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -33,6 +35,36 @@ public class ChatAiStateTest {
         state.snapshot("other", 5);
         state.bind(new Object(), 18);
         assertNull(state.unreadToken);
+    }
+
+    @Test public void repliesStayOnTheNewestMessageEvenWhenItIsExcluded() {
+        ChatAiState state = new ChatAiState();
+        Object owner = new Object();
+        state.bind(owner, 31);
+        state.receive(1, "TEXT", false);
+        long id = 1;
+        for (String type : new String[]{"IMAGE", "VOICE", "VIDEO", "FILE"}) {
+            state.receive(++id, type, false);
+            state.receive(1, "TEXT", false);
+            assertEquals(id, state.newest);
+            assertEquals(R.string.ai_reply_needs_text, state.replyUnavailable);
+        }
+        state.receive(++id, "TEXT", true);
+        assertEquals(R.string.ai_reply_excluded, state.replyUnavailable);
+        state.receive(++id, "TEXT", false);
+        assertEquals(0, state.replyUnavailable);
+        state.receive(++id, "IMAGE", false);
+        state.bind(owner, 32);
+        assertEquals(0, state.newest);
+        assertEquals(0, state.replyUnavailable);
+    }
+
+    @Test public void dateRangeUsesVietnamCalendarDaysWithAnExclusiveEnd() {
+        long day = Instant.parse("2026-12-31T00:00:00Z").toEpochMilli();
+        var range = ChatAiHistory.summaryRange(day, day);
+        assertEquals("2026-12-30T17:00:00Z", range.get("start"));
+        assertEquals("2026-12-31T17:00:00Z", range.get("end"));
+        assertEquals("2027-01-01T17:00:00Z", ChatAiHistory.summaryRange(day, day + 86_400_000L).get("end"));
     }
 
     @Test public void modesCoverEachDraftOperationExactlyOnce() {

@@ -66,13 +66,6 @@
     <string name="media_speaker_off">受話口</string>
     <string name="media_call_other_audio">オーディオ機器</string>
     <string name="media_call_audio_error">通話の音声出力を切り替えられませんでした。もう一度お試しください。</string>
-    <string name="media_end_call">通話を終了</string>
-    <string name="media_record_title">ボイスメッセージ</string>
-    <string name="media_record_subtitle">聞き慣れた声で、もっと身近に。</string>
-    <string name="media_record_ready">「録音開始」をタップしてください。</string>
-    <string name="media_record_start">録音開始</string>
-    <string name="media_record_send">メッセージを送信</string>
-    <string name="media_record_close">レコーダーを閉じる</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">マイクの使用を許可</string>
     <string name="media_cancel">後で</string>

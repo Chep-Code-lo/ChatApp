@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">掛斷</string>
+    <string name="media_record_title">語音訊息</string>
+    <string name="media_record_subtitle">熟悉的聲音，拉近彼此的距離。</string>
+    <string name="media_record_ready">輕觸「開始錄音」即可開始。</string>
+    <string name="media_record_start">開始錄音</string>
+    <string name="media_record_send">傳送訊息</string>
+    <string name="media_record_close">關閉錄音工具</string>
+</resources>

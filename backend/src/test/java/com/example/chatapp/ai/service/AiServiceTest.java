@@ -102,6 +102,17 @@ class AiServiceTest {
     }
 
     @Test
+    void anIneligibleMessageIsNotAConsentPromptAndNeverReachesTheProvider() {
+        when(repo.recent(eq(7L), eq(42L), eq(52L), anyInt())).thenReturn(new Window(List.of(), false));
+        assertEquals("AI_CONTEXT_EMPTY", assertThrows(ApiException.class,
+                () -> ai.replies(7, 42, new Replies(52L, "AUTO", false))).getCode());
+        assertEquals("AI_CONTEXT_EMPTY", assertThrows(ApiException.class,
+                () -> ai.ask(7, 42, new Ask("What does this mean?", "en", false, 52L))).getCode());
+        verify(provider, never()).call(anyLong(), anyString(), anyString(), anyString(), any(),
+                anyBoolean(), any(), any());
+    }
+
+    @Test
     void repliesAreShortDistinctAndNeverAnswerAnEarlierMessageInsteadOfASensitiveAnchor() {
         when(repo.recent(7,42,52L,8)).thenReturn(window,
                 new Window(List.of(first,line(52,"OTP 123456")),false));

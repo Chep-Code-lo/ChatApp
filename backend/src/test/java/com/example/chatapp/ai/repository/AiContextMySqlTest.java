@@ -36,6 +36,8 @@ class AiContextMySqlTest {
             config.setJdbcUrl(System.getenv("AI_TEST_DB_URL"));
             config.setUsername(System.getenv("AI_TEST_DB_USER"));
             config.setPassword(System.getenv("AI_TEST_DB_PASSWORD"));
+            // Match the application pool even when MySQL inherits a non-UTC system zone.
+            config.setConnectionInitSql("SET time_zone = '+00:00'");
             config.setMaximumPoolSize(8);
             return new HikariDataSource(config);
         }
@@ -89,6 +91,31 @@ class AiContextMySqlTest {
                 """).params(chat, viewer).update();
         assertEquals("AI_ACCESS_DENIED", error(() -> repo.recheck(viewer, chat, updated, revision)));
         assertEquals("AI_ACCESS_DENIED", error(() -> repo.search(viewer, chat, "lịch họp", 5)));
+    }
+
+    @Test
+    void anExcludedAnchorNeverFallsBackToAnEarlierMessageOrAsksTheViewerToOptInAgain() {
+        long source = message(chat, author, "Eligible earlier text");
+        for (String type : List.of("IMAGE", "VIDEO", "FILE", "VOICE")) {
+            long attachment = insert("""
+                    INSERT INTO messages(conversation_id,sender_id,client_message_id,type)
+                    VALUES (?,?,UUID(),?)
+                    """, chat, author, type);
+            assertTrue(repo.recent(viewer, chat, attachment, 8).lines().isEmpty(), type);
+            assertEquals("AI_ACCESS_DENIED", error(() -> repo.recent(viewer, other, attachment, 8)));
+        }
+        long forwarded = insert("""
+                INSERT INTO messages(conversation_id,sender_id,client_message_id,original_text,forwarded_from_message_id)
+                VALUES (?,?,UUID(),'copy',?)
+                """, chat, author, source);
+        assertTrue(repo.recent(viewer, chat, forwarded, 8).lines().isEmpty());
+        long mine = message(chat, viewer, "Still eligible");
+        long unshared = message(chat, author, "Private");
+        repo.save(author, true, false, "vi");
+        assertEquals(List.of(mine), ids(repo.recent(viewer, chat, mine, 8)));
+        assertTrue(repo.recent(viewer, chat, unshared, 8).lines().isEmpty());
+        repo.save(viewer, false, false, "vi");
+        assertEquals("AI_CONSENT_REQUIRED", error(() -> repo.recent(viewer, chat, unshared, 8)));
     }
 
     @Test

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">End call</string>
+    <string name="media_record_title">Voice message</string>
+    <string name="media_record_subtitle">A familiar voice brings you closer.</string>
+    <string name="media_record_ready">Tap Start recording to begin.</string>
+    <string name="media_record_start">Start recording</string>
+    <string name="media_record_send">Send message</string>
+    <string name="media_record_close">Close recorder</string>
+</resources>

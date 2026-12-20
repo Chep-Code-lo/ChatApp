@@ -38,6 +38,8 @@
     <string name="ai_save">Enregistrer les paramètres</string>
     <string name="ai_saved">Paramètres de l’IA enregistrés</string>
     <string name="ai_replies">Suggérer des réponses</string>
+    <string name="ai_reply_needs_text">Le dernier message doit être un texte pour obtenir des suggestions de réponse.</string>
+    <string name="ai_reply_excluded">L’IA ne peut pas utiliser le dernier message. Les messages transférés et les contenus sans autorisation de partage sont exclus.</string>
     <string name="ai_draft_empty">Saisissez un brouillon pour le modifier avec l’IA.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Seul ce brouillon sera traité. Vous décidez quand l’envoyer.</string>
@@ -59,10 +61,10 @@
     <string name="ai_check_semantic">Autoriser l’IA à approfondir l’analyse de ce message</string>
     <string name="ai_block">Ouvrir le profil pour bloquer l’expéditeur</string>
     <string name="ai_unread">Messages non lus à l’ouverture de la discussion</string>
-    <string name="ai_today">Aujourd’hui</string>
+    <string name="ai_today">Aujourd’hui (UTC+7)</string>
     <string name="ai_last50">50 derniers messages</string>
     <string name="ai_last100">100 derniers messages</string>
-    <string name="ai_dates">Choisir une période</string>
+    <string name="ai_dates">Choisir une période (UTC+7)</string>
     <string name="ai_related">Ce qui me concerne</string>
     <string name="ai_no_unread">La liste des messages non lus à l’ouverture est indisponible pour cette session. Choisissez une autre période.</string>
     <plurals name="ai_scope">

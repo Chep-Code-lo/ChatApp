@@ -67,13 +67,6 @@
     <string name="media_speaker_off">Hörer</string>
     <string name="media_call_other_audio">Audiogerät</string>
     <string name="media_call_audio_error">Audioausgabe konnte nicht gewechselt werden. Versuche es erneut.</string>
-    <string name="media_end_call">Auflegen</string>
-    <string name="media_record_title">Sprachnachricht</string>
-    <string name="media_record_subtitle">Eine vertraute Stimme schafft Nähe.</string>
-    <string name="media_record_ready">Tippe auf „Aufnahme starten“, um zu beginnen.</string>
-    <string name="media_record_start">Aufnahme starten</string>
-    <string name="media_record_send">Nachricht senden</string>
-    <string name="media_record_close">Rekorder schließen</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">Mikrofonzugriff erlauben</string>
     <string name="media_cancel">Jetzt nicht</string>

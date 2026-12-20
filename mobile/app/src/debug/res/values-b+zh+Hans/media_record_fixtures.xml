@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">挂断</string>
+    <string name="media_record_title">语音消息</string>
+    <string name="media_record_subtitle">熟悉的声音，拉近彼此的距离。</string>
+    <string name="media_record_ready">点按“开始录音”即可开始。</string>
+    <string name="media_record_start">开始录音</string>
+    <string name="media_record_send">发送消息</string>
+    <string name="media_record_close">关闭录音机</string>
+</resources>

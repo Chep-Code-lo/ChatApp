@@ -122,8 +122,8 @@ public class AiService {
         Prefs prefs = permission(user, "SMART_REPLY");
         String language = language(request.language(), true);
         var window = repository.recent(user, chat, request.messageId(), config.smartReplyContextMessages());
-        var evidence = select(user, window, false, 0);
         if (window.lines().isEmpty()) throw empty();
+        var evidence = select(user, window, false, 0);
         if (evidence.lines().isEmpty() || !window.lines().getLast().equals(evidence.lines().getLast())) throw privateText();
         return infer(user, prefs, "SMART_REPLY", chat, evidence, "recent", """
                 Suggest exactly three distinct short replies to the last message from the perspective of me.
@@ -180,7 +180,10 @@ public class AiService {
         Window window = anchored
                 ? repository.recent(user, chat, request.messageId(), config.ragTopK())
                 : repository.search(user, chat, question, config.ragTopK());
-        if (window.lines().isEmpty()) return new Answer("", "NOT_FOUND", List.of(), false);
+        if (window.lines().isEmpty()) {
+            if (anchored) throw empty();
+            return new Answer("", "NOT_FOUND", List.of(), false);
+        }
         var evidence = select(user, window, true, json.writeValueAsBytes(question).length);
         if (evidence.lines().isEmpty()) throw empty();
         if (anchored && evidence.lines().getLast().id() != request.messageId()) throw privateText();

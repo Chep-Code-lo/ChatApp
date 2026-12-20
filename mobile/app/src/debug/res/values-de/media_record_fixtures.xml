@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">Auflegen</string>
+    <string name="media_record_title">Sprachnachricht</string>
+    <string name="media_record_subtitle">Eine vertraute Stimme schafft Nähe.</string>
+    <string name="media_record_ready">Tippe auf „Aufnahme starten“, um zu beginnen.</string>
+    <string name="media_record_start">Aufnahme starten</string>
+    <string name="media_record_send">Nachricht senden</string>
+    <string name="media_record_close">Rekorder schließen</string>
+</resources>

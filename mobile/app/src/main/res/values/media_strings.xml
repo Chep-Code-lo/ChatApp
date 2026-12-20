@@ -66,13 +66,6 @@
     <string name="media_speaker_off">Loa thoại</string>
     <string name="media_call_other_audio">Thiết bị âm thanh</string>
     <string name="media_call_audio_error">Không thể đổi âm thanh cuộc gọi. Hãy thử lại.</string>
-    <string name="media_end_call">Kết thúc</string>
-    <string name="media_record_title">Lời nhắn thoại</string>
-    <string name="media_record_subtitle">Một lời nói, gần nhau thêm một chút.</string>
-    <string name="media_record_ready">Nhấn ghi âm để bắt đầu.</string>
-    <string name="media_record_start">Bắt đầu ghi</string>
-    <string name="media_record_send">Gửi lời nhắn</string>
-    <string name="media_record_close">Đóng ghi âm</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">Cho phép truy cập microphone</string>
     <string name="media_cancel">Để sau</string>

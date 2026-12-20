@@ -70,14 +70,7 @@
     <string name="media_speaker_off">Earpiece</string>
     <string name="media_call_other_audio">Audio device</string>
     <string name="media_call_audio_error">Could not change call audio. Please try again.</string>
-    <string name="media_end_call">End call</string>
 
-    <string name="media_record_title">Voice message</string>
-    <string name="media_record_subtitle">A familiar voice brings you closer.</string>
-    <string name="media_record_ready">Tap Start recording to begin.</string>
-    <string name="media_record_start">Start recording</string>
-    <string name="media_record_send">Send message</string>
-    <string name="media_record_close">Close recorder</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">Allow microphone access</string>
     <string name="media_cancel">Not now</string>

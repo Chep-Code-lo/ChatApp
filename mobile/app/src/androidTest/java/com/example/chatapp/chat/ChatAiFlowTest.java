@@ -42,7 +42,7 @@ public class ChatAiFlowTest {
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
     private final List<String> log = new CopyOnWriteArrayList<>();
     private ActivityScenario<ChatConversationActivity> screen;
-    private volatile boolean timeout;
+    private volatile boolean timeout, failSettings, excluded;
     private volatile CountDownLatch pendingRewrite;
     private final Context context = new ContextWrapper(runner.getTargetContext().getApplicationContext()) {
         @Override public void startActivity(Intent intent) {}
@@ -144,6 +144,29 @@ public class ChatAiFlowTest {
         text(context.getString(R.string.ai_replies), true);
         text(context.getString(R.string.ai_consent), false);
         assertFalse(log.stream().anyMatch(r -> r.contains("/ai/replies")));
+    }
+
+    @Test public void failedSavePreservesExistingOptInButFailedOptOutStillStopsRequests() {
+        failSettings = true;
+        for (boolean revoke : new boolean[]{false, true}) {
+            button(R.id.chatAiMenu);
+            text(context.getString(R.string.ai_settings), true);
+            if (revoke) text(context.getString(R.string.ai_context), true);
+            text(context.getString(R.string.ai_save), true);
+            text(context.getString(R.string.ai_busy), false);
+            assertEquals(!revoke, context.getSharedPreferences("assistant_options", Context.MODE_PRIVATE)
+                    .getBoolean("870021.88107.context", false));
+            text(context.getString(R.string.chat_close), true);
+        }
+    }
+
+    @Test public void unsharedMessageDoesNotSendUserBackToConsentSettings() {
+        excluded = true;
+        button(R.id.chatAiWrite);
+        text(context.getString(R.string.ai_replies), true);
+        text(context.getString(R.string.ai_reply_excluded), false);
+        assertEquals(1, log.stream().filter(r -> r.contains("/ai/replies")).count());
+        assertFalse(log.stream().anyMatch(r -> r.contains("/ai/settings")));
     }
 
     @Test public void smartReplyInsertsAndLeavesExistingDraft() {
@@ -282,6 +305,11 @@ public class ChatAiFlowTest {
                 else json = "{\"result\":\"Revised draft\",\"mode\":\"CORRECT_GRAMMAR\"}";
                 break;
             case "/conversations/88107/ai/replies":
+                if (excluded) {
+                    status = 422;
+                    json = "{\"error\":{\"code\":\"AI_CONTEXT_EMPTY\"}}";
+                    break;
+                }
                 json = "{\"suggestions\":[{\"text\":\"A\"},{\"text\":\"Suggestion B\"},{\"text\":\"C\"}]}";
                 break;
             case "/conversations/88107/ai/summary":
@@ -293,7 +321,12 @@ public class ChatAiFlowTest {
             case "/messages/42/ai/safety-check":
                 json = "{\"riskLevel\":\"HIGH\",\"analysisMode\":\"LOCAL\",\"explanation\":\"Local fixture\"}";
                 break;
-            case "/ai/settings": json = "{\"languages\":[\"en\"],\"enabled\":true}"; break;
+            case "/ai/settings":
+                if (failSettings && request.method().equals("PUT")) {
+                    status = 503;
+                    json = "{\"error\":{\"code\":\"AI_PROVIDER_UNAVAILABLE\"}}";
+                } else json = "{\"languages\":[\"en\"],\"enabled\":true}";
+                break;
             default: status = 404; json = "{}";
         }
         return new Response.Builder().request(request).code(status).protocol(Protocol.HTTP_1_1)

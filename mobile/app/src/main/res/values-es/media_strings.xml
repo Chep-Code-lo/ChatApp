@@ -68,13 +68,6 @@
     <string name="media_speaker_off">Auricular</string>
     <string name="media_call_other_audio">Dispositivo de audio</string>
     <string name="media_call_audio_error">No se pudo cambiar la salida de audio de la llamada. Inténtalo de nuevo.</string>
-    <string name="media_end_call">Colgar</string>
-    <string name="media_record_title">Mensaje de voz</string>
-    <string name="media_record_subtitle">Una voz familiar te hace sentir más cerca.</string>
-    <string name="media_record_ready">Toca Iniciar grabación para empezar.</string>
-    <string name="media_record_start">Iniciar grabación</string>
-    <string name="media_record_send">Enviar mensaje</string>
-    <string name="media_record_close">Cerrar grabadora</string>
     <string name="media_item_metadata">%1$s · %2$s</string>
     <string name="media_record_permission_title">Permitir acceso al micrófono</string>
     <string name="media_cancel">Ahora no</string>

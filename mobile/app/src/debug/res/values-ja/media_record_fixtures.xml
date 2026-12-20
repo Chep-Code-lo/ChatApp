@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_end_call">通話を終了</string>
+    <string name="media_record_title">ボイスメッセージ</string>
+    <string name="media_record_subtitle">聞き慣れた声で、もっと身近に。</string>
+    <string name="media_record_ready">「録音開始」をタップしてください。</string>
+    <string name="media_record_start">録音開始</string>
+    <string name="media_record_send">メッセージを送信</string>
+    <string name="media_record_close">レコーダーを閉じる</string>
+</resources>

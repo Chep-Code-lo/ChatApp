@@ -38,6 +38,8 @@
     <string name="ai_save">Guardar ajustes</string>
     <string name="ai_saved">Ajustes de IA guardados</string>
     <string name="ai_replies">Sugerir respuestas</string>
+    <string name="ai_reply_needs_text">Para sugerir respuestas, el último mensaje debe ser de texto.</string>
+    <string name="ai_reply_excluded">La IA no puede usar el último mensaje. Se excluyen los mensajes reenviados y el contenido sin permiso para compartir.</string>
     <string name="ai_draft_empty">Escribe un borrador para editarlo con IA.</string>
     <string name="ai_original">Original</string>
     <string name="ai_draft_only">Solo se procesará este borrador. Tú decides cuándo enviarlo.</string>
@@ -59,10 +61,10 @@
     <string name="ai_check_semantic">Permitir que la IA analice este mensaje con más detalle</string>
     <string name="ai_block">Abrir el perfil para bloquear al remitente</string>
     <string name="ai_unread">Mensajes sin leer al abrir el chat</string>
-    <string name="ai_today">Hoy</string>
+    <string name="ai_today">Hoy (UTC+7)</string>
     <string name="ai_last50">Últimos 50 mensajes</string>
     <string name="ai_last100">Últimos 100 mensajes</string>
-    <string name="ai_dates">Elegir un intervalo de fechas</string>
+    <string name="ai_dates">Elegir un intervalo de fechas (UTC+7)</string>
     <string name="ai_related">Lo que me concierne</string>
     <string name="ai_no_unread">No hay datos sobre los mensajes sin leer al inicio de esta sesión. Elige otro período.</string>
     <plurals name="ai_scope">

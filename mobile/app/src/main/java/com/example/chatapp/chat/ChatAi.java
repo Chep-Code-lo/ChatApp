@@ -91,7 +91,12 @@ final class ChatAi {
         sheet.loading(title);
         requests.send(endpoint, method, args, (json, error) -> {
             if (error != null) {
-                error(title, ChatAiRequests.message(error), retry);
+                int message = ChatAiRequests.message(error);
+                if (title == R.string.ai_replies && message == R.string.ai_empty) {
+                    error(title, R.string.ai_reply_excluded, null);
+                } else {
+                    error(title, message, retry);
+                }
             } else {
                 done.accept(json);
             }
@@ -111,7 +116,8 @@ final class ChatAi {
         if (!host.foreground || host.sessionIdentity() == null) return;
         long previous = state.newest;
         for (JSONObject message : data) {
-            state.newest = Math.max(state.newest, ChatData.id(message, "messageId"));
+            state.receive(ChatData.id(message, "messageId"), message.optString("type"),
+                    !message.isNull("forwardedFrom"));
         }
         if (state.newest > previous) writing.invalidateReplies();
     }
