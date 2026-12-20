@@ -1,5 +1,9 @@
 package com.example.chatapp.chat;
 
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -87,6 +91,7 @@ public class ChatReplyFlowTest {
                 assertTrue(latest.findViewById(R.id.chatMessageBubble).performLongClick());
                 return true;
             });
+            onView(withText(R.string.chat_message_reply)).inRoot(isDialog()).perform(click());
             await(screen, "reply preview", activity -> {
                 if (!activity.findViewById(R.id.chatReplyPanel).isShown()) return false;
                 assertTrue(activity.<TextView>findViewById(R.id.chatReplySender).getText().toString().contains("Lan"));
@@ -101,6 +106,7 @@ public class ChatReplyFlowTest {
                 assertTrue(latest.findViewById(R.id.chatMessageBubble).performLongClick());
                 return true;
             });
+            onView(withText(R.string.chat_message_reply)).inRoot(isDialog()).perform(click());
             if (!group) screen.recreate();
             await(screen, "send selected reply", activity -> {
                 if (!activity.findViewById(R.id.chatReplyPanel).isShown()

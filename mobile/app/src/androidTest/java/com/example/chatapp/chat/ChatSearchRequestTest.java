@@ -58,16 +58,19 @@ public class ChatSearchRequestTest {
         assertNull(request.url().fragment());
     }
 
-    @Test public void bothRoutesEncodeRawQueryValuesExactlyOnceAndRegisterTheActualCall() throws Exception {
+    @Test public void searchesEncodeRawQueryValuesExactlyOnceAndRegisterTheActualCall() throws Exception {
         List<Call> registered = new ArrayList<>();
         assertFalse(data.getConversations(" " + KEYWORD + "\n", CURSOR, registered::add).getBoolean("hasMore"));
         data.searchMessages(9007199254740993L, KEYWORD, CURSOR, registered::add);
-        assertEquals(2, calls.size());
-        assertEquals(2, registered.size());
+        data.searchUsers(" " + KEYWORD + " ", CURSOR, registered::add);
+        assertEquals(3, calls.size());
+        assertEquals(3, registered.size());
         assertSame(calls.get(0), registered.get(0));
         assertSame(calls.get(1), registered.get(1));
+        assertSame(calls.get(2), registered.get(2));
         assertSearch(calls.get(0), "/conversations");
         assertSearch(calls.get(1), "/conversations/9007199254740993/messages/search");
+        assertSearch(calls.get(2), "/users/search");
     }
 
     @Test public void firstPagesOmitEmptyFiltersAndCountUnicodeCodePoints() throws Exception {
@@ -84,6 +87,7 @@ public class ChatSearchRequestTest {
         for (String term : List.of(emoji, emoji.repeat(101))) {
             assertThrows(IllegalArgumentException.class, () -> data.getConversations(term, null));
             assertThrows(IllegalArgumentException.class, () -> data.searchMessages(1, term, null));
+            assertThrows(IllegalArgumentException.class, () -> data.searchUsers(term, null, null));
         }
         assertEquals(3, calls.size());
     }
@@ -94,6 +98,7 @@ public class ChatSearchRequestTest {
         assertThrows(IllegalArgumentException.class, () -> data.searchMessages(1, null, null, registered::add));
         assertThrows(IllegalArgumentException.class, () -> data.searchMessages(1, "  ", null, registered::add));
         assertThrows(IllegalArgumentException.class, () -> data.searchMessages(1, KEYWORD, "", registered::add));
+        assertThrows(IllegalArgumentException.class, () -> data.searchUsers(" ", null, registered::add));
         assertThrows(IllegalArgumentException.class, () -> data.getConversations(KEYWORD, " \n", registered::add));
         ChatData signedOut = new ChatData(BASE, () -> null, offline);
         assertThrows(IOException.class, () -> signedOut.getConversations(KEYWORD, null, registered::add));
@@ -110,6 +115,7 @@ public class ChatSearchRequestTest {
         }));
         assertTrue(obsolete.get().isCanceled());
         assertThrows(IOException.class, () -> data.getConversations(KEYWORD, null, Call::cancel));
+        assertThrows(IOException.class, () -> data.searchUsers(KEYWORD, null, Call::cancel));
         assertFalse(data.getConversations(KEYWORD, null).getBoolean("hasMore"));
     }
 

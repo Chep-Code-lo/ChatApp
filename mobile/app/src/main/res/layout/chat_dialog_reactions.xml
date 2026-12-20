@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingHorizontal="16dp">
+    <TextView android:id="@+id/chatReactionStatus"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingVertical="12dp" android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/Text.Luma.Body" android:textColor="@color/luma_text" />
+    <ListView android:id="@+id/chatReactionPeople"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:divider="@null" android:visibility="gone" />
+</LinearLayout>

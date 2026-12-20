@@ -36,6 +36,7 @@ import okhttp3.Protocol;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
+import okio.Buffer;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -48,6 +49,8 @@ public class ChatSearchFlowTest {
     private static final String ROOM = "/api/v1/conversations/17";
     private static final String HISTORY = ROOM + "/messages";
     private static final String SEARCH = HISTORY + "/search";
+    private static final String PEOPLE = "/api/v1/users/search";
+    private static final String DIRECT = "/api/v1/conversations/direct";
     private static final String BEFORE = "older+/=";
     private static final String NEXT = "search+/=%";
     private static final String KEYWORD = "needle + 100%";
@@ -119,12 +122,82 @@ public class ChatSearchFlowTest {
         }
     }
 
+    @Test public void peopleSearchPagesAndOpensOnlyTheSelectedDirectOnce() throws Exception {
+        Context context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
+            @Override public void startActivity(Intent intent) {}
+        };
+        OkHttpClient offline = fixtures(false);
+        instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                2, () -> "fixture", List.of(), offline));
+        String phone = "+84901234567";
+        Intent launch = new Intent(context, ChatSearchActivity.class).putExtra("searchPeople", true);
+        try (ActivityScenario<ChatSearchActivity> scenario = ActivityScenario.launch(launch)) {
+            scenario.onActivity(activity -> {
+                EditText input = activity.findViewById(R.id.chatSearchInput);
+                input.setText("obsolete");
+                input.setText(" " + phone + " ");
+                input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+            });
+            await(ChatSearchActivity.class, "people cursor", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                return list.getAdapter().getItemCount() == 1
+                        && activity.findViewById(R.id.chatSearchCount).performClick();
+            });
+            await(ChatSearchActivity.class, "second page of people", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                RecyclerView.ViewHolder hit = list.findViewHolderForAdapterPosition(1);
+                if (hit == null || list.hasPendingAdapterUpdates()) return false;
+                ConversationRow selected = ((ConversationAdapter) list.getAdapter()).getCurrentList().get(1);
+                assertEquals(ChatDirectoryQuery.Source.USERS, selected.source);
+                assertEquals("Lan", selected.title);
+                hit.itemView.performClick();
+                hit.itemView.performClick();
+                return true;
+            });
+            await(ChatConversationActivity.class, "direct room", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatMessagesList);
+                if (list.getAdapter().getItemCount() != 30) return false;
+                activity.finish();
+                return true;
+            });
+        }
+        int pages = 0, opens = 0;
+        for (Request request : requests) {
+            HttpUrl url = request.url();
+            if (PEOPLE.equals(url.encodedPath())) {
+                assertEquals("GET", request.method());
+                assertEquals(phone, url.queryParameter("keyword"));
+                assertEquals(pages == 0 ? null : NEXT, url.queryParameter("cursor"));
+                assertNull(url.queryParameter("q"));
+                assertNull(url.queryParameter("after"));
+                pages++;
+            } else if (DIRECT.equals(url.encodedPath())) {
+                assertEquals("POST", request.method());
+                Buffer body = new Buffer();
+                request.body().writeTo(body);
+                assertEquals("3", new JSONObject(body.readUtf8()).getString("userId"));
+                opens++;
+            } else if (!ROOM.equals(url.encodedPath())) {
+                assertEquals(HISTORY, url.encodedPath());
+            }
+        }
+        assertEquals(2, pages);
+        assertEquals(1, opens);
+    }
+
     private static String summary(String type, String id, int unread) throws JSONException {
         JSONObject row = new JSONObject().put("conversationId", id).put("name", KEYWORD)
                 .put("type", type).put("unreadCount", unread);
         boolean more = "DIRECT".equals(type);
         return new JSONObject().put("items", new JSONArray().put(row)).put("hasMore", more)
                 .put("nextCursor", more ? NEXT : JSONObject.NULL).toString();
+    }
+
+    private static String person(String id, String name, String relationship, String next) throws JSONException {
+        JSONObject row = new JSONObject().put("userId", id).put("displayName", name)
+                .put("relationship", relationship);
+        return new JSONObject().put("items", new JSONArray().put(row)).put("hasMore", next != null)
+                .put("nextCursor", next == null ? JSONObject.NULL : next).toString();
     }
 
     private void search(boolean group) throws Exception {
@@ -249,12 +322,18 @@ public class ChatSearchFlowTest {
                 .put("items", new JSONArray().put(message(53))).toString();
         String hits = new JSONObject().put("hasMore", false).put("nextCursor", JSONObject.NULL)
                 .put("items", new JSONArray().put(message(TARGET)).put(message(3))).toString();
+        String friend = person("1", "An", "FRIEND", NEXT);
+        String stranger = person("3", "Lan", "NONE", null);
         return new OkHttpClient.Builder().addInterceptor(chain -> {
             Request request = chain.request();
             requests.add(request);
             HttpUrl url = request.url();
             String response = null;
-            if (ROOM.equals(url.encodedPath())) response = detail.toString();
+            if (ROOM.equals(url.encodedPath()) || DIRECT.equals(url.encodedPath())) response = detail.toString();
+            if (PEOPLE.equals(url.encodedPath())) {
+                if (url.queryParameter("cursor") == null) response = friend;
+                else if (NEXT.equals(url.queryParameter("cursor"))) response = stranger;
+            }
             if (SEARCH.equals(url.encodedPath())) {
                 if (url.queryParameter("cursor") == null) response = first;
                 else if (NEXT.equals(url.queryParameter("cursor"))) response = hits;

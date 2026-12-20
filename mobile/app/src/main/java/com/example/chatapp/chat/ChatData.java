@@ -181,6 +181,11 @@ final class ChatData {
         return searchPage(CONVERSATIONS, normalizeKeyword(keyword, false), cursor, register);
     }
 
+    JSONObject searchUsers(String keyword, String cursor, Consumer<Call> register)
+            throws IOException, JSONException {
+        return searchPage("/users/search", normalizeKeyword(keyword, true), cursor, register);
+    }
+
     JSONObject openDirectConversation(long userId) throws IOException, JSONException {
         if (userId <= 0) {
             throw new IllegalArgumentException("Invalid user ID");
@@ -258,11 +263,14 @@ final class ChatData {
     }
 
     private static JSONObject messageBody(String clientMessageId, String type) throws JSONException {
-        if (clientMessageId == null
-                || !UUID.fromString(clientMessageId).toString().equalsIgnoreCase(clientMessageId)) {
-            throw new IllegalArgumentException("Invalid client message ID");
+        return new JSONObject().put("clientMessageId", clientId(clientMessageId)).put("type", type);
+    }
+
+    private static String clientId(String id) {
+        if (id == null || !UUID.fromString(id).toString().equalsIgnoreCase(id)) {
+            throw new IllegalArgumentException("Invalid client ID");
         }
-        return new JSONObject().put("clientMessageId", clientMessageId).put("type", type);
+        return id;
     }
 
     JSONObject sendTextMessage(long conversationId, String clientMessageId, String text,
@@ -291,7 +299,27 @@ final class ChatData {
     }
 
     private JSONObject postMessage(long conversationId, JSONObject body) throws IOException, JSONException {
-        String path = conversationPath(conversationId) + MESSAGES;
+        return postWithReceipt(conversationPath(conversationId) + MESSAGES, body);
+    }
+
+    JSONObject forward(long messageId, String clientRequestId, List<String> conversationIds)
+            throws IOException, JSONException {
+        if (conversationIds == null || conversationIds.isEmpty() || conversationIds.size() > 5
+                || conversationIds.stream().distinct().count() != conversationIds.size()) {
+            throw new IllegalArgumentException("Expected 1 to 5 unique conversations");
+        }
+        for (String id : conversationIds) {
+            long value = Long.parseLong(id);
+            if (value <= 0 || !Long.toString(value).equals(id)) {
+                throw new IllegalArgumentException("Invalid conversation ID");
+            }
+        }
+        JSONObject body = new JSONObject().put("clientRequestId", clientId(clientRequestId))
+                .put("conversationIds", new JSONArray(conversationIds));
+        return postWithReceipt(messagePath(messageId) + "/forwards", body);
+    }
+
+    private JSONObject postWithReceipt(String path, JSONObject body) throws IOException, JSONException {
         Request request = apiRequest(path).post(jsonBody(body)).build();
         try (Response response = jsonCalls.newCall(request).execute()) {
             if (!response.isSuccessful()) throw parseApiError(response);
@@ -329,6 +357,17 @@ final class ChatData {
 
     JSONObject getMessage(long messageId) throws IOException, JSONException {
         return execute(apiRequest(messagePath(messageId)).get().build());
+    }
+
+    JSONObject getReactions(long messageId, String cursor) throws IOException, JSONException {
+        return searchPage(messagePath(messageId) + "/reactions", "", cursor, null);
+    }
+
+    void changeReaction(long messageId, String emoji) throws IOException, JSONException {
+        String path = messagePath(messageId) + "/reactions/me";
+        if (emoji != null && emoji.isBlank()) throw new IllegalArgumentException("Empty reaction");
+        JSONObject result = emoji == null ? delete(path) : put(path, new JSONObject().put("emoji", emoji));
+        if (result != null) throw new IOException("Expected HTTP 204 for reaction");
     }
 
     private static String messagePath(long messageId) {

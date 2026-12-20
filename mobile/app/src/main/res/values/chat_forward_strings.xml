@@ -1,0 +1,12 @@
+<resources>
+    <string name="chat_forward_count">Đã chọn %1$d/5 cuộc trò chuyện</string>
+    <string name="chat_forward_group">Nhóm · %1$s</string>
+    <string name="chat_forward_direct">Cá nhân · %1$s</string>
+    <string name="chat_forward_more">Tải thêm</string>
+    <string name="chat_forward_max">Chỉ được chọn tối đa 5 cuộc trò chuyện.</string>
+    <string name="chat_forward_sent">Đã chuyển tiếp tin nhắn.</string>
+    <string name="chat_forward_retry">Chưa xác nhận được kết quả. Nhấn Thử lại để kiểm tra và gửi lại an toàn.</string>
+    <string name="chat_forward_limit">Bạn gửi tin quá nhanh. Vui lòng đợi rồi thử lại.</string>
+    <string name="chat_forward_conflict">Mã chuyển tiếp đã được dùng cho yêu cầu khác. Hãy kiểm tra lại tin nhắn.</string>
+    <string name="chat_forward_rejected">Không thể chuyển tiếp. Hãy kiểm tra lại tin nhắn gốc và các cuộc trò chuyện đã chọn.</string>
+</resources>
