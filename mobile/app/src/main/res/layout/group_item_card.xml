@@ -1,21 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp" app:cardBackgroundColor="@color/luma_surface" app:cardCornerRadius="24dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="@color/luma_outline">
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="18dp" android:orientation="vertical">
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
-            <com.google.android.material.card.MaterialCardView android:layout_width="52dp" android:layout_height="52dp" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeWidth="0dp" app:cardBackgroundColor="@color/luma_accent">
-                <androidx.appcompat.widget.AppCompatImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_gravity="center" app:srcCompat="@drawable/lucide_users" app:tint="@color/luma_on_accent" android:importantForAccessibility="no" />
-            </com.google.android.material.card.MaterialCardView>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
-                <TextView android:id="@+id/groupCardName" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:textAppearance="@style/Text.Luma.Body15" android:fontFamily="@font/manrope_bold" />
-                <TextView android:id="@+id/groupCardMembers" android:visibility="gone" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textAppearance="@style/Text.Luma.Caption11" android:textColor="@color/luma_accent_text" />
-            </LinearLayout>
-            <TextView android:id="@+id/groupCardUnread" android:visibility="gone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:paddingEnd="8dp" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_accent_text" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="horizontal" android:gravity="center_vertical">
+    <LinearLayout android:id="@+id/groupOpenConversationButton"
+        android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:paddingVertical="10dp" android:gravity="center_vertical"
+        android:background="?attr/selectableItemBackground" android:focusable="true">
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/groupCardAvatar" android:layout_width="52dp" android:layout_height="52dp"
+            android:scaleType="centerCrop" android:importantForAccessibility="no"
+            app:shapeAppearanceOverlay="@style/Shape.Luma.Avatar" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginHorizontal="12dp" android:orientation="vertical">
+            <TextView android:id="@+id/groupCardName" style="@style/Text.Luma.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="@font/manrope_semibold" android:maxLines="1" android:ellipsize="end" />
+            <TextView android:id="@+id/groupCardPreview" style="@style/Text.Luma.Label"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="4dp" android:textColor="@color/luma_secondary"
+                android:maxLines="1" android:ellipsize="end" />
         </LinearLayout>
-        <TextView android:id="@+id/groupCardPreview" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:maxLines="2" android:ellipsize="end" android:textAppearance="@style/Text.Luma.Label13" android:textColor="@color/luma_secondary" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal">
-            <com.google.android.material.button.MaterialButton android:id="@+id/groupOpenConversationButton" style="@style/Widget.Luma.PrimaryButton" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:text="@string/group_ui_open_chat" app:icon="@drawable/lucide_message_circle" app:iconGravity="textStart" app:iconTint="@color/luma_on_accent" />
-            <com.google.android.material.button.MaterialButton android:id="@+id/groupOpenDetailButton" style="@style/Widget.Luma.OutlinedButton" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginStart="10dp" android:text="@string/group_ui_detail" />
-        </LinearLayout>
+        <TextView android:id="@+id/groupCardUnread" style="@style/Text.Luma.Caption"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:minWidth="22dp" android:minHeight="22dp" android:paddingHorizontal="6dp"
+            android:gravity="center" android:background="@drawable/bg_luma_accent"
+            android:textColor="@color/luma_on_accent" android:visibility="gone" />
     </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/groupOpenDetailButton"
+        android:layout_width="48dp" android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/group_ui_detail" android:padding="14dp"
+        app:srcCompat="@drawable/lucide_chevron_right" app:tint="@color/luma_secondary" />
+</LinearLayout>

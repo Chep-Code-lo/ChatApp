@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/chatReplyPanel" android:visibility="gone"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginHorizontal="16dp" android:layout_marginTop="6dp"
+    android:layout_marginHorizontal="18dp" android:layout_marginTop="8dp"
     android:orientation="horizontal" android:gravity="center_vertical"
     android:background="@drawable/chat_bg_quote" android:accessibilityLiveRegion="polite">
     <LinearLayout android:id="@+id/chatReplyTarget"

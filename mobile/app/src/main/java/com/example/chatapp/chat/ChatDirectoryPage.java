@@ -49,7 +49,7 @@ final class ChatDirectoryPage {
                 decoded.add(conversation(item, preview));
             } else if (source == Source.USERS) {
                 decoded.add(new ConversationRow(source, Type.DIRECT, id(item, "userId"), 0,
-                        item.getString("displayName"), "", "", 0));
+                        item.getString("displayName"), "", "", 0, ChatData.id(item, "avatarFileId")));
             } else {
                 long anchor = id(item, "messageId");
                 if (id(item, "conversationId") != conversation || (i > 0 && anchor >= previous)) {
@@ -62,7 +62,7 @@ final class ChatDirectoryPage {
                     throw new JSONException("Missing sender name");
                 }
                 decoded.add(new ConversationRow(source, type, conversation, anchor,
-                        (String) name, preview.apply(item), time(item), 0));
+                        (String) name, preview.apply(item), time(item), 0, ChatData.id(sender, "avatarFileId")));
                 previous = anchor;
             }
         }
@@ -86,7 +86,8 @@ final class ChatDirectoryPage {
             throw new JSONException("Mismatched last message");
         }
         return new ConversationRow(Source.CONVERSATIONS, type, conversation, 0, item.getString("name"),
-                last == null ? "" : preview.apply(last), time(last), item.getLong("unreadCount"));
+                last == null ? "" : preview.apply(last), time(last), item.getLong("unreadCount"),
+                ChatData.id(item, "avatarFileId"));
     }
 
     private static String time(JSONObject message) {

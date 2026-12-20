@@ -1,0 +1,35 @@
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+        xmlns:app="http://schemas.android.com/apk/res-auto"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:fitsSystemWindows="true" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:gravity="bottom|center_horizontal"
+            android:paddingHorizontal="22dp" android:paddingVertical="32dp">
+            <TextView style="@style/Text.Luma.Label"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:paddingHorizontal="14dp" android:paddingVertical="5dp"
+                android:background="@drawable/bg_luma_chip" android:backgroundTint="@color/white"
+                android:textColor="@color/luma_on_accent" android:text="@string/auth_login_title" />
+            <TextView style="@style/Text.Luma.Title"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:lineHeight="36sp" android:layout_marginTop="16dp"
+                android:textColor="@color/white" android:text="@string/auth_hero_title" />
+            <TextView style="@style/Text.Luma.Body"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:gravity="center" android:layout_marginTop="12dp" android:textSize="14sp"
+                android:textColor="@color/white" android:text="@string/auth_hero_caption" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="30dp" android:orientation="horizontal" android:baselineAligned="false">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/welcomeLogin" style="@style/Widget.Luma.PrimaryButton"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:paddingHorizontal="8dp" android:minHeight="50dp" android:text="@string/auth_login_submit" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/welcomeRegister" style="@style/Widget.Luma.OutlinedButton"
+                    android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                    android:layout_marginStart="14dp" android:paddingHorizontal="8dp" android:minHeight="50dp"
+                    android:text="@string/auth_register_title" android:textColor="@color/luma_accent"
+                    app:strokeColor="@color/luma_accent" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>

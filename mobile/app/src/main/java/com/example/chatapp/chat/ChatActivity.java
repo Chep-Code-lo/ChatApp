@@ -203,19 +203,40 @@ public abstract class ChatActivity extends AppCompatActivity {
         refreshRequester = requester;
     }
 
-    /** Refresh existing controllers only. A push is neither a WS message nor permission to answer. */
-    public static boolean onVerifiedPush(Supplier<String> source, long callId, long conversationId) {
+    private static ChatActivity visibleChat(Supplier<String> source) {
         Session owner = currentSession;
-        if (owner == null || owner.source != source) return false;
+        if (owner == null || owner.source != source) return null;
         ChatActivity screen = owner.visibleScreen();
-        if (screen == null || !screen.usesChatEvents()) return false;
+        return screen != null && screen.usesChatEvents() ? screen : null;
+    }
+
+    /** A socket subscription alone does not mean the user is looking at this message. */
+    public static boolean displaysMessage(Supplier<String> source, JSONObject message) {
+        ChatActivity screen = visibleChat(source);
+        return screen != null && screen.showsConversation(ChatData.id(message, "conversationId"))
+                && ChatData.isTimelineMessage(message);
+    }
+
+    boolean showsConversation(long conversationId) {
+        return false;
+    }
+
+    /** The return value controls whether the system notification can be suppressed. */
+    public static boolean onVerifiedPush(Supplier<String> source, long callId, long conversationId) {
+        ChatActivity screen = visibleChat(source);
+        if (screen == null) return false;
         if (callId > 0) {
+            Session owner = screen.session;
             if (owner.detachedCall != null) owner.detachedCall.changed(callId);
             else screen.calls.changed(callId);
-        } else {
+            return true;
+        }
+        if (conversationId <= 0) return false;
+        // Lists still need the account's REST unread counts. A list refresh doesn't read a room.
+        if (screen instanceof ChatDirectoryActivity || screen instanceof ChatConversationActivity) {
             screen.onConversationChanged(conversationId);
         }
-        return true;
+        return screen.showsConversation(conversationId);
     }
 
     /** Call after updating this login's in-memory supplier, never with the refresh token. */
@@ -327,6 +348,7 @@ public abstract class ChatActivity extends AppCompatActivity {
         calls = new ViewModelProvider(this).get(ChatCallController.class);
         calls.bind(session);
         showInitialScreen(state);
+        bindTab(R.id.navCalls, CallsActivity.class);
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
         bindTab(R.id.navProfile, ProfileActivity.class);
@@ -337,6 +359,17 @@ public abstract class ChatActivity extends AppCompatActivity {
     protected void onSaveInstanceState(@NonNull Bundle state) {
         if (session != null) state.putLong(STATE_ACCOUNT, session.user);
         super.onSaveInstanceState(state);
+    }
+
+    private ChatThumbnails avatars;
+
+    protected final void bindAvatar(android.widget.ImageView target, String name, long fileId) {
+        if (avatars == null) avatars = new ChatThumbnails(session.data, session::isActive);
+        avatars.avatar(target, name, fileId);
+    }
+
+    protected final void bindScreenInsets() {
+        ChatInsets.bind(findViewById(R.id.screenRoot));
     }
 
     private void bindTab(int id, Class<? extends ChatActivity> target) {
@@ -474,6 +507,7 @@ public abstract class ChatActivity extends AppCompatActivity {
             displayed.clear();
         }
         main.removeCallbacksAndMessages(null);
+        if (avatars != null) avatars.close();
         network.shutdownNow();
         super.onDestroy();
     }

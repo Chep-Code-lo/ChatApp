@@ -237,6 +237,7 @@ public final class GroupFriendRequestsActivity extends GroupActivity {
         @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
             PendingRequest row = rows.get(position);
             holder.name.setText(names.getOrDefault(row.peerId, getString(R.string.group_requests_user, row.peerId)));
+            bindAvatar(holder.itemView.findViewById(R.id.groupPersonAvatar), holder.name.getText().toString(), 0);
             holder.detail.setText(fetchingNames.contains(row.peerId)
                     ? getString(R.string.group_ui_loading) : time.format(row.createdAt));
             holder.itemView.setOnClickListener(v -> {

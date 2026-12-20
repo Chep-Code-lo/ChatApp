@@ -14,9 +14,16 @@ final class ConversationRow {
     final String preview;
     final String time;
     final long unread;
+    final long avatarId;
 
     ConversationRow(Source source, Type type, long id, long anchor, String title, String preview,
                     String time, long unread) {
+        this(source, type, id, anchor, title, preview, time, unread, 0);
+    }
+
+    ConversationRow(Source source, Type type, long id, long anchor, String title, String preview,
+                    String time, long unread, long avatarId) {
+        this.avatarId = avatarId;
         this.source = source;
         this.type = type;
         this.id = id;
@@ -33,11 +40,15 @@ final class ConversationRow {
     }
 
     boolean sameContent(ConversationRow other) {
-        return type == other.type && unread == other.unread && title.equals(other.title)
+        return avatarId == other.avatarId && type == other.type && unread == other.unread && title.equals(other.title)
                 && preview.equals(other.preview) && time.equals(other.time);
     }
 
     String badge() {
+        return badge(unread);
+    }
+
+    static String badge(long unread) {
         return unread == 0 ? "" : unread > 99 ? "99+" : Long.toString(unread);
     }
 }

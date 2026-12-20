@@ -226,6 +226,12 @@ final class ChatData {
         return execute(apiRequest(conversationPath(conversationId)).get().build());
     }
 
+    static boolean isTimelineMessage(JSONObject data) {
+        return id(data, "messageId") > 0 && id(data, "conversationId") > 0
+                && id(data.optJSONObject("sender"), "userId") > 0
+                && !data.isNull("type") && data.optJSONArray("attachments") != null;
+    }
+
     // Android JSONObject.optLong can round decimal strings above 2^53.
     static long id(JSONObject object, String field) {
         if (object == null || object.isNull(field)) return 0;

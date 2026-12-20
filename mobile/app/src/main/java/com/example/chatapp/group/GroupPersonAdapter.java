@@ -28,6 +28,9 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     private final Set<Long> selected = new LinkedHashSet<>();
     private final Runnable changed;
     private boolean locked;
+    private GroupActivity host;
+
+    void setHost(GroupActivity host) { this.host = host; }
     private BiConsumer<Long, String> onUnfriend;
 
     void setOnUnfriend(BiConsumer<Long, String> listener) {
@@ -71,7 +74,7 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
                     default: continue;
                 }
             }
-            people.put(id, new Person(id, name, reason, !friendsOnly && "FRIEND".equals(relationship)));
+            people.put(id, new Person(id, name, contact.optLong("avatarFileId"), reason, !friendsOnly && "FRIEND".equals(relationship)));
         }
         // Restored IDs are usable only after the server confirms they are still eligible.
         selected.removeIf(id -> !people.containsKey(id) || people.get(id).reason != 0);
@@ -114,6 +117,8 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     @Override public void onBindViewHolder(@NonNull Holder holder, int position) {
         Person person = visible.get(position);
         holder.name.setText(person.name);
+        if (host != null) host.bindPerson(holder.itemView.findViewById(R.id.groupPersonAvatar),
+                person.name, person.avatarId);
         holder.status.setVisibility(person.reason == 0 ? View.GONE : View.VISIBLE);
         if (person.reason != 0) holder.status.setText(person.reason);
         holder.check.setContentDescription(holder.itemView.getContext().getString(R.string.group_ui_select_person, person.name));
@@ -149,10 +154,12 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     private static final class Person {
         final long id;
         final String name;
+        final long avatarId;
         final int reason;
         final boolean friend;
 
-        Person(long id, String name, int reason, boolean friend) {
+        Person(long id, String name, long avatarId, int reason, boolean friend) {
+            this.avatarId = avatarId;
             this.id = id;
             this.name = name;
             this.reason = reason;

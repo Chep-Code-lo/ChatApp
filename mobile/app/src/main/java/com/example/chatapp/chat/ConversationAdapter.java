@@ -26,8 +26,13 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
 
     private final Consumer<ConversationRow> open;
 
-    ConversationAdapter(Consumer<ConversationRow> open) {
+    private final ChatActivity host;
+    private final Consumer<ConversationRow> hold;
+
+    ConversationAdapter(ChatActivity host, Consumer<ConversationRow> open, Consumer<ConversationRow> hold) {
         super(DIFF);
+        this.host = host;
+        this.hold = hold;
         this.open = open;
     }
 
@@ -41,6 +46,12 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
                 open.accept(getItem(position));
             }
         });
+        if (hold != null) holder.itemView.setOnLongClickListener(view -> {
+            int position = holder.getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+            hold.accept(getItem(position));
+            return true;
+        });
         return holder;
     }
 
@@ -48,11 +59,16 @@ final class ConversationAdapter extends ListAdapter<ConversationRow, Conversatio
     public void onBindViewHolder(Holder holder, int position) {
         ConversationRow row = getItem(position);
         boolean group = row.type == ConversationRow.Type.GROUP;
-        holder.avatar.setImageResource(group ? R.drawable.lucide_users : R.drawable.lucide_user);
+        host.bindAvatar(holder.avatar, row.title, row.avatarId);
         holder.avatar.setContentDescription(holder.itemView.getContext().getString(
                 group ? R.string.group_ui_avatar_description : R.string.chat_contact_photo));
+        boolean calling = host instanceof CallsActivity;
+        holder.itemView.findViewById(R.id.rowPhone).setVisibility(calling ? View.VISIBLE : View.GONE);
+        holder.itemView.findViewById(R.id.rowDetails).setVisibility(calling ? View.GONE : View.VISIBLE);
         holder.title.setText(row.title);
         holder.preview.setText(row.preview);
+        holder.preview.setVisibility(row.preview.isBlank() ? View.GONE : View.VISIBLE);
+        holder.preview.setTextColor(host.getColor(row.unread > 0 ? R.color.luma_text : R.color.luma_secondary));
         holder.time.setText(row.time);
         holder.unread.setText(row.badge());
         holder.unread.setContentDescription(row.unread == 0 ? null

@@ -8,6 +8,7 @@ final class MessageRow {
     final String sender;
     final String body;
     final String time;
+    final String day;
     final boolean playable;
     final String fileId;
     final ChatAttachment attachment;
@@ -32,6 +33,12 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy) {
+        this(id, own, sender, body, time, playable, fileId, reply, attachment, textMessage, forwardedBy, "");
+    }
+
+    MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
+               ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy, String day) {
+        this.day = day;
         this.textMessage = textMessage;
         this.forwardedBy = forwardedBy;
         this.attachment = attachment;
@@ -48,6 +55,7 @@ final class MessageRow {
     }
 
     MessageRow(ChatOutbox.Draft draft, String time) {
+        this.day = MessageDisplay.day(draft.createdAt, java.time.ZoneId.systemDefault());
         this.textMessage = false;
         this.forwardedBy = null;
         this.draft = draft;
@@ -69,7 +77,7 @@ final class MessageRow {
 
     boolean sameContent(MessageRow other) {
         return draft == other.draft && own == other.own && playable == other.playable && sender.equals(other.sender)
-                && body.equals(other.body) && time.equals(other.time) && textMessage == other.textMessage
+                && body.equals(other.body) && day.equals(other.day) && time.equals(other.time) && textMessage == other.textMessage
                 && java.util.Objects.equals(forwardedBy, other.forwardedBy)
                 && java.util.Objects.equals(reply, other.reply)
                 && java.util.Objects.equals(attachment, other.attachment)

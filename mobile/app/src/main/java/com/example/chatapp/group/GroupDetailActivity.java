@@ -472,6 +472,7 @@ public class GroupDetailActivity extends GroupActivity {
             row.name.setText(person.isNull("displayName") ? "" : person.optString("displayName"));
             long target = person.optLong("userId");
             String name = row.name.getText().toString();
+            bindAvatar(row.itemView.findViewById(R.id.groupPersonAvatar), name, person.optLong("avatarFileId"));
             String currentRole = person.optString("role");
             boolean manageable = !name.isBlank() && GroupMemberPolicy.canManageRole(
                     active, accountId(), viewerRole, target, currentRole);
@@ -508,7 +509,7 @@ public class GroupDetailActivity extends GroupActivity {
             role = row.findViewById(R.id.groupPersonHandle);
             remove = row.findViewById(R.id.groupPersonRemoveButton);
             row.findViewById(R.id.groupPersonCheck).setVisibility(View.GONE);
-            ((ImageView) row.findViewById(R.id.groupPersonAvatar)).setImageResource(R.drawable.lucide_user);
+
         }
     }
 }

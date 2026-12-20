@@ -47,6 +47,7 @@ public class GroupCreateActivity extends GroupActivity {
         RecyclerView list = findViewById(R.id.groupMembersRecycler);
         list.setLayoutManager(new LinearLayoutManager(this));
         adapter = new GroupPersonAdapter(state, accountId(), this::renderSelection);
+        adapter.setHost(this);
         list.setAdapter(adapter);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }

@@ -1,46 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/luma_background"
-    android:orientation="vertical"
-    tools:context=".chat.ChatListActivity">
-
-    <include layout="@layout/common_toolbar" />
-
-    <TextView
-        android:id="@+id/chatSearchCount"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingBottom="8dp"
-        android:textAppearance="@style/Text.Luma.Label"
-        android:textColor="@color/luma_secondary" />
-
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/chatSearchList"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            tools:listitem="@layout/chat_item_conversation" />
-
-        <TextView
-            android:id="@+id/chatSearchEmpty"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="32dp"
-            android:text="@string/chat_empty_title"
-            android:textAppearance="@style/Text.Luma.Body"
-            android:textColor="@color/luma_text"
-            android:visibility="gone" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/screenRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/luma_background" android:orientation="vertical" tools:context=".chat.ChatListActivity">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:paddingHorizontal="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatMore" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/common_more" app:srcCompat="@drawable/lucide_ellipsis"/>
+        <Space android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"/>
+        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/actionButton" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:contentDescription="@string/chat_search" app:srcCompat="@drawable/lucide_search"/>
+        <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/chatNew" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="10dp" android:background="@drawable/chat_bg_accent" android:contentDescription="@string/quick_chat" app:srcCompat="@drawable/lucide_plus" app:tint="@color/luma_on_accent"/>
+    </LinearLayout>
+    <HorizontalScrollView android:id="@+id/quickContacts" style="@style/DirectoryStrip" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="10dp" android:clipToPadding="false">
+        <LinearLayout android:id="@+id/contactStrip" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
+    </HorizontalScrollView>
+    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:scrollbars="none" android:clipToPadding="false">
+        <LinearLayout android:id="@+id/chatFilters" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal">
+            <com.google.android.material.button.MaterialButton android:id="@+id/filterAll" style="@style/Widget.Luma.Filter" android:text="@string/chat_all"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/filterDirect" style="@style/Widget.Luma.Filter" android:text="@string/filter_direct"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/filterGroup" style="@style/Widget.Luma.Filter" android:text="@string/chat_groups"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/filterFavorites" style="@style/Widget.Luma.Filter" android:text="@string/filter_favorites"/>
+        </LinearLayout>
+    </HorizontalScrollView>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <androidx.recyclerview.widget.RecyclerView android:id="@+id/chatSearchList" android:layout_width="match_parent" android:layout_height="match_parent" tools:listitem="@layout/chat_item_conversation"/>
+        <LinearLayout android:id="@+id/chatSearchEmpty" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:paddingHorizontal="24dp" android:visibility="gone">
+            <ImageView android:layout_width="68dp" android:layout_height="68dp" android:padding="18dp" android:background="@drawable/bg_luma_icon_button" android:importantForAccessibility="no" android:src="@drawable/lucide_message_circle" app:tint="@color/luma_accent_text"/>
+            <TextView android:id="@+id/emptyLabel" style="@style/Text.Luma.Body" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center" android:text="@string/chat_empty_title"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/emptyAction" style="@style/Widget.Material3.Button.TextButton" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/luma_accent_text" android:text="@string/chat_begin"/>
+        </LinearLayout>
     </FrameLayout>
-    <include layout="@layout/common_bottom_navigation" />
+    <TextView android:id="@+id/chatSearchCount" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="24dp" android:paddingEnd="24dp" android:paddingBottom="0dp" android:textAppearance="@style/Text.Luma.Label" android:textColor="@color/luma_secondary" android:gravity="center" android:minHeight="48dp"/>
+    <include layout="@layout/common_bottom_navigation"/>
 </LinearLayout>

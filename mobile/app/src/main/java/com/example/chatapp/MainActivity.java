@@ -6,6 +6,7 @@ import android.view.View;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.auth.LoginActivity;
+import com.example.chatapp.auth.RegisterActivity;
 import com.example.chatapp.core.navigation.NavigationHelper;
 import com.example.chatapp.core.storage.AndroidSessions;
 import com.example.chatapp.core.storage.AuthSessionManager;
@@ -27,6 +28,10 @@ public class MainActivity extends AppCompatActivity {
         AuthSessionManager sessions = AndroidSessions.get(this);
         findViewById(R.id.coreRetry).setOnClickListener(view -> restore.check(sessions));
         findViewById(R.id.coreLogin).setOnClickListener(view -> openLogin());
+        findViewById(R.id.welcomeLogin).setOnClickListener(view ->
+                startActivity(new Intent(this, LoginActivity.class)));
+        findViewById(R.id.welcomeRegister).setOnClickListener(view ->
+                startActivity(new Intent(this, RegisterActivity.class)));
         restore.state().observe(this, state -> {
             if (isFinishing() || isDestroyed()) return;
             switch (state) {
@@ -40,7 +45,10 @@ public class MainActivity extends AppCompatActivity {
                     finish();
                     break;
                 case LOGIN:
-                    openLogin();
+                    com.example.chatapp.core.push.PushCoordinator.get(this).clearTarget();
+                    findViewById(R.id.coreChecking).setVisibility(View.GONE);
+                    findViewById(R.id.coreRestoreError).setVisibility(View.GONE);
+                    findViewById(R.id.welcome).setVisibility(View.VISIBLE);
                     break;
                 default:
                     boolean checking = state == SessionRestore.State.CHECKING;

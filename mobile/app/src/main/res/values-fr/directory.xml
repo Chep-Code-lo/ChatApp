@@ -1,0 +1,18 @@
+<resources>
+    <string name="nav_calls">Appels</string>
+    <string name="filter_direct">Privés</string>
+    <string name="filter_favorites">Favoris</string>
+    <string name="quick_friend">Ajouter</string>
+    <string name="quick_chat">Nouveau chat</string>
+    <string name="favorites_empty">Aucun favori. Appuyez longuement sur une conversation pour l’ajouter.</string>
+    <string name="favorite_add">Ajouter aux favoris</string>
+    <string name="favorite_remove">Retirer des favoris</string>
+    <string name="message_today">Aujourd’hui</string>
+    <string name="call_confirm">Appeler %1$s ?</string>
+    <string name="call_choose">Choisissez un ami à appeler</string>
+    <string name="call_empty">Vous n’avez pas encore d’amis à appeler.</string>
+    <string name="filter_empty">Aucune conversation correspondante</string>
+    <string name="chat_begin">Démarrer une discussion</string>
+    <string name="directory_more">Afficher plus</string>
+    <string name="nav_files">Fichiers</string>
+</resources>

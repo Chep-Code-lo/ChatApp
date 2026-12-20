@@ -32,6 +32,15 @@ public class ConversationRowTest {
     }
 
     @Test
+    public void avatarChangeRebindsWithoutChangingConversationIdentity() {
+        ConversationRow before = row(CONVERSATIONS, 0, 0);
+        ConversationRow after = new ConversationRow(CONVERSATIONS, ConversationRow.Type.DIRECT,
+                42, 0, "An", "Hi", "12:00", 0, 51);
+        assertEquals(before.key, after.key);
+        assertFalse(before.sameContent(after));
+    }
+
+    @Test
     public void previewChangesRefreshTheSameConversation() {
         ConversationRow before = row(CONVERSATIONS, 0, 1);
         ConversationRow after = new ConversationRow(CONVERSATIONS, ConversationRow.Type.DIRECT,

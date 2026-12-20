@@ -50,7 +50,7 @@ final class ChatHistoryPage {
     static final class Detail {
         final String name;
         final int memberCount;
-        final long myRead, peerRead, peerId;
+        final long myRead, peerRead, peerId, avatarId;
 
         Detail(JSONObject info, long conversation, long user, boolean group) throws JSONException {
             if (info == null || ChatData.id(info, "conversationId") != conversation
@@ -59,6 +59,7 @@ final class ChatHistoryPage {
                 throw new JSONException("Invalid conversation detail");
             }
             name = info.getString("name");
+            avatarId = ChatData.id(info, "avatarFileId");
             JSONArray members = info.getJSONArray("members");
             memberCount = members.length();
             Set<Long> ids = new HashSet<>();

@@ -47,6 +47,12 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
     // Local rows follow all confirmed messages and never participate in server ID searches.
     private final List<MessageRow> local = new ArrayList<>();
+    private boolean showSenders;
+
+    void showSenders(boolean value) {
+        showSenders = value;
+    }
+
     private long readThrough;
     private long highlighted;
     private final SortedList<MessageRow> rows = new SortedList<>(MessageRow.class,
@@ -140,6 +146,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     void merge(Context context, List<JSONObject> page, long peerRead) {
         if (!page.isEmpty()) {
+            long previousFirst = rows.size() == 0 ? 0 : rows.get(0).id;
             MessageRow[] batch = new MessageRow[page.size()];
             for (int i = 0; i < batch.length; i++) {
                 batch[i] = toRow(context, page.get(i));
@@ -149,6 +156,9 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             } else {
                 rows.addAll(batch, true);
             }
+            // Loading older history can remove a date header on the old first row.
+            if (previousFirst > 0 && previousFirst != rows.get(0).id) refreshRow(previousFirst);
+            if (!local.isEmpty()) notifyItemChanged(rows.size());
         }
         if (peerRead > readThrough) {
             int start = firstAfter(readThrough);
@@ -175,7 +185,8 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         String body = attachment == null ? describe(context, message, false) : textOf(message);
         return new MessageRow(ChatData.id(message, "messageId"), own, name, body,
                 ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message),
-                attachment, "TEXT".equals(message.optString("type")) && !body.isBlank(), by);
+                attachment, "TEXT".equals(message.optString("type")) && !body.isBlank(), by,
+                MessageDisplay.day(message.optString("createdAt"), java.time.ZoneId.systemDefault()));
     }
 
     private static JSONObject voiceOf(JSONObject message) {
@@ -314,15 +325,23 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         Context context = holder.itemView.getContext();
         holder.itemView.setBackgroundColor(row.id == highlighted
                 ? context.getColor(R.color.luma_tint) : android.graphics.Color.TRANSPARENT);
-        holder.sender.setVisibility(row.own ? View.GONE : View.VISIBLE);
+        boolean newDay = !row.day.isEmpty() && (position == 0 || !row.day.equals(item(position - 1).day));
+        holder.date.setVisibility(newDay ? View.VISIBLE : View.GONE);
+        if (newDay) {
+            java.time.LocalDate day = java.time.LocalDate.parse(row.day);
+            holder.date.setText(day.equals(java.time.LocalDate.now()) ? context.getString(R.string.message_today)
+                    : day.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                            .withLocale(context.getResources().getConfiguration().getLocales().get(0))));
+        }
+        holder.sender.setVisibility(showSenders && !row.own ? View.VISIBLE : View.GONE);
         holder.sender.setText(row.sender);
         holder.text.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
         holder.text.setText(row.body);
         holder.text.setVisibility(row.attachment != null && row.body.isBlank() ? View.GONE : View.VISIBLE);
-        holder.time.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_metadata : R.color.luma_secondary));
+        holder.time.setTextColor(context.getColor(R.color.luma_secondary));
         holder.time.setText(row.time);
         holder.forwarded.setVisibility(row.forwardedBy == null ? View.GONE : View.VISIBLE);
-        holder.forwarded.setTextColor(holder.time.getCurrentTextColor());
+        holder.forwarded.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_metadata : R.color.luma_secondary));
         holder.forwarded.setText(row.forwardedBy == null ? null : context.getString(R.string.chat_forwarded_by,
                 row.forwardedBy.isBlank() ? context.getString(R.string.chat_reply_unknown) : row.forwardedBy));
         String label = reactions.label(row.id);
@@ -369,7 +388,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.name.setTextColor(holder.text.getCurrentTextColor());
         boolean hasName = file.originalName != null && !file.originalName.isBlank();
         holder.name.setText(hasName ? file.originalName : label);
-        holder.details.setTextColor(holder.time.getCurrentTextColor());
+        holder.details.setTextColor(holder.forwarded.getCurrentTextColor());
         String size = file.sizeBytes > 0 ? Formatter.formatFileSize(context, file.sizeBytes) : "";
         holder.details.setText(!hasName ? size : size.isEmpty() ? label
                 : context.getString(R.string.media_item_metadata, label, size));
@@ -410,7 +429,9 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     private void bindStatus(Holder holder, MessageRow row) {
-        holder.status.setVisibility(row.own ? View.VISIBLE : View.GONE);
+        boolean delivered = row.own && row.delivery == MessageRow.Delivery.SENT;
+        holder.delivery.setVisibility(delivered ? View.VISIBLE : View.GONE);
+        holder.status.setVisibility(row.own && !delivered ? View.VISIBLE : View.GONE);
         boolean failed = row.delivery == MessageRow.Delivery.FAILED;
         holder.bubble.setOnClickListener(failed ? view -> {
             int position = holder.getBindingAdapterPosition();
@@ -419,22 +440,29 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             }
         } : null);
         holder.bubble.setClickable(failed);
+        holder.status.setTextColor(holder.itemView.getContext().getColor(
+                failed ? R.color.luma_danger : R.color.luma_secondary));
         if (failed) {
             holder.status.setText(row.draft.failure == ChatOutbox.Failure.RETRYABLE
                     ? R.string.chat_failed_retry : R.string.chat_failed_details);
         } else if (row.delivery == MessageRow.Delivery.PENDING) {
             holder.status.setText(R.string.chat_message_sending);
-        } else {
-            holder.status.setText(row.isRead(readThrough) ? R.string.chat_message_read : R.string.chat_message_sent);
+        } else if (delivered) {
+            boolean read = row.isRead(readThrough);
+            Context context = holder.itemView.getContext();
+            holder.delivery.setContentDescription(context.getString(
+                    read ? R.string.chat_message_read : R.string.chat_message_sent));
+            holder.delivery.setImageResource(read ? R.drawable.lucide_check_check : R.drawable.lucide_check);
+            holder.delivery.setColorFilter(context.getColor(read ? R.color.luma_accent_text : R.color.luma_secondary));
         }
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
         final LinearLayout cluster;
         final View bubble, quote, attachment;
-        final ImageView image, icon;
+        final ImageView image, icon, delivery;
         final TextView name, details;
-        final TextView text, time, sender, status, quoteSender, quotePreview, reactions, forwarded;
+        final TextView text, time, date, sender, status, quoteSender, quotePreview, reactions, forwarded;
 
         Holder(View view) {
             super(view);
@@ -451,8 +479,10 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             name = view.findViewById(R.id.chatMessageAttachmentName);
             details = view.findViewById(R.id.chatMessageAttachmentAction);
             text = view.findViewById(R.id.chatMessageText);
+            date = view.findViewById(R.id.chatMessageDate);
             time = view.findViewById(R.id.chatMessageTime);
             sender = view.findViewById(R.id.chatMessageSender);
+            delivery = view.findViewById(R.id.chatDeliveryIcon);
             status = view.findViewById(R.id.chatMessageStatus);
         }
     }

@@ -63,6 +63,48 @@ public class ChatSearchFlowTest {
         instrumentation.runOnMainSync(ChatActivity::clearSession);
     }
 
+    @Test public void homeFiltersKeepUnreadTotalAndUseServerFriends() throws Exception {
+        Context context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
+            @Override public void startActivity(Intent intent) {}
+        };
+        JSONObject page = new JSONObject(summary("GROUP", "42", 3));
+        page.getJSONArray("items").put(new JSONObject(summary("DIRECT", "17", 5))
+                .getJSONArray("items").getJSONObject(0));
+        String friend = person("19", "Contact", "FRIEND", null);
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            boolean friends = chain.request().url().encodedPath().endsWith("/friends");
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("fixture").body(ResponseBody.create(friends ? friend : page.toString(), null)).build();
+        }).build();
+        instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                2, () -> "fixture", List.of(), offline));
+        try (ActivityScenario<ChatListActivity> scenario =
+                     ActivityScenario.launch(new Intent(context, ChatListActivity.class))) {
+            await(ChatListActivity.class, "all conversations and unread count", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                android.view.ViewGroup strip = activity.findViewById(R.id.contactStrip);
+                if (strip.isShown() && strip.getChildCount() != 2) return false;
+                if (list.getAdapter().getItemCount() != 2) return false;
+                assertEquals("8", activity.<android.widget.TextView>findViewById(R.id.navUnread).getText().toString());
+                return activity.findViewById(R.id.filterDirect).performClick();
+            });
+            await(ChatListActivity.class, "direct conversations", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                List<ConversationRow> rows = ((ConversationAdapter) list.getAdapter()).getCurrentList();
+                if (rows.size() != 1) return false;
+                assertEquals(17, rows.get(0).id);
+                return activity.findViewById(R.id.filterGroup).performClick();
+            });
+            scenario.recreate();
+            await(ChatListActivity.class, "restored group filter", activity -> {
+                RecyclerView list = activity.findViewById(R.id.chatSearchList);
+                List<ConversationRow> rows = ((ConversationAdapter) list.getAdapter()).getCurrentList();
+                return rows.size() == 1 && rows.get(0).id == 42 && activity.findViewById(R.id.filterGroup).isSelected()
+                        && "8".contentEquals(activity.<android.widget.TextView>findViewById(R.id.navUnread).getText());
+            });
+        }
+    }
+
     @Test public void directSearchReturnsToTheSelectedMessage() throws Exception {
         search(false);
     }

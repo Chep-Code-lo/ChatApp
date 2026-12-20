@@ -52,6 +52,7 @@
         <activity android:name=".core.push.PushEntryActivity" android:exported="false"
             android:excludeFromRecents="true" />
         <activity android:name=".chat.ChatListActivity" android:exported="false" />
+        <activity android:name=".chat.CallsActivity" android:exported="false" />
         <activity android:name=".chat.MediaTabActivity" android:exported="false" />
         <activity android:name=".chat.ChatSearchActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".chat.ChatConversationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
