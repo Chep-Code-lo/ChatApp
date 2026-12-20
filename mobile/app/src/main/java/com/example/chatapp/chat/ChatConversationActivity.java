@@ -22,8 +22,11 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.media.MediaGalleryDialog;
 import com.example.chatapp.media.MediaPickerDialog;
 import com.example.chatapp.media.MediaPreviewDialog;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import org.json.JSONArray;
@@ -40,6 +43,9 @@ public class ChatConversationActivity extends ChatActivity {
     private boolean checkingGroup;
     private ReplySelection selection;
     private MessageAdapter messageAdapter;
+    private ChatReactions reactions;
+    private ChatForward forward;
+    private ChatTranslation translation;
     private MediaPreviewDialog preview;
     private ChatVoiceComposer voice;
     private boolean group, loaded, searchPaused, groupClosed;
@@ -106,6 +112,7 @@ public class ChatConversationActivity extends ChatActivity {
         history.seek(anchor);
         voice = new ChatVoiceComposer(this, path());
         setContentView(group ? R.layout.group_activity_conversation : R.layout.chat_activity_conversation);
+        ChatInsets.bind(findViewById(R.id.screenRoot));
         findViewById(R.id.backButton).setOnClickListener(view -> finish());
         ImageView searchButton = findViewById(group ? R.id.actionButton : R.id.chatSearchMessagesButton);
         searchButton.setVisibility(View.VISIBLE);
@@ -122,18 +129,20 @@ public class ChatConversationActivity extends ChatActivity {
             status.setText(R.string.group_ui_loading);
             status.setOnClickListener(view -> refresh());
         } else {
-            for (int hidden : new int[]{R.id.chatTranslationLanguage, R.id.toolbarSubtitle}) {
-                findViewById(hidden).setVisibility(View.GONE);
-            }
             findViewById(R.id.chatRecordButton).setOnClickListener(view -> voice.record());
             findViewById(R.id.chatCallButton).setEnabled(false);
-            findViewById(R.id.chatMenuButton).setOnClickListener(view -> calls.history(path(), null));
+            MediaGalleryDialog.bind(this, findViewById(R.id.chatMenuButton), session.user, id,
+                    (path, success, failure) -> run(() -> get(path), success, failure), session.files);
         }
         list = findViewById(group ? R.id.groupMessagesRecycler : R.id.chatMessagesList);
         list.setLayoutManager(new LinearLayoutManager(this));
         messageAdapter = new MessageAdapter(session.user,
                 (message, file) -> voice.play(message, file, group), this::failedAction,
-                this::beginReply, this::openOriginal);
+                this::showActions, this::openOriginal);
+        reactions = new ChatReactions(this, id, messageAdapter, this::canSend);
+        forward = new ChatForward(this, this::refresh);
+        translation = new ChatTranslation(this, messageAdapter::refreshRow);
+        messageAdapter.bindInteractions(reactions::inspect, translation);
         messageAdapter.bindThumbnails(session.data, session::isActive);
         messageAdapter.onPreview(this::previewAttachment);
         list.setAdapter(messageAdapter);
@@ -175,6 +184,12 @@ public class ChatConversationActivity extends ChatActivity {
         if (foreground && loaded) showDrafts();
         // REST must also work while the shared socket is offline or still upgrading.
         if (foreground && !fetching && !searchPaused) loadMessages(false);
+        if (foreground && loaded) reactions.reconnect(list);
+    }
+
+    @Override void onChatConnected() {
+        super.onChatConnected();
+        if (loaded) reactions.reconnect(list);
     }
 
     private <T> void runConversation(Work<T> operation, Consumer<T> completed, Runnable error) {
@@ -257,6 +272,7 @@ public class ChatConversationActivity extends ChatActivity {
         String before = older ? history.before() : null;
         if (older && before == null) return;
         String after = older ? null : history.after();
+        long reactionVersion = messageAdapter.nextReactionVersion();
         boolean initial = !loaded;
         fetching = true;
         if ((!group && initial) || history.target() != 0) {
@@ -275,6 +291,7 @@ public class ChatConversationActivity extends ChatActivity {
             }
             showDrafts();
             // Commit cursors only after the validated page is in the adapter.
+            reactions.remember(page.messages, before, after, reactionVersion);
             messageAdapter.merge(this, page.messages, history.peerRead());
             boolean more = history.applyPage(older, page.newest, page.next, page.sync);
             loaded = true;
@@ -525,6 +542,37 @@ public class ChatConversationActivity extends ChatActivity {
         submitMessage(draft);
     }
 
+    private void showActions(MessageRow row) {
+        if (!canSend() || row.id <= 0 || messageAdapter.positionOf(row.id) < 0) return;
+        List<Integer> options = new ArrayList<>();
+        options.add(R.string.chat_message_reply);
+        options.add(R.string.chat_message_forward);
+        if (row.textMessage) options.add(R.string.chat_translate_message);
+        if (messageAdapter.hasReactions(row.id)) {
+            options.add(R.string.chat_reactions);
+            options.add(R.string.chat_reaction_remove);
+        }
+        String[] labels = new String[options.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = getString(options.get(i));
+        reactions.show(new MaterialAlertDialogBuilder(this)
+                .setCustomTitle(reactions.choices(row.id))
+                .setItems(labels, (dialog, which) -> {
+                    if (!canSend() || messageAdapter.positionOf(row.id) < 0) return;
+                    int action = options.get(which);
+                    if (action == R.string.chat_message_reply) {
+                        beginReply(new ChatReply(row.id, row.sender, row.preview()));
+                    } else if (action == R.string.chat_message_forward) {
+                        forward.show(row.id);
+                    } else if (action == R.string.chat_translate_message) {
+                        translation.show(row.id);
+                    } else if (action == R.string.chat_reactions) {
+                        reactions.inspect(row.id);
+                    } else if (action == R.string.chat_reaction_remove) {
+                        reactions.change(row.id, null);
+                    }
+                }).create());
+    }
+
     private void beginReply(ChatReply reply) {
         if (!canSend() || messageAdapter.positionOf(reply.messageId) == RecyclerView.NO_POSITION) return;
         setReply(reply);
@@ -657,8 +705,10 @@ public class ChatConversationActivity extends ChatActivity {
                 scheduleSync();
                 return;
             case "conversation.updated":
-            case "message.reaction.updated":
                 scheduleSync();
+                break;
+            case "message.reaction.updated":
+                reactions.event(data);
                 break;
             default:
                 break;
@@ -697,6 +747,9 @@ public class ChatConversationActivity extends ChatActivity {
     @Override
     protected void onStop() {
         closePreview();
+        if (reactions != null) reactions.close();
+        if (forward != null) forward.close();
+        if (translation != null) translation.close();
         main.removeCallbacks(reconcileMessages);
         if (voice != null) {
             voice.stop();

@@ -14,6 +14,13 @@
     <string name="chat_translation_attribution">Bản dịch tự động</string>
     <string name="chat_message_saved_at">%1$s, %2$s</string>
     <string name="chat_translation_loading">Đang dịch…</string>
+    <string name="chat_translation_loading_languages">Đang tải ngôn ngữ…</string>
+    <string name="chat_translation_languages_failed">Chưa tải được danh sách ngôn ngữ. Hãy thử lại sau.</string>
+    <string name="chat_translation_unavailable">Dịch vụ dịch tạm thời không khả dụng. Hãy thử lại sau.</string>
+    <string name="chat_translation_not_found">Không tìm thấy tin nhắn hoặc bạn không còn quyền xem.</string>
+    <string name="chat_translation_limited">Bạn đã đạt giới hạn dịch tin nhắn. Hãy thử lại sau.</string>
+    <string name="chat_translation_wait">Bạn đã đạt giới hạn dịch tin nhắn. Hãy thử lại sau %1$d giây.</string>
+    <string name="chat_translation_invalid">Không thể dịch tin nhắn này sang ngôn ngữ đã chọn.</string>
     <string name="chat_translation_failed">Chưa thể dịch tin nhắn. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
     <string name="chat_conversation_message_hint">Nhập tin nhắn…</string>
 </resources>

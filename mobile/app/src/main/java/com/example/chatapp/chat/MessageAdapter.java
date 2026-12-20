@@ -34,8 +34,11 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
 
     private final VoicePlayer playVoice;
     private final Consumer<ChatOutbox.Draft> failedAction;
-    private final Consumer<ChatReply> startReply;
+    private final Consumer<MessageRow> actions;
     private final LongConsumer openOriginal;
+    private final ChatReactionState reactions = new ChatReactionState();
+    private LongConsumer inspectReactions;
+    private ChatTranslation translation;
     private ChatThumbnails thumbnails;
     private Consumer<MessageRow> preview;
 
@@ -69,13 +72,35 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     MessageAdapter(long userId, VoicePlayer playVoice, Consumer<ChatOutbox.Draft> failedAction,
-                   Consumer<ChatReply> startReply, LongConsumer openOriginal) {
+                   Consumer<MessageRow> actions, LongConsumer openOriginal) {
         this.userId = userId;
         this.playVoice = playVoice;
         this.failedAction = failedAction;
-        this.startReply = startReply;
+        this.actions = actions;
         this.openOriginal = openOriginal;
         setHasStableIds(true);
+    }
+
+    void bindInteractions(LongConsumer inspectReactions, ChatTranslation translation) {
+        this.inspectReactions = inspectReactions;
+        this.translation = translation;
+    }
+
+    void refreshRow(long id) {
+        int position = positionOf(id);
+        if (position != RecyclerView.NO_POSITION) notifyItemChanged(position);
+    }
+
+    long nextReactionVersion() {
+        return reactions.nextVersion();
+    }
+
+    void updateReactions(JSONObject data, long version) {
+        if (reactions.update(data, version)) refreshRow(ChatData.id(data, "messageId"));
+    }
+
+    boolean hasReactions(long id) {
+        return !reactions.label(id).isEmpty();
     }
 
     void bindThumbnails(ChatData data, BooleanSupplier active) {
@@ -136,6 +161,9 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     private MessageRow toRow(Context context, JSONObject message) {
+        reactions.seed(message);
+        JSONObject forwarded = message.optJSONObject("forwardedFrom");
+        String by = forwarded == null ? null : forwarded.optString("senderName", "");
         JSONObject sender = message.optJSONObject("sender");
         boolean own = ChatData.id(sender, "userId") == userId;
         String name = sender == null || sender.isNull("displayName") ? "" : sender.optString("displayName");
@@ -147,7 +175,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         String body = attachment == null ? describe(context, message, false) : textOf(message);
         return new MessageRow(ChatData.id(message, "messageId"), own, name, body,
                 ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message),
-                attachment);
+                attachment, "TEXT".equals(message.optString("type")) && !body.isBlank(), by);
     }
 
     private static JSONObject voiceOf(JSONObject message) {
@@ -237,17 +265,21 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     public Holder onCreateViewHolder(ViewGroup parent, int type) {
         Holder holder = new Holder(LayoutInflater.from(parent.getContext())
                 .inflate(R.layout.chat_item_message, parent, false));
-        View.OnLongClickListener reply = view -> {
+        View.OnLongClickListener menu = view -> {
             int position = holder.getBindingAdapterPosition();
-            if (startReply == null || messageIdAt(position) <= 0) return false;
-            MessageRow original = rows.get(position);
-            startReply.accept(new ChatReply(original.id, original.sender, original.preview()));
+            if (actions == null || messageIdAt(position) <= 0) return false;
+            actions.accept(rows.get(position));
             return true;
         };
-        holder.bubble.setOnLongClickListener(reply);
-        holder.text.setOnLongClickListener(reply);
+        holder.bubble.setOnLongClickListener(menu);
+        holder.text.setOnLongClickListener(menu);
+        holder.quote.setOnLongClickListener(menu);
         ViewCompat.replaceAccessibilityAction(holder.bubble, AccessibilityActionCompat.ACTION_LONG_CLICK,
-                parent.getContext().getString(R.string.chat_message_reply), (view, args) -> reply.onLongClick(view));
+                parent.getContext().getString(R.string.chat_message_actions), (view, args) -> menu.onLongClick(view));
+        holder.reactions.setOnClickListener(view -> {
+            long id = messageIdAt(holder.getBindingAdapterPosition());
+            if (id > 0 && inspectReactions != null) inspectReactions.accept(id);
+        });
         holder.quote.setOnClickListener(view -> {
             int position = holder.getBindingAdapterPosition();
             if (position == RecyclerView.NO_POSITION || openOriginal == null) return;
@@ -289,14 +321,24 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.text.setVisibility(row.attachment != null && row.body.isBlank() ? View.GONE : View.VISIBLE);
         holder.time.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_metadata : R.color.luma_secondary));
         holder.time.setText(row.time);
+        holder.forwarded.setVisibility(row.forwardedBy == null ? View.GONE : View.VISIBLE);
+        holder.forwarded.setTextColor(holder.time.getCurrentTextColor());
+        holder.forwarded.setText(row.forwardedBy == null ? null : context.getString(R.string.chat_forwarded_by,
+                row.forwardedBy.isBlank() ? context.getString(R.string.chat_reply_unknown) : row.forwardedBy));
+        String label = reactions.label(row.id);
+        holder.reactions.setVisibility(label.isEmpty() ? View.GONE : View.VISIBLE);
+        holder.reactions.setText(label);
+        holder.reactions.setContentDescription(label.isEmpty() ? null : context.getString(R.string.chat_reaction_view, label));
+        if (translation != null) translation.bind(holder.itemView, row.id, row.own);
         bindAttachment(holder, row);
         bindStatus(holder, row);
         bindQuote(holder, row.reply);
-        boolean canReply = row.id > 0 && startReply != null;
-        holder.bubble.setLongClickable(canReply);
+        boolean canAct = row.id > 0 && actions != null;
+        holder.bubble.setLongClickable(canAct);
+        holder.quote.setLongClickable(canAct);
         holder.text.setOnClickListener(row.canPlay() ? view -> playVoice.play(row.id, row.fileId) : null);
         holder.text.setClickable(row.canPlay());
-        holder.text.setLongClickable(canReply && row.canPlay());
+        holder.text.setLongClickable(canAct && row.canPlay());
     }
 
     private void bindAttachment(Holder holder, MessageRow row) {
@@ -392,12 +434,14 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         final View bubble, quote, attachment;
         final ImageView image, icon;
         final TextView name, details;
-        final TextView text, time, sender, status, quoteSender, quotePreview;
+        final TextView text, time, sender, status, quoteSender, quotePreview, reactions, forwarded;
 
         Holder(View view) {
             super(view);
             cluster = view.findViewById(R.id.chatMessageCluster);
             bubble = view.findViewById(R.id.chatMessageBubble);
+            reactions = view.findViewById(R.id.chatMessageReactions);
+            forwarded = view.findViewById(R.id.chatForwardedBy);
             quote = view.findViewById(R.id.chatMessageQuote);
             quoteSender = view.findViewById(R.id.chatQuoteSender);
             quotePreview = view.findViewById(R.id.chatQuotePreview);

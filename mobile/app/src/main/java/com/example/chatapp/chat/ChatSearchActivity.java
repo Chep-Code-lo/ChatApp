@@ -91,9 +91,7 @@ public final class ChatSearchActivity extends ChatDirectoryActivity {
             return ChatDirectoryPage.messages(conversation, type, page, this::messagePreview);
         }
         if (mode == Source.USERS) {
-            // Keep the existing direct-chat contact picker separate from both shared search routes.
-            JSONObject page = session.data.get("/users" + PAGE + ChatData.parameter("q", request.keyword)
-                    + ChatData.parameter("after", cursor));
+            JSONObject page = session.data.searchUsers(request.keyword, cursor, request::register);
             return new ChatDirectoryPage(Source.USERS, page, this::messagePreview);
         }
         return super.fetchPage(request, cursor);

@@ -11,6 +11,8 @@ final class MessageRow {
     final boolean playable;
     final String fileId;
     final ChatAttachment attachment;
+    final boolean textMessage;
+    final String forwardedBy;
     final ChatReply reply;
     final ChatOutbox.Draft draft;
     final Delivery delivery;
@@ -25,11 +27,13 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply) {
-        this(id, own, sender, body, time, playable, fileId, reply, null);
+        this(id, own, sender, body, time, playable, fileId, reply, null, !playable, null);
     }
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
-               ChatReply reply, ChatAttachment attachment) {
+               ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy) {
+        this.textMessage = textMessage;
+        this.forwardedBy = forwardedBy;
         this.attachment = attachment;
         this.reply = reply;
         this.draft = null;
@@ -44,6 +48,8 @@ final class MessageRow {
     }
 
     MessageRow(ChatOutbox.Draft draft, String time) {
+        this.textMessage = false;
+        this.forwardedBy = null;
         this.draft = draft;
         this.attachment = draft.attachment;
         this.reply = draft.reply;
@@ -63,7 +69,8 @@ final class MessageRow {
 
     boolean sameContent(MessageRow other) {
         return draft == other.draft && own == other.own && playable == other.playable && sender.equals(other.sender)
-                && body.equals(other.body) && time.equals(other.time)
+                && body.equals(other.body) && time.equals(other.time) && textMessage == other.textMessage
+                && java.util.Objects.equals(forwardedBy, other.forwardedBy)
                 && java.util.Objects.equals(reply, other.reply)
                 && java.util.Objects.equals(attachment, other.attachment)
                 && java.util.Objects.equals(fileId, other.fileId);
