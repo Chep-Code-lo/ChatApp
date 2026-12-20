@@ -63,6 +63,79 @@ public class ChatSearchFlowTest {
         instrumentation.runOnMainSync(ChatActivity::clearSession);
     }
 
+    @Test public void favoriteOnNextPageIsFoundAndRemovedGroupDisappears() throws Exception {
+        Context context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
+            @Override public void startActivity(Intent intent) {}
+        };
+        long fixtureUser = 894712336L;
+        String key = ConversationRow.key(ChatDirectoryQuery.Source.CONVERSATIONS, 42, 0);
+        var favorites = context.getSharedPreferences("favorites." + fixtureUser, Context.MODE_PRIVATE);
+        boolean existing = favorites.contains(key);
+        favorites.edit().putBoolean(key, true).apply();
+        String first = summary("DIRECT", "17", 2);
+        String second = summary("GROUP", "42", 0);
+        var removed = new java.util.concurrent.atomic.AtomicBoolean();
+        String empty = new JSONObject().put("items", new JSONArray()).put("hasMore", false).toString();
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
+            HttpUrl url = chain.request().url();
+            boolean detail = url.encodedPath().endsWith("/conversations/42");
+            String data = url.encodedPath().endsWith("/friends") ? empty
+                    : url.queryParameter("cursor") == null ? first : removed.get() ? empty : second;
+            return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(detail ? 404 : 200).message("fixture").body(ResponseBody.create(data, null)).build();
+        }).build();
+        instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                fixtureUser, () -> "fixture", List.of(), offline));
+        try (ActivityScenario<ChatListActivity> screen =
+                     ActivityScenario.launch(new Intent(context, ChatListActivity.class))) {
+            await(ChatListActivity.class, "first page", host -> {
+                RecyclerView list = host.findViewById(R.id.chatSearchList);
+                return list.getAdapter().getItemCount() == 1 && host.findViewById(R.id.filterFavorites).performClick();
+            });
+            await(ChatListActivity.class, "favorite from second page", host -> {
+                RecyclerView list = host.findViewById(R.id.chatSearchList);
+                var rows = ((ConversationAdapter) list.getAdapter()).getCurrentList();
+                return rows.size() == 1 && rows.get(0).id == 42 && !host.findViewById(R.id.chatSearchEmpty).isShown();
+            });
+            JSONObject event = new JSONObject().put("userId", fixtureUser).put("conversationId", 42);
+            removed.set(true);
+            screen.onActivity(host -> host.onChatEvent("group.member.removed", event));
+            await(ChatListActivity.class, "remove group", host -> {
+                RecyclerView list = host.findViewById(R.id.chatSearchList);
+                return list.getAdapter().getItemCount() == 0 && host.findViewById(R.id.chatSearchEmpty).isShown();
+            });
+        } finally {
+            if (!existing) favorites.edit().remove(key).apply();
+        }
+    }
+
+    @Test public void callDirectoryTracksAcceptedAndRemovedFriends() throws Exception {
+        Context context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
+            @Override public void startActivity(Intent intent) {}
+        };
+        String empty = new JSONObject().put("items", new JSONArray()).put("hasMore", false).toString();
+        var page = new java.util.concurrent.atomic.AtomicReference<>(empty);
+        OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain ->
+                new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                        .code(200).message("fixture").body(ResponseBody.create(page.get(), null)).build()).build();
+        instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
+                2, () -> "fixture", List.of(), offline));
+        try (ActivityScenario<CallsActivity> screen = ActivityScenario.launch(new Intent(context, CallsActivity.class))) {
+            await(CallsActivity.class, "no contacts", host -> host.findViewById(R.id.callEmpty).isShown());
+            page.set(person("19", "Contact", "FRIEND", null));
+            JSONObject accepted = new JSONObject().put("requestId", 1).put("status", "ACCEPTED");
+            screen.onActivity(host -> host.onChatEvent("friend.request.updated", accepted));
+            await(CallsActivity.class, "new contact", host ->
+                    host.<RecyclerView>findViewById(R.id.callPeople).getAdapter().getItemCount() == 1);
+            page.set(empty);
+            JSONObject removed = new JSONObject().put("userId", 19);
+            screen.onActivity(host -> host.onChatEvent("friend.removed", removed));
+            await(CallsActivity.class, "removed contact", host ->
+                    host.<RecyclerView>findViewById(R.id.callPeople).getAdapter().getItemCount() == 0
+                            && host.findViewById(R.id.callEmpty).isShown());
+        }
+    }
+
     @Test public void homeFiltersKeepUnreadTotalAndUseServerFriends() throws Exception {
         Context context = new ContextWrapper(instrumentation.getTargetContext().getApplicationContext()) {
             @Override public void startActivity(Intent intent) {}
@@ -70,11 +143,15 @@ public class ChatSearchFlowTest {
         JSONObject page = new JSONObject(summary("GROUP", "42", 3));
         page.getJSONArray("items").put(new JSONObject(summary("DIRECT", "17", 5))
                 .getJSONArray("items").getJSONObject(0));
-        String friend = person("19", "Contact", "FRIEND", null);
+        var contacts = new java.util.concurrent.atomic.AtomicReference<>(person("19", "Contact", "FRIEND", null));
+        var directory = new java.util.concurrent.atomic.AtomicReference<>(page.toString());
+        JSONObject renamed = page.getJSONArray("items").getJSONObject(0).put("name", "Renamed");
         OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(chain -> {
-            boolean friends = chain.request().url().encodedPath().endsWith("/friends");
+            String path = chain.request().url().encodedPath();
+            String response = path.endsWith("/friends") ? contacts.get()
+                    : path.endsWith("/conversations/42") ? renamed.toString() : directory.get();
             return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
-                    .code(200).message("fixture").body(ResponseBody.create(friends ? friend : page.toString(), null)).build();
+                    .code(200).message("fixture").body(ResponseBody.create(response, null)).build();
         }).build();
         instrumentation.runOnMainSync(() -> ChatActivity.open(context, URI.create("https://example.invalid"),
                 2, () -> "fixture", List.of(), offline));
@@ -94,6 +171,20 @@ public class ChatSearchFlowTest {
                 if (rows.size() != 1) return false;
                 assertEquals(17, rows.get(0).id);
                 return activity.findViewById(R.id.filterGroup).performClick();
+            });
+            directory.set(page.toString());
+            scenario.onActivity(host -> host.onChatEvent("group.updated", renamed));
+            await(ChatListActivity.class, "renamed group", host -> {
+                RecyclerView list = host.findViewById(R.id.chatSearchList);
+                List<ConversationRow> rows = ((ConversationAdapter) list.getAdapter()).getCurrentList();
+                return rows.size() == 1 && "Renamed".equals(rows.get(0).title);
+            });
+            contacts.set(new JSONObject().put("items", new JSONArray()).put("hasMore", false).toString());
+            JSONObject removed = new JSONObject().put("userId", 19);
+            scenario.onActivity(host -> host.onChatEvent("friend.removed", removed));
+            await(ChatListActivity.class, "contact removed", host -> {
+                android.view.ViewGroup strip = host.findViewById(R.id.contactStrip);
+                return !strip.isShown() || strip.getChildCount() == 1;
             });
             scenario.recreate();
             await(ChatListActivity.class, "restored group filter", activity -> {

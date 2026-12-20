@@ -73,6 +73,8 @@ public class ChatAttachmentFlowTest {
     private final List<String> payloads = new CopyOnWriteArrayList<>();
     private volatile JSONObject saved;
     private byte[] thumbnail;
+    private final AtomicInteger thumbnailReads = new AtomicInteger();
+    private boolean deferred;
     private volatile String groupDetail;
     private Uri document;
     private final Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
@@ -130,7 +132,17 @@ public class ChatAttachmentFlowTest {
         assertTrue(uploading.await(15, TimeUnit.SECONDS));
     }
 
+    @Test public void pendingThumbnailRetriesAfterNotFound() throws Exception {
+        deferred = true;
+        videoWithCaption();
+        assertTrue(thumbnailReads.get() >= 2);
+    }
+
     @Test public void incomingVideoShowsAuthenticatedThumbnailAndCaption() throws Exception {
+        videoWithCaption();
+    }
+
+    private void videoWithCaption() throws Exception {
         login(2);
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         Bitmap preview = Bitmap.createBitmap(8, 4, Bitmap.Config.ARGB_8888);
@@ -138,7 +150,7 @@ public class ChatAttachmentFlowTest {
         thumbnail = bytes.toByteArray();
         JSONObject video = new JSONObject().put("fileId", FILE_ID).put("kind", "VIDEO")
                 .put("originalName", "clip.mp4").put("mimeType", "video/mp4")
-                .put("sizeBytes", 4096).put("thumbnailAvailable", true);
+                .put("sizeBytes", 4096).put("thumbnailAvailable", !deferred);
         saved = new JSONObject().put("conversationId", "17").put("messageId", "61")
                 .put("sender", new JSONObject().put("userId", "3").put("displayName", "Peer"))
                 .put("type", "VIDEO").put("text", "Caption").put("attachments", new JSONArray().put(video))
@@ -158,17 +170,34 @@ public class ChatAttachmentFlowTest {
         assertTrue(payloads.isEmpty());
     }
 
+    @Test public void secondFileOpensItsOwnPreviewInServerOrder() throws Exception {
+        openFile(true);
+    }
+
     @Test public void receivedFileOpensAuthenticatedRangePreviewFromBubble() throws Exception {
+        openFile(false);
+    }
+
+    private void openFile(boolean multiple) throws Exception {
         login(2);
         JSONObject file = new JSONObject().put("fileId", FILE_ID).put("kind", "FILE")
                 .put("originalName", "note.txt").put("mimeType", "text/plain").put("sizeBytes", 5);
+        JSONArray attachments = new JSONArray();
+        if (multiple) attachments.put(new JSONObject(file.toString())
+                .put("fileId", "9007199254740994").put("originalName", "first.txt"));
         saved = new JSONObject().put("conversationId", "17").put("messageId", "61")
                 .put("sender", new JSONObject().put("userId", "3")).put("type", "FILE")
-                .put("attachments", new JSONArray().put(file)).put("createdAt", "2026-12-17T18:15:45Z");
+                .put("attachments", attachments.put(file)).put("createdAt", "2026-12-17T18:15:45Z");
         try (ActivityScenario<ChatConversationActivity> screen = room()) {
             await(screen, "open file", host -> {
                 View row = firstRow(host.findViewById(R.id.chatMessagesList));
-                return row != null && row.findViewById(R.id.chatMessageAttachment).performClick();
+                if (row == null) return false;
+                android.view.ViewGroup files = row.findViewById(R.id.chatMessageAttachments);
+                assertEquals(multiple ? 2 : 1, files.getChildCount());
+                View selected = files.getChildAt(files.getChildCount() - 1);
+                assertEquals("note.txt", selected.<TextView>findViewById(R.id.chatMessageAttachmentName)
+                        .getText().toString());
+                return selected.findViewById(R.id.chatMessageAttachment).performClick();
             });
             await(screen, "verified download", host -> {
                 for (View window : WindowInspector.getGlobalWindowViews()) {
@@ -399,6 +428,7 @@ public class ChatAttachmentFlowTest {
             }
             if (thumbnail != null && "GET".equals(request.method())
                     && ("/api/v1/files/" + FILE_ID + "/thumbnail").equals(path)) {
+                if (thumbnailReads.incrementAndGet() == 1 && deferred) return reply(request, 404, "{}");
                 return new Response.Builder().request(request).protocol(Protocol.HTTP_1_1).message("fixture")
                         .code(200).body(ResponseBody.create(thumbnail, MediaType.get("image/jpeg"))).build();
             }

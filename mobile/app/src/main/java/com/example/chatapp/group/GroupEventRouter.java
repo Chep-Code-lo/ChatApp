@@ -29,6 +29,8 @@ final class GroupEventRouter {
         boolean groupScreen = screen == Screen.DETAIL || screen == Screen.ADD_MEMBERS;
         if (id <= 0 || (!list && (!groupScreen || group != id))) return Action.IGNORE;
         switch (type) {
+            case "conversation.read":
+                return list && data.optLong("userId") == me ? Action.REFRESH : Action.IGNORE;
             case "group.updated":
                 if (!list && "CLOSED".equals(data.optString("status"))) return Action.CLOSE;
                 return Action.REFRESH;

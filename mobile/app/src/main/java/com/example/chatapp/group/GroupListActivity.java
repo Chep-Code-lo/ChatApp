@@ -56,12 +56,8 @@ public class GroupListActivity extends GroupActivity {
             }
             joinDialog = InviteDialogs.input(this, false, this::join);
         });
-        findViewById(R.id.groupRequestsButton).setOnClickListener(view ->
-                startActivity(new Intent(this, GroupFriendRequestsActivity.class)));
         findViewById(R.id.groupCreateButton).setOnClickListener(view ->
                 startActivity(new Intent(this, GroupCreateActivity.class)));
-        findViewById(R.id.groupAddFriendButton).setOnClickListener(view ->
-                startActivity(new Intent(this, GroupAddFriendActivity.class)));
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}

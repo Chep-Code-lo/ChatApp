@@ -15,12 +15,14 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.R;
 import com.example.chatapp.group.GroupConversationActivity;
+import com.example.chatapp.group.GroupListActivity;
 import java.io.IOException;
 import java.net.URI;
 import java.util.List;
@@ -105,21 +107,30 @@ public class MediaTabTest {
         onView(withText("Linh")).inRoot(isDialog()).perform(click());
     }
 
-    @Test public void navOpensMediaAndBackReturnsToChat() {
-        Instrumentation.ActivityMonitor opened = runner.addMonitor(MediaTabActivity.class.getName(), null, false);
+    @Test public void fourTabsOpenGroupsWithCreateAndJoinThenBackReturnsToChat() {
+        Instrumentation.ActivityMonitor opened = runner.addMonitor(GroupListActivity.class.getName(), null, false);
         try (ActivityScenario<ChatListActivity> screen = ActivityScenario.launch(new Intent(app, ChatListActivity.class))) {
             screen.onActivity(host -> {
-                View tab = host.findViewById(R.id.navMedia);
+                View tab = host.findViewById(R.id.navGroups);
+                ViewGroup bar = (ViewGroup) tab.getParent();
+                int[] tabs = {R.id.navCalls, R.id.navChat, R.id.navGroups, R.id.navProfile};
+                assertEquals(tabs.length, bar.getChildCount());
+                for (int i = 0; i < tabs.length; i++) assertEquals(tabs[i], bar.getChildAt(i).getId());
                 assertTrue(tab.isShown() && tab.isEnabled() && tab.performClick());
             });
-            Activity media = runner.waitForMonitorWithTimeout(opened, 10_000);
-            assertNotNull(media);
+            Activity groups = runner.waitForMonitorWithTimeout(opened, 10_000);
+            assertNotNull(groups);
             runner.waitForIdleSync();
             runner.runOnMainSync(() -> {
-                View current = media.findViewById(R.id.navMedia);
+                View current = groups.findViewById(R.id.navGroups);
                 assertTrue(current.isSelected());
+                View create = groups.findViewById(R.id.groupCreateButton);
+                View join = groups.findViewById(R.id.groupJoinButton);
+                assertTrue(create.isShown() && join.isShown());
+                assertSame(create.getParent(), join.getParent());
+                assertEquals(2, ((ViewGroup) create.getParent()).getChildCount());
                 current.performClick();
-                media.findViewById(R.id.backButton).performClick();
+                groups.findViewById(R.id.backButton).performClick();
             });
             runner.waitForIdleSync();
             assertEquals(1, opened.getHits());

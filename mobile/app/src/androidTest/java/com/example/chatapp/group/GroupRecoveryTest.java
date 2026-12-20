@@ -16,6 +16,16 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class GroupRecoveryTest {
+    @Test public void groupListOnlyReconcilesOwnReadReceipts() throws Exception {
+        JSONObject event = new JSONObject().put("conversationId", "17").put("userId", "2");
+        assertEquals(GroupEventRouter.Action.REFRESH, GroupEventRouter.route(
+                GroupEventRouter.Screen.GROUPS, 2, 0, "conversation.read", event));
+        assertEquals(GroupEventRouter.Action.IGNORE, GroupEventRouter.route(
+                GroupEventRouter.Screen.GROUPS, 3, 0, "conversation.read", event));
+        assertEquals(GroupEventRouter.Action.IGNORE, GroupEventRouter.route(
+                GroupEventRouter.Screen.DETAIL, 2, 17, "conversation.read", event));
+    }
+
     @Test public void submittedTermSurvivesRebindButDraftAndOtherSessionsDoNot() {
         FriendSearch search = new FriendSearch();
         Object session = new Object();

@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
@@ -40,9 +41,9 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     private LongConsumer inspectReactions;
     private ChatTranslation translation;
     private ChatThumbnails thumbnails;
-    private Consumer<MessageRow> preview;
+    private BiConsumer<MessageRow, ChatAttachment> preview;
 
-    void onPreview(Consumer<MessageRow> action) {
+    void onPreview(BiConsumer<MessageRow, ChatAttachment> action) {
         preview = action;
     }
     // Local rows follow all confirmed messages and never participate in server ID searches.
@@ -181,11 +182,11 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         String fileId = voice == null ? null : voice.optString("fileId", null);
         if (!VoiceSendState.validFileId(fileId)) fileId = null;
         boolean playable = voice != null && (fileId != null || voice == message.optJSONObject("voice"));
-        ChatAttachment attachment = ChatAttachment.fromMessage(message);
-        String body = attachment == null ? describe(context, message, false) : textOf(message);
+        List<ChatAttachment> attachments = ChatAttachment.fromMessage(message);
+        String body = attachments.isEmpty() ? describe(context, message, false) : textOf(message);
         return new MessageRow(ChatData.id(message, "messageId"), own, name, body,
                 ChatActivity.time(message.optString("createdAt")), playable, fileId, ChatReply.fromMessage(message),
-                attachment, "TEXT".equals(message.optString("type")) && !body.isBlank(), by,
+                attachments, "TEXT".equals(message.optString("type")) && !body.isBlank(), by,
                 MessageDisplay.day(message.optString("createdAt"), java.time.ZoneId.systemDefault()));
     }
 
@@ -337,7 +338,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
         holder.sender.setText(row.sender);
         holder.text.setTextColor(context.getColor(row.own ? R.color.chat_outgoing_text : R.color.luma_text));
         holder.text.setText(row.body);
-        holder.text.setVisibility(row.attachment != null && row.body.isBlank() ? View.GONE : View.VISIBLE);
+        holder.text.setVisibility(!row.attachments.isEmpty() && row.body.isBlank() ? View.GONE : View.VISIBLE);
         holder.time.setTextColor(context.getColor(R.color.luma_secondary));
         holder.time.setText(row.time);
         holder.forwarded.setVisibility(row.forwardedBy == null ? View.GONE : View.VISIBLE);
@@ -361,46 +362,64 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     private void bindAttachment(Holder holder, MessageRow row) {
-        ChatThumbnails.clear(holder.image);
-        ChatAttachment file = row.attachment;
-        holder.attachment.setVisibility(file == null ? View.GONE : View.VISIBLE);
-        boolean playable = file != null && row.draft == null && row.id > 0 && preview != null;
-        View.OnClickListener open = playable ? view -> preview.accept(row) : null;
+        LinearLayout container = holder.files;
+        clearImages(container);
+        while (container.getChildCount() > row.attachments.size()) {
+            container.removeViewAt(container.getChildCount() - 1);
+        }
+        for (int i = 0; i < row.attachments.size(); i++) {
+            if (i == container.getChildCount()) {
+                LayoutInflater.from(container.getContext()).inflate(R.layout.chat_item_attachment, container, true);
+            }
+            bindFile(holder, container.getChildAt(i), row, row.attachments.get(i));
+        }
+    }
+
+    private static void clearImages(LinearLayout container) {
+        for (int i = 0; i < container.getChildCount(); i++) {
+            ChatThumbnails.clear(container.getChildAt(i).findViewById(R.id.chatMessageImage));
+        }
+    }
+
+    private void bindFile(Holder holder, View item, MessageRow row, ChatAttachment file) {
+        View attachment = item.findViewById(R.id.chatMessageAttachment);
+        ImageView imageView = item.findViewById(R.id.chatMessageImage);
+        ImageView icon = item.findViewById(R.id.chatMessageAttachmentIcon);
+        TextView name = item.findViewById(R.id.chatMessageAttachmentName);
+        TextView details = item.findViewById(R.id.chatMessageAttachmentAction);
+        attachment.setVisibility(View.VISIBLE);
+        boolean playable = row.draft == null && row.id > 0 && preview != null;
+        View.OnClickListener open = playable ? view -> preview.accept(row, file) : null;
         View.OnLongClickListener reply = playable ? view -> holder.bubble.performLongClick() : null;
-        for (View control : new View[]{holder.attachment, holder.image}) {
+        for (View control : new View[]{attachment, imageView}) {
             control.setOnClickListener(open);
             control.setClickable(playable);
             control.setOnLongClickListener(reply);
             control.setLongClickable(playable);
         }
-        if (file == null) {
-            holder.name.setText(null);
-            holder.details.setText(null);
-            return;
-        }
         Context context = holder.itemView.getContext();
         boolean image = "IMAGE".equals(file.type);
         boolean video = "VIDEO".equals(file.type);
         String label = context.getString(image ? R.string.chat_image : video ? R.string.chat_video : R.string.chat_file);
-        holder.icon.setImageResource(image ? R.drawable.lucide_image
+        icon.setImageResource(image ? R.drawable.lucide_image
                 : video ? R.drawable.lucide_video : R.drawable.lucide_archive);
-        holder.icon.setColorFilter(holder.text.getCurrentTextColor());
-        holder.name.setTextColor(holder.text.getCurrentTextColor());
+        icon.setColorFilter(holder.text.getCurrentTextColor());
+        name.setTextColor(holder.text.getCurrentTextColor());
         boolean hasName = file.originalName != null && !file.originalName.isBlank();
-        holder.name.setText(hasName ? file.originalName : label);
-        holder.details.setTextColor(holder.forwarded.getCurrentTextColor());
+        name.setText(hasName ? file.originalName : label);
+        details.setTextColor(holder.forwarded.getCurrentTextColor());
         String size = file.sizeBytes > 0 ? Formatter.formatFileSize(context, file.sizeBytes) : "";
-        holder.details.setText(!hasName ? size : size.isEmpty() ? label
+        details.setText(!hasName ? size : size.isEmpty() ? label
                 : context.getString(R.string.media_item_metadata, label, size));
-        if (thumbnails != null && row.draft == null && file.thumbnailAvailable && (image || video)) {
-            holder.image.setContentDescription(label);
-            thumbnails.load(holder.image, file.fileId);
+        if (thumbnails != null && row.draft == null && (image || video)) {
+            imageView.setContentDescription(label);
+            thumbnails.load(imageView, file.fileId, !file.thumbnailAvailable);
         }
     }
 
     @Override
     public void onViewRecycled(Holder holder) {
-        ChatThumbnails.clear(holder.image);
+        clearImages(holder.files);
         super.onViewRecycled(holder);
     }
 
@@ -458,10 +477,9 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
-        final LinearLayout cluster;
-        final View bubble, quote, attachment;
-        final ImageView image, icon, delivery;
-        final TextView name, details;
+        final LinearLayout cluster, files;
+        final View bubble, quote;
+        final ImageView delivery;
         final TextView text, time, date, sender, status, quoteSender, quotePreview, reactions, forwarded;
 
         Holder(View view) {
@@ -473,11 +491,7 @@ final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
             quote = view.findViewById(R.id.chatMessageQuote);
             quoteSender = view.findViewById(R.id.chatQuoteSender);
             quotePreview = view.findViewById(R.id.chatQuotePreview);
-            attachment = view.findViewById(R.id.chatMessageAttachment);
-            image = view.findViewById(R.id.chatMessageImage);
-            icon = view.findViewById(R.id.chatMessageAttachmentIcon);
-            name = view.findViewById(R.id.chatMessageAttachmentName);
-            details = view.findViewById(R.id.chatMessageAttachmentAction);
+            files = view.findViewById(R.id.chatMessageAttachments);
             text = view.findViewById(R.id.chatMessageText);
             date = view.findViewById(R.id.chatMessageDate);
             time = view.findViewById(R.id.chatMessageTime);

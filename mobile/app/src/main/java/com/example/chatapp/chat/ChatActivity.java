@@ -352,7 +352,6 @@ public abstract class ChatActivity extends AppCompatActivity {
         bindTab(R.id.navChat, ChatListActivity.class);
         bindTab(R.id.navGroups, GroupListActivity.class);
         bindTab(R.id.navProfile, ProfileActivity.class);
-        bindTab(R.id.navMedia, MediaTabActivity.class);
     }
 
     @Override
@@ -514,6 +513,11 @@ public abstract class ChatActivity extends AppCompatActivity {
 
     void onChatConnected() {
         refresh();
+    }
+
+    static boolean friendsChanged(String type, JSONObject data) {
+        return data != null && ("friend.removed".equals(type)
+                || ("friend.request.updated".equals(type) && "ACCEPTED".equals(data.optString("status"))));
     }
 
     protected void onChatEvent(String type, JSONObject data) {}

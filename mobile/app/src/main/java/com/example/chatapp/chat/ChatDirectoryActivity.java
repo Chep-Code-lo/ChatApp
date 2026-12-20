@@ -63,7 +63,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
                 if (dy < 0 && !view.canScrollVertically(-1) && refreshTop) {
                     scheduleRefresh(0);
                 }
-                if (dy > 0 && !view.canScrollVertically(1)) {
+                if (dy > 0 && canPageManually() && !view.canScrollVertically(1)) {
                     if (loading != 0) morePending = true;
                     else loadRows(false);
                 }
@@ -144,7 +144,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             }
             if (openedId != 0 && query.containsConversation(openedId)
                     && (!query.keyword.isEmpty() || list.canScrollVertically(-1))) {
-                verifyOpenedConversation(openedId);
+                verifyConversation(openedId);
             }
             scheduleRefresh(openedId);
             openedId = 0;
@@ -153,7 +153,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
 
     // A moved or removed row may be missing from both the first and the visible page.
     // Only a membership check can distinguish the two when keeping the current window.
-    private void verifyOpenedConversation(long id) {
+    private void verifyConversation(long id) {
         ChatDirectoryQuery owner = query;
         runWhile(() -> foreground && query == owner, () -> {
             try {
@@ -188,6 +188,23 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         long id = ChatData.id(data, "conversationId");
         if (id == 0) return;
         switch (type) {
+            case "group.updated":
+            case "group.member.removed":
+                if ("CLOSED".equals(data.optString("status"))
+                        || ("group.member.removed".equals(type) && ChatData.id(data, "userId") == accountId())) {
+                    query.updateConversation(id, null);
+                    // The serial worker may still be returning a page from before the removal.
+                    // Apply the removal again after those reads, without fetching a closed group.
+                    if (loading > 0) run(() -> id, removed -> {
+                        query.updateConversation(removed, null);
+                        renderRows();
+                    }, this::loadError);
+                    renderRows();
+                } else if ("group.updated".equals(type) && query.containsConversation(id)) {
+                    // A renamed row can move outside its old page.
+                    verifyConversation(id);
+                }
+                break;
             case "conversation.read":
                 if (ChatData.id(data, "userId") != accountId()) return;
                 break;
@@ -321,9 +338,16 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         return rows;
     }
 
+    boolean needsFilteredPage(List<ConversationRow> rows) { return false; }
+    boolean canPageManually() { return true; }
+
     final void renderRows() {
         ChatDirectoryQuery owner = query;
         List<ConversationRow> rows = visibleRows(query.snapshot(), !query.hasMore() && !failed && loading == 0);
+        // Never show a definitive empty state for an incomplete filter. Fetch one page
+        // at a time, stopping when the selection is satisfied or the cursor is exhausted.
+        boolean filtering = !failed && query.hasMore() && needsFilteredPage(rows);
+        if (filtering && foreground && loading == 0) loadRows(false);
         conversationAdapter.submitList(rows, () -> {
             if (loading != 0 || !morePending || query != owner) return;
             morePending = false;
@@ -343,7 +367,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             count.setText(getString(countLabel, rows.size()));
         }
         if (!searchScreen) {
-            boolean more = query.hasMore() && !failed && loading == 0;
+            boolean more = canPageManually() && query.hasMore() && !failed && loading == 0;
             count.setVisibility(failed || more || (loading > 0 && rows.isEmpty()) ? View.VISIBLE : View.GONE);
             if (more) {
                 count.setText(R.string.directory_more);
@@ -353,7 +377,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             }
         }
         count.setClickable(count.hasOnClickListeners());
-        empty.setVisibility(rows.isEmpty() && loading == 0 && !failed ? View.VISIBLE : View.GONE);
+        empty.setVisibility(rows.isEmpty() && loading == 0 && !failed && !filtering ? View.VISIBLE : View.GONE);
     }
 
     void openRow(ConversationRow row) {

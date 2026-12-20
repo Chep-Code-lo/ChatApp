@@ -51,13 +51,6 @@
             android:text="@string/auth_change_photo"
             app:icon="@drawable/lucide_image"
             app:iconGravity="textStart"/>
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/authRemovePhotoButton"
-            style="@style/Widget.Luma.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/auth_remove_photo"/>
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/authNameLayout"
             style="@style/Widget.Luma.Input"

@@ -26,8 +26,6 @@ public class EditProfileActivity extends AccountScreen {
     private EditText name, bio;
     private Uri photo;
     private AccountWork work;
-    private long avatarId;
-    private boolean removed;
     private TextView save;
     private final ActivityResultLauncher<Intent> picker = registerForActivityResult(
             new StartActivityForResult(), result -> {
@@ -52,17 +50,15 @@ public class EditProfileActivity extends AccountScreen {
         name.setText(getIntent().getStringExtra("name"));
         bio.setText(getIntent().getStringExtra("bio"));
         save = findViewById(R.id.authSaveProfileButton);
-        avatarId = getIntent().getLongExtra("avatarId", 0);
-        removed = state != null && state.getBoolean("removed");
         display(state == null ? null : state.getParcelable("photo", Uri.class));
         work.thumbnail.observe(this, bitmap -> {
-            if (bitmap != null && photo == null && !removed && work.active()) {
+            if (bitmap != null && photo == null && work.active()) {
                 ImageView image = findViewById(R.id.authAvatarImage);
                 image.setImageBitmap(bitmap);
                 image.setVisibility(View.VISIBLE);
             }
         });
-        work.loadAvatar(avatarId);
+        work.loadAvatar(getIntent().getLongExtra("avatarId", 0));
         work.bytes.observe(this, count -> {
             if (work.busy()) save.setText(getString(R.string.auth_upload_progress, (count + 1023) / 1024));
         });
@@ -81,10 +77,6 @@ public class EditProfileActivity extends AccountScreen {
         });
         findViewById(R.id.authChangePhotoButton).setOnClickListener(v ->
                 picker.launch(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")));
-        findViewById(R.id.authRemovePhotoButton).setOnClickListener(v -> {
-            removed = avatarId > 0;
-            display(null);
-        });
         findViewById(R.id.authSaveProfileButton).setOnClickListener(v -> {
             String value = name.getText().toString().strip();
             if (!AuthValidator.validName(value)) {
@@ -94,7 +86,7 @@ public class EditProfileActivity extends AccountScreen {
             }
             if (!work.active()) { finish(); return; }
             if (unchanged()) { finish(); return; }
-            work.save(value, bio.getText().toString(), textChanged(), photo, removed);
+            work.save(value, bio.getText().toString(), textChanged(), photo, false);
             render();
         });
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -125,11 +117,10 @@ public class EditProfileActivity extends AccountScreen {
         save.setEnabled(ready);
         save.setText(ready ? R.string.auth_save_profile : R.string.auth_account_wait);
         findViewById(R.id.authChangePhotoButton).setEnabled(ready);
-        findViewById(R.id.authRemovePhotoButton).setEnabled(ready && (photo != null || avatarId > 0 && !removed));
     }
 
     private boolean unchanged() {
-        return !removed && photo == null && !textChanged();
+        return photo == null && !textChanged();
     }
 
     private boolean textChanged() {
@@ -139,7 +130,6 @@ public class EditProfileActivity extends AccountScreen {
 
     private void display(Uri uri) {
         photo = uri;
-        if (photo != null) removed = false;
         avatar(name.getText().toString(), photo);
         render();
     }
@@ -155,7 +145,6 @@ public class EditProfileActivity extends AccountScreen {
 
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putParcelable("photo", photo);
-        out.putBoolean("removed", removed);
         super.onSaveInstanceState(out);
     }
 }

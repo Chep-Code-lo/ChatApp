@@ -3,6 +3,8 @@ package com.example.chatapp;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.chatapp.auth.LoginActivity;
@@ -14,6 +16,11 @@ import com.example.chatapp.core.storage.SessionRestore;
 
 public class MainActivity extends AppCompatActivity {
     public static final String OPEN_NOTIFICATIONS = "com.example.chatapp.OPEN_NOTIFICATIONS";
+
+    private final ActivityResultLauncher<Intent> register = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) openLogin();
+            });
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -31,7 +38,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.welcomeLogin).setOnClickListener(view ->
                 startActivity(new Intent(this, LoginActivity.class)));
         findViewById(R.id.welcomeRegister).setOnClickListener(view ->
-                startActivity(new Intent(this, RegisterActivity.class)));
+                register.launch(new Intent(this, RegisterActivity.class)));
         restore.state().observe(this, state -> {
             if (isFinishing() || isDestroyed()) return;
             switch (state) {

@@ -44,6 +44,10 @@ final class ChatThumbnails {
     }
 
     void load(ImageView view, String fileId) {
+        load(view, fileId, false);
+    }
+
+    void load(ImageView view, String fileId, boolean pending) {
         if (workers.isShutdown() || !active.getAsBoolean()) return;
         Bitmap cached = cache.get(fileId);
         if (cached != null) {
@@ -53,6 +57,14 @@ final class ChatThumbnails {
         // A recycled view invalidates this request without retaining its Activity.
         WeakReference<ImageView> target = new WeakReference<>(view);
         view.setTag(target);
+        request(target, fileId, pending ? 0 : MAX_RETRIES);
+    }
+
+    private static final int MAX_RETRIES = 4;
+
+    private void request(WeakReference<ImageView> target, String fileId, int attempt) {
+        ImageView view = target.get();
+        if (view == null || view.getTag() != target || workers.isShutdown() || !active.getAsBoolean()) return;
         workers.execute(() -> {
             if (target.get() == null || workers.isShutdown() || !active.getAsBoolean()) return;
             try {
@@ -65,6 +77,12 @@ final class ChatThumbnails {
                     cache.put(fileId, bitmap);
                     show(current, bitmap);
                 });
+            } catch (ChatData.ApiError error) {
+                // The server generates thumbnails after upload. Retry only the pending
+                // thumbnail, never the full file. Recycling invalidates the target.
+                if (error.status == 404 && attempt < MAX_RETRIES && !workers.isShutdown()) {
+                    main.postDelayed(() -> request(target, fileId, attempt + 1), 1000L << attempt);
+                }
             } catch (IOException | RuntimeException unavailable) {
                 // Keep the file metadata visible. Never fetch the original as a fallback.
             }

@@ -25,13 +25,42 @@ public final class ChatListActivity extends ChatDirectoryActivity {
     private SharedPreferences favorites;
     private int filter = R.id.filterAll;
 
+    private boolean loadingFriends, reloadFriends;
+
     @Override protected void onStart() {
         super.onStart();
+        loadFriends();
+    }
+
+    @Override void onChatConnected() {
+        super.onChatConnected();
+        loadFriends();
+    }
+
+    @Override protected void onChatEvent(String type, JSONObject data) {
+        if (friendsChanged(type, data)) loadFriends();
+        else super.onChatEvent(type, data);
+    }
+
+    private void loadFriends() {
         if (!foreground) return;
         if (findViewById(R.id.quickContacts).getVisibility() != View.VISIBLE) return;
+        if (loadingFriends) {
+            reloadFriends = true;
+            return;
+        }
+        loadingFriends = true;
         run(() -> new ChatDirectoryPage(ChatDirectoryQuery.Source.USERS,
-                get("/friends?limit=16"), this::messagePreview).rows, this::showFriends,
-                () -> showFriends(List.of()));
+                get("/friends?limit=16"), this::messagePreview).rows, this::friendsLoaded,
+                () -> friendsLoaded(List.of()));
+    }
+
+    private void friendsLoaded(List<ConversationRow> rows) {
+        loadingFriends = false;
+        if (reloadFriends) {
+            reloadFriends = false;
+            loadFriends();
+        } else if (foreground) showFriends(rows);
     }
 
     private void showFriends(List<ConversationRow> rows) {
@@ -96,6 +125,13 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         return result;
     }
 
+    @Override boolean canPageManually() { return filter != R.id.filterFavorites; }
+
+    @Override boolean needsFilteredPage(List<ConversationRow> rows) {
+        if (filter == R.id.filterFavorites) return rows.size() < favorites.getAll().size();
+        return filter != R.id.filterAll && rows.isEmpty();
+    }
+
     @Override void holdRow(ConversationRow row) {
         boolean saved = favorites.contains(row.key);
         new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
@@ -121,6 +157,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         });
         menu.getMenu().add(R.string.chat_refresh).setOnMenuItemClickListener(item -> {
             refresh();
+            loadFriends();
             return true;
         });
         menu.show();

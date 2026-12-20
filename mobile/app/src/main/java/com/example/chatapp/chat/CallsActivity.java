@@ -20,7 +20,7 @@ public final class CallsActivity extends ChatActivity {
     private final Map<Long, ConversationRow> people = new LinkedHashMap<>();
     private ConversationAdapter adapter;
     private TextView status;
-    private boolean loading;
+    private boolean loading, refreshPending;
 
     @Override protected void showInitialScreen(Bundle state) {
         setContentView(R.layout.chat_activity_calls);
@@ -45,7 +45,22 @@ public final class CallsActivity extends ChatActivity {
         if (foreground) refresh();
     }
 
-    @Override protected void refresh() { load(null); }
+    @Override protected void refresh() {
+        if (loading) refreshPending = true;
+        else load(null);
+    }
+
+    @Override protected void onChatEvent(String type, org.json.JSONObject data) {
+        if (friendsChanged(type, data)) refresh();
+    }
+
+    private boolean restartIfChanged() {
+        loading = false;
+        if (!refreshPending) return false;
+        refreshPending = false;
+        if (foreground) load(null);
+        return true;
+    }
     @Override protected void onConversationChanged(long id) {}
 
     private void load(String cursor) {
@@ -57,7 +72,7 @@ public final class CallsActivity extends ChatActivity {
         status.setText(R.string.chat_loading);
         String path = "/friends" + PAGE + (cursor == null ? "" : "&cursor=" + Uri.encode(cursor));
         run(() -> new ChatDirectoryPage(ChatDirectoryQuery.Source.USERS, get(path), this::messagePreview), page -> {
-            loading = false;
+            if (restartIfChanged()) return;
             if (cursor == null) people.clear();
             for (ConversationRow person : page.rows) {
                 if (person.id != accountId()) people.put(person.id, person);
@@ -71,7 +86,7 @@ public final class CallsActivity extends ChatActivity {
                 findViewById(R.id.callEmpty).setVisibility(View.VISIBLE);
             } else status.setVisibility(View.GONE);
         }, () -> {
-            loading = false;
+            if (restartIfChanged()) return;
             status.setText(R.string.group_ui_contacts_failed);
             status.setOnClickListener(v -> load(cursor));
         });

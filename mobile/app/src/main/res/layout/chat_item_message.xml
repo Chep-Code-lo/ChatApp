@@ -13,14 +13,7 @@
                         <TextView android:id="@+id/chatQuotePreview" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="220dp" android:maxLines="2" android:ellipsize="end" android:textAppearance="@style/Text.Luma.Caption" android:textColor="@color/luma_text"/>
                     </LinearLayout>
                 </LinearLayout>
-                <com.google.android.material.imageview.ShapeableImageView android:id="@+id/chatMessageImage" android:layout_width="220dp" android:layout_height="160dp" android:scaleType="centerCrop" android:contentDescription="@string/chat_image" app:shapeAppearanceOverlay="@style/ShapeAppearance.Chat.Attachment" android:visibility="gone"/>
-                <LinearLayout android:id="@+id/chatMessageAttachment" android:layout_width="220dp" android:layout_height="wrap_content" android:minHeight="@dimen/luma_touch_target" android:gravity="center_vertical" android:orientation="horizontal" android:visibility="gone">
-                    <ImageView android:id="@+id/chatMessageAttachmentIcon" android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/lucide_archive" android:importantForAccessibility="no"/>
-                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical">
-                        <TextView android:id="@+id/chatMessageAttachmentName" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/Text.Luma.Label" android:maxLines="2" android:ellipsize="end"/>
-                        <TextView android:id="@+id/chatMessageAttachmentAction" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="@string/chat_open_attachment" android:textAppearance="@style/Text.Luma.Caption"/>
-                    </LinearLayout>
-                </LinearLayout>
+                <LinearLayout android:id="@+id/chatMessageAttachments" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical"/>
                 <TextView android:id="@+id/chatMessageText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="250dp" android:textSize="14sp" android:fontFamily="@font/manrope_regular" android:lineSpacingExtra="1dp" android:textColor="@color/luma_text"/>
                 <LinearLayout android:id="@+id/chatTranslationPanel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="10dp" android:visibility="gone">
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/luma_outline" android:importantForAccessibility="no"/>

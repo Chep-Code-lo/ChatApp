@@ -567,10 +567,9 @@ public class ChatConversationActivity extends ChatActivity {
         });
     }
 
-    private void previewAttachment(MessageRow row) {
+    private void previewAttachment(MessageRow row, ChatAttachment file) {
         if (!foreground || sessionIdentity() == null || calls.isActive() || isFinishing()) return;
         closePreview();
-        ChatAttachment file = row.attachment;
         try {
             preview = MediaPreviewDialog.openMessage(this, session.files, row.id, file.fileId, file.type,
                     file.originalName, file.mimeType, file.sizeBytes, file.createdAt);
@@ -611,7 +610,10 @@ public class ChatConversationActivity extends ChatActivity {
         List<Integer> options = new ArrayList<>();
         options.add(R.string.chat_message_reply);
         options.add(R.string.chat_message_forward);
-        if (row.textMessage) options.add(R.string.chat_translate_message);
+        if (row.textMessage) {
+            options.add(R.string.chat_translate_message);
+            options.add(R.string.chat_translation_language);
+        }
         if (messageAdapter.hasReactions(row.id)) {
             options.add(R.string.chat_reactions);
             options.add(R.string.chat_reaction_remove);
@@ -628,7 +630,9 @@ public class ChatConversationActivity extends ChatActivity {
                     } else if (action == R.string.chat_message_forward) {
                         forward.show(row.id);
                     } else if (action == R.string.chat_translate_message) {
-                        translation.show(row.id);
+                        translation.show(row.id, false);
+                    } else if (action == R.string.chat_translation_language) {
+                        translation.show(row.id, true);
                     } else if (action == R.string.chat_reactions) {
                         reactions.inspect(row.id);
                     } else if (action == R.string.chat_reaction_remove) {

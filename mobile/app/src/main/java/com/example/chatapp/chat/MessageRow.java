@@ -1,5 +1,7 @@
 package com.example.chatapp.chat;
 
+import java.util.List;
+
 final class MessageRow {
     enum Delivery { PENDING, SENT, FAILED }
 
@@ -11,7 +13,7 @@ final class MessageRow {
     final String day;
     final boolean playable;
     final String fileId;
-    final ChatAttachment attachment;
+    final List<ChatAttachment> attachments;
     final boolean textMessage;
     final String forwardedBy;
     final ChatReply reply;
@@ -28,20 +30,15 @@ final class MessageRow {
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
                ChatReply reply) {
-        this(id, own, sender, body, time, playable, fileId, reply, null, !playable, null);
+        this(id, own, sender, body, time, playable, fileId, reply, List.of(), !playable, null, "");
     }
 
     MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
-               ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy) {
-        this(id, own, sender, body, time, playable, fileId, reply, attachment, textMessage, forwardedBy, "");
-    }
-
-    MessageRow(long id, boolean own, String sender, String body, String time, boolean playable, String fileId,
-               ChatReply reply, ChatAttachment attachment, boolean textMessage, String forwardedBy, String day) {
+               ChatReply reply, List<ChatAttachment> attachments, boolean textMessage, String forwardedBy, String day) {
         this.day = day;
         this.textMessage = textMessage;
         this.forwardedBy = forwardedBy;
-        this.attachment = attachment;
+        this.attachments = List.copyOf(attachments);
         this.reply = reply;
         this.draft = null;
         this.delivery = Delivery.SENT;
@@ -59,7 +56,7 @@ final class MessageRow {
         this.textMessage = false;
         this.forwardedBy = null;
         this.draft = draft;
-        this.attachment = draft.attachment;
+        this.attachments = draft.attachment == null ? List.of() : List.of(draft.attachment);
         this.reply = draft.reply;
         this.delivery = draft.failure == null ? Delivery.PENDING : Delivery.FAILED;
         this.id = draft.localId;
@@ -72,7 +69,9 @@ final class MessageRow {
     }
 
     String preview() {
-        return attachment != null && body.isBlank() && attachment.originalName != null ? attachment.originalName : body;
+        if (!body.isBlank() || attachments.isEmpty()) return body;
+        String name = attachments.get(0).originalName;
+        return name == null ? "" : name;
     }
 
     boolean sameContent(MessageRow other) {
@@ -80,7 +79,7 @@ final class MessageRow {
                 && body.equals(other.body) && day.equals(other.day) && time.equals(other.time) && textMessage == other.textMessage
                 && java.util.Objects.equals(forwardedBy, other.forwardedBy)
                 && java.util.Objects.equals(reply, other.reply)
-                && java.util.Objects.equals(attachment, other.attachment)
+                && attachments.equals(other.attachments)
                 && java.util.Objects.equals(fileId, other.fileId);
     }
 
