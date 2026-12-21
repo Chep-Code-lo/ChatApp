@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="auth_otp_toolbar">Xác minh email</string>
     <string name="auth_otp_register">Hoàn tất đăng ký QALL</string>
     <string name="auth_otp_reset">Khôi phục mật khẩu QALL</string>
@@ -23,6 +23,8 @@
     <string name="auth_register_validation">Hãy kiểm tra lại thông tin đã nhập.</string>
     <string name="auth_register_service">Dịch vụ xác minh tạm thời không khả dụng. Hãy thử lại sau.</string>
     <string name="auth_request_limit">Bạn đã gửi quá nhiều yêu cầu. Hãy thử lại sau.</string>
+    <!-- Vietnamese uses the same unit names for all minute and second counts. -->
+    <string name="auth_register_wait_minutes" tools:ignore="PluralsCandidate">Thử lại sau %1$d phút %2$02d giây.</string>
     <plurals name="auth_request_wait">
         <item quantity="other">Thử lại sau %1$d giây.</item>
     </plurals>

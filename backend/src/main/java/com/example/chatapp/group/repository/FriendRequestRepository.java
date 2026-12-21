@@ -58,6 +58,19 @@ public class FriendRequestRepository {
                                 rs.getObject("avatar_file_id", Long.class)))).list();
     }
 
+    /** Updates are delivered to both peers over WS. Only the original receiver has an invite to clear. */
+    public List<String> notificationDevices(long request, long sender, long receiver, Status status) {
+        return db.sql("""
+                SELECT DISTINCT d.fcm_token FROM friend_requests r
+                JOIN users u ON u.id=r.receiver_id AND u.status='ACTIVE'
+                JOIN user_devices d ON d.user_id=r.receiver_id AND d.platform='ANDROID'
+                JOIN auth_sessions s ON s.id=d.session_id AND s.user_id=d.user_id
+                WHERE r.id=:request AND r.sender_id=:sender AND r.receiver_id=:receiver AND r.status=:status
+                  AND s.revoked_at IS NULL AND s.expires_at>UTC_TIMESTAMP(3)
+                """).param("request", request).param("sender", sender).param("receiver", receiver)
+                .param("status", status.name()).query(String.class).list();
+    }
+
     public Optional<Request> findOwn(long userId, long requestId) {
         return db.sql(SELECT + "WHERE id = :id AND (sender_id = :me OR receiver_id = :me)")
                 .param("id", requestId).param("me", userId).query(MAPPER).optional();

@@ -101,6 +101,7 @@
     <string name="auth_password_hint">密码需为8到64个字符，至少含一个字母和一个数字。</string>
     <string name="auth_register_name_error">显示名称不能超过50个字符。</string>
     <string name="auth_register_submit">创建账号</string>
+    <string name="auth_register_wait_minutes">%1$d分%2$02d秒后重试。</string>
     <string name="auth_profile_title">我的资料</string>
     <string name="auth_profile_photo">个人头像</string>
     <string name="auth_edit_profile">编辑资料</string>

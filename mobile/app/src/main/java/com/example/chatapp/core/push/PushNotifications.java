@@ -22,6 +22,7 @@ final class PushNotifications implements PushCoordinator.Notices {
     private static final String CALLS = "incoming_calls_ringtone";
     private static final String LEGACY_MESSAGES = "messages";
     private static final String MESSAGES = "messages_heads_up";
+    private static final String FRIEND_REQUESTS = "friend_requests";
     private static final String PREFIX = "chatapp.push.";
     private static final int NOTICE = 1;
     private final Context app;
@@ -34,6 +35,8 @@ final class PushNotifications implements PushCoordinator.Notices {
         manager = app.getSystemService(NotificationManager.class);
         callChannel = ensureCallChannel();
         messageChannel = ensureMessageChannel();
+        manager.createNotificationChannel(new NotificationChannel(FRIEND_REQUESTS,
+                app.getString(R.string.group_requests_title), NotificationManager.IMPORTANCE_HIGH));
     }
 
     private String ensureCallChannel() {
@@ -130,6 +133,7 @@ final class PushNotifications implements PushCoordinator.Notices {
         Intent open = PushEntryActivity.intent(app, event, accountId, lifetime);
         PendingIntent tap = PendingIntent.getActivity(app, 0, open,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        if (event.friendRequest()) return invitation(tap, lifetime, accountId, verified);
         String generic = app.getString(event.reaction() ? R.string.core_push_reaction : R.string.core_push_message);
         String caller = compact(event.room && verified != null ? verified.opt("title") : event.callerName, 50);
         Notification.Builder builder = new Notification.Builder(app, event.call ? callChannel : messageChannel)
@@ -171,6 +175,29 @@ final class PushNotifications implements PushCoordinator.Notices {
         // Android owns the ringtone, even if the FCM process exits. Cancellation or timeout stops it.
         if (event.call) result.flags |= Notification.FLAG_INSISTENT;
         return result;
+    }
+
+    private Notification invitation(PendingIntent tap, long lifetime, long accountId, JSONObject detail) {
+        Notification.Builder builder = new Notification.Builder(app, FRIEND_REQUESTS)
+                .setSmallIcon(R.drawable.chat_ic_friend_request)
+                .setCategory(Notification.CATEGORY_SOCIAL)
+                .setContentTitle(app.getString(R.string.app_name))
+                .setContentText(app.getString(R.string.group_requests_title))
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
+                .setOnlyAlertOnce(true).setAutoCancel(true).setTimeoutAfter(lifetime).setContentIntent(tap);
+        JSONObject person = detail == null ? null : detail.optJSONObject("otherUser");
+        if (person != null && NotificationPreviews.enabled(app, accountId)) {
+            String name = compact(person.opt("displayName"), 50);
+            if (!name.isEmpty()) {
+                builder.setPublicVersion(new Notification.Builder(app, FRIEND_REQUESTS)
+                        .setSmallIcon(R.drawable.chat_ic_friend_request)
+                        .setContentTitle(app.getString(R.string.app_name))
+                        .setContentText(app.getString(R.string.group_requests_title)).build());
+                builder.setContentText(app.getString(R.string.group_request_incoming, name));
+                builder.getExtras().putLong(NotificationPreviews.OWNER, accountId);
+            }
+        }
+        return builder.build();
     }
 
     private String preview(PushEvent event, JSONObject data) {

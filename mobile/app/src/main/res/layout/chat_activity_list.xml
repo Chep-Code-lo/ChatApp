@@ -9,7 +9,7 @@
         </FrameLayout>
         <androidx.appcompat.widget.AppCompatImageButton android:id="@+id/actionButton" style="@style/Widget.Luma.IconButton" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginStart="10dp" android:contentDescription="@string/chat_search" app:srcCompat="@drawable/lucide_search"/>
     </LinearLayout>
-    <HorizontalScrollView android:id="@+id/quickContacts" style="@style/DirectoryStrip" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="10dp" android:clipToPadding="false">
+    <HorizontalScrollView android:id="@+id/quickContacts" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingHorizontal="10dp" android:clipToPadding="false">
         <LinearLayout android:id="@+id/contactStrip" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
     </HorizontalScrollView>
     <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="16dp" android:scrollbars="none" android:clipToPadding="false">

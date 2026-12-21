@@ -60,6 +60,13 @@ final class PushApi {
         return data;
     }
 
+    JSONObject invitation(AuthSessionManager.Handle owner, PushEvent event) throws IOException, JSONException {
+        if (!event.friendRequest() || event.actor == owner.accountId) throw new IOException();
+        var items = execute(owner, "/friend-activity?view=received&peer=" + event.actor + "&limit=1", null)
+                .getJSONArray("items");
+        return items.length() == 0 ? null : items.getJSONObject(0);
+    }
+
     JSONObject message(AuthSessionManager.Handle owner, long messageId) throws IOException, JSONException {
         if (messageId <= 0) throw new IOException();
         JSONObject data = execute(owner, "/messages/" + messageId, null);

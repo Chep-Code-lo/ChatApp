@@ -1,5 +1,0 @@
-<resources>
-    <style name="DirectoryStrip">
-        <item name="android:visibility">gone</item>
-    </style>
-</resources>

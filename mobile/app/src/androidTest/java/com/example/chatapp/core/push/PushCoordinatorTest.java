@@ -41,6 +41,9 @@ public class PushCoordinatorTest {
     private final List<String> puts = new ArrayList<>();
     private final List<String> shown = new ArrayList<>();
     private final PushEvent call = PushEvent.parse(Map.of("callId", ID, "callerName", "Fixture"));
+    private final PushEvent invite = PushEvent.parse(Map.of("type", "friend.request.created",
+            "requestId", ID, "senderId", "3"));
+    private volatile boolean invitationWithdrawn;
     private final PushEvent message = PushEvent.parse(Map.of("type", "message.created",
             "messageId", ID, "conversationId", "15"));
     private SessionManager.Session bound;
@@ -79,6 +82,13 @@ public class PushCoordinatorTest {
                         return reply.code(status).body(ResponseBody.create("", null)).build();
                     }
                     reads++;
+                    if (path.equals("/api/v1/friend-activity")) {
+                        assertEquals("received", chain.request().url().queryParameter("view"));
+                        assertEquals("3", chain.request().url().queryParameter("peer"));
+                        assertEquals("1", chain.request().url().queryParameter("limit"));
+                        String item = invitationWithdrawn ? "" : invitationDetail().toString();
+                        return reply.code(200).body(ResponseBody.create("{\"items\":[" + item + "]}", null)).build();
+                    }
                     if (path.equals("/api/v1/call-rooms/" + ID)) {
                         return reply.code(200).body(ResponseBody.create(roomDetail().toString(), null)).build();
                     }
@@ -110,6 +120,69 @@ public class PushCoordinatorTest {
     private void receive(PushEvent event) {
         coordinator.receive(event);
         runner.waitForIdleSync();
+    }
+
+    private JSONObject invitationDetail() {
+        try {
+            return new JSONObject().put("requestId", Long.parseLong(ID)).put("senderId", 3).put("receiverId", 42)
+                    .put("status", "PENDING").put("createdAt", Instant.now().toString())
+                    .put("otherUser", new JSONObject().put("userId", 3).put("displayName", "Lan"));
+        } catch (org.json.JSONException e) { throw new AssertionError(e); }
+    }
+
+    @Test public void invitationUsesOneAlertAndOpensReceivedRequests() throws Exception {
+        login(42);
+        JSONObject created = new JSONObject().put("requestId", Long.parseLong(ID))
+                .put("sender", new JSONObject().put("userId", 3));
+        runner.runOnMainSync(() -> coordinator.realtime(bound, "friend.request.created", created));
+        assertTrue(posted.await(3, java.util.concurrent.TimeUnit.SECONDS));
+        receive(invite);
+        assertEquals(List.of(invite.key()), shown);
+        coordinator.tapped(PushEntryActivity.intent(runner.getTargetContext(), invite, 42, 60000));
+        assertTrue(coordinator.takeTarget(bound).friendRequest);
+        runner.runOnMainSync(() -> coordinator.realtime(bound, "friend.request.updated", created));
+        receive(invite);
+        assertTrue(shown.isEmpty());
+    }
+
+    @Test public void coldInvitationRequiresPendingRequestForCurrentAccount() throws Exception {
+        sessions.login(sessions.beginLogin(), 42, "access", "refresh");
+        PushEvent update = PushEvent.parse(Map.of("type", "friend.request.updated",
+                "requestId", ID, "senderId", "3"));
+        receive(invite);
+        receive(update);
+        assertEquals(List.of(invite.key()), shown);
+        invitationWithdrawn = true;
+        receive(update);
+        assertTrue(shown.isEmpty());
+        for (JSONObject invalid : List.of(invitationDetail().put("requestId", 9),
+                invitationDetail().put("receiverId", 7), invitationDetail().put("senderId", 42),
+                invitationDetail().put("otherUser", JSONObject.NULL), invitationDetail().put("status", "CANCELLED"),
+                invitationDetail().put("createdAt", Instant.now().minusSeconds(3601).toString()))) {
+            assertEquals(0, invite.verifiedLifetime(invalid, 42, Instant.now()));
+        }
+    }
+
+    @Test public void invitationUsesHighImportanceAndRespectsPreviewPreference() {
+        Context app = runner.getTargetContext();
+        PushNotifications ui = new PushNotifications(app);
+        long account = 42;
+        boolean previous = NotificationPreviews.enabled(app, account);
+        try {
+            NotificationPreviews.setEnabled(app, account, false);
+            Notification hidden = ui.build(invite, 60000, account, invitationDetail());
+            String generic = app.getString(R.string.group_requests_title);
+            assertEquals(generic, hidden.extras.getString(Notification.EXTRA_TEXT));
+            assertEquals(NotificationManager.IMPORTANCE_HIGH, app.getSystemService(NotificationManager.class)
+                    .getNotificationChannel(hidden.getChannelId()).getImportance());
+            assertNotEquals(hidden.contentIntent, ui.build(call, 20000, account, null).contentIntent);
+            NotificationPreviews.setEnabled(app, account, true);
+            Notification preview = ui.build(invite, 60000, account, invitationDetail());
+            assertTrue(preview.extras.getString(Notification.EXTRA_TEXT).contains("Lan"));
+            assertEquals(generic, preview.publicVersion.extras.getString(Notification.EXTRA_TEXT));
+        } finally {
+            NotificationPreviews.setEnabled(app, account, previous);
+        }
     }
 
     private JSONObject roomDetail() {
@@ -167,6 +240,20 @@ public class PushCoordinatorTest {
         runner.runOnMainSync(() -> coordinator.roomHandled(bound, room.id));
         receive(room);
         assertTrue(shown.isEmpty());
+    }
+
+    @Test public void coldMessagesAndInvitationsArePostedBeforeReturnAndSurviveRestore() throws Exception {
+        AuthSessionManager.Handle handle = sessions.login(sessions.beginLogin(), 42, "access", "refresh");
+        coordinator.receive(message);
+        coordinator.receive(invite);
+        assertEquals(List.of(message.key(), invite.key()), shown);
+        runner.runOnMainSync(() -> {
+            bound = navigation.bind(42, handle);
+            coordinator.signedIn(bound, handle);
+        });
+        receive(message);
+        receive(invite);
+        assertEquals(List.of(message.key(), invite.key()), shown);
     }
 
     @Test public void restoreDoesNotClearOrReplayAnAlreadyRingingCall() throws Exception {

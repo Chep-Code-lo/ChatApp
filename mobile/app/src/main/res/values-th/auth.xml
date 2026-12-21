@@ -101,6 +101,7 @@
     <string name="auth_password_hint">ใช้ 8–64 ตัวอักษร โดยมีตัวอักษรและตัวเลขอย่างน้อยอย่างละหนึ่งตัว</string>
     <string name="auth_register_name_error">กรอกชื่อไม่เกิน 50 ตัวอักษร</string>
     <string name="auth_register_submit">สร้างบัญชี</string>
+    <string name="auth_register_wait_minutes">ลองใหม่ใน %1$d นาที %2$02d วินาที</string>
     <string name="auth_profile_title">โปรไฟล์ของฉัน</string>
     <string name="auth_profile_photo">รูปโปรไฟล์</string>
     <string name="auth_edit_profile">แก้ไขโปรไฟล์</string>

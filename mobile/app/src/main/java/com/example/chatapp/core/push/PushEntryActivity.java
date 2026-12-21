@@ -11,6 +11,7 @@ public final class PushEntryActivity extends MainActivity {
         return new Intent(context, PushEntryActivity.class).setAction(OPEN_NOTIFICATIONS)
                 .setIdentifier(event.key()).putExtra("owner", accountId)
                 .putExtra("room", event.room)
+                .putExtra("friendRequest", event.friendRequest())
                 .putExtra("conversation", event.conversationId).putExtra("resource", event.id)
                 .putExtra("until", System.currentTimeMillis() + lifetime);
     }

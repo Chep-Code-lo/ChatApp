@@ -124,10 +124,6 @@
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">50%</item>
     </style>
-    <style name="DirectoryStrip">
-        <item name="android:visibility">visible</item>
-    </style>
-
     <style name="Text.Luma.Headline22" parent="Text.Luma.Headline"/>
     <style name="Text.Luma.Body15" parent="Text.Luma.Body"/>
     <style name="Text.Luma.Label13" parent="Text.Luma.Label"/>

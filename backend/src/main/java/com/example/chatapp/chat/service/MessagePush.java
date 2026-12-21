@@ -59,14 +59,20 @@ public class MessagePush {
 
     private void send(Map<String, String> data, Supplier<List<String>> devices) {
         try {
-            var android = Map.of("priority", "NORMAL", "ttl", "3600s");
+            var android = Map.of("priority", "message.created".equals(data.get("type")) ? "HIGH" : "NORMAL",
+                    "ttl", "3600s");
             for (var device : devices.get()) {
-                fcm.send(device, data, android);
+                try {
+                    fcm.send(device, data, android);
+                } catch (InterruptedException stop) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (Exception failure) {
+                    log.warn("FCM message delivery unavailable ({})", failure.getClass().getSimpleName());
+                }
             }
-        } catch (InterruptedException stop) {
-            Thread.currentThread().interrupt();
-        } catch (Exception failure) {
-            log.warn("FCM message delivery unavailable ({})", failure.getClass().getSimpleName());
+        } catch (RuntimeException unavailable) {
+            log.warn("Message devices unavailable ({})", unavailable.getClass().getSimpleName());
         }
     }
 

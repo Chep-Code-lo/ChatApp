@@ -108,6 +108,7 @@
     <string name="auth_password_hint">Use 8–64 characters including at least one letter and one number.</string>
     <string name="auth_register_name_error">Enter a display name up to 50 characters.</string>
     <string name="auth_register_submit">Create account</string>
+    <string name="auth_register_wait_minutes">Try again in %1$d min %2$02d s.</string>
     <string name="auth_profile_title">My profile</string>
     <string name="auth_profile_photo">Your profile picture</string>
     <string name="auth_edit_profile">Edit profile</string>

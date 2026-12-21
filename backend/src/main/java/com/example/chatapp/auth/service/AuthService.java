@@ -36,7 +36,7 @@ public class AuthService {
     private final SessionService sessions;
     private final TransactionTemplate transaction;
     private final String dummyHash;
-    private final Window registrations = new Window(5, 3600);
+    private final Window registrations = new Window(5, 5 * 60);
     private final Window logins = new Window(30, 900);
     private final Window failures = new Window(5, 900);
     private final Object[] stripes = new Object[256];

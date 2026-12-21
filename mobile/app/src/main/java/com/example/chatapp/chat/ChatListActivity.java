@@ -58,7 +58,6 @@ public final class ChatListActivity extends ChatDirectoryActivity {
 
     private void loadFriends() {
         if (!foreground) return;
-        if (findViewById(R.id.quickContacts).getVisibility() != View.VISIBLE) return;
         if (loadingFriends) {
             reloadFriends = true;
             return;
@@ -195,6 +194,12 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         PushCoordinator push = PushCoordinator.get(this);
         PushCoordinator.Target target = push.peekTarget(session.source);
         if (target == null) return;
+        if (target.friendRequest) {
+            if (!calls.isActive() && !rooms.active() && push.takeTarget(session.source) == target) {
+                startActivity(new Intent(this, GroupFriendRequestsActivity.class));
+            }
+            return;
+        }
         if (target.conversation == 0) {
             // Never answer from the notification body. Even explicit actions need a fresh snapshot.
             checkingTap = true;

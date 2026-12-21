@@ -101,6 +101,7 @@
     <string name="auth_password_hint">英字などの文字と数字を含む8～64文字。</string>
     <string name="auth_register_name_error">表示名は50文字以内です。</string>
     <string name="auth_register_submit">アカウントを作成</string>
+    <string name="auth_register_wait_minutes">%1$d分%2$02d秒後にお試しください。</string>
     <string name="auth_profile_title">マイプロフィール</string>
     <string name="auth_profile_photo">プロフィール写真</string>
     <string name="auth_edit_profile">プロフィール編集</string>

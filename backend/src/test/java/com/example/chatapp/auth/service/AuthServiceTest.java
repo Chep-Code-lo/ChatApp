@@ -191,10 +191,26 @@ class AuthServiceTest {
         for (int i = 0; i < 5; i++) {
             assertEquals(409, assertThrows(ApiException.class, () -> service.register(register, IP)).getStatus().value());
         }
-        assertThrows(AuthService.RateLimited.class, () -> service.register(register, IP));
+        var blocked = assertThrows(AuthService.RateLimited.class, () -> service.register(register, IP));
+        assertTrue(blocked.getRetryAfterSeconds() > 0 && blocked.getRetryAfterSeconds() <= 300);
+        assertEquals(409, assertThrows(ApiException.class, () -> service.register(register, "192.0.2.7"))
+                .getStatus().value());
         var window = new AuthService.Window(1, 900);
         window.take(IP, 100);
         assertEquals(1, assertThrows(AuthService.RateLimited.class, () -> window.take(IP, 999)).getRetryAfterSeconds());
         window.take(IP, 1000);
+    }
+
+    @Test
+    void registrationAttemptsExpireIndividuallyAfterFiveMinutes() {
+        var window = new AuthService.Window(5, 300);
+        for (int time = 0; time < 50; time += 10) window.take(IP, time);
+        assertEquals(250, assertThrows(AuthService.RateLimited.class, () -> window.take(IP, 50))
+                .getRetryAfterSeconds());
+        assertEquals(1, assertThrows(AuthService.RateLimited.class, () -> window.take(IP, 299))
+                .getRetryAfterSeconds());
+        window.take(IP, 300);
+        assertEquals(10, assertThrows(AuthService.RateLimited.class, () -> window.take(IP, 300))
+                .getRetryAfterSeconds());
     }
 }

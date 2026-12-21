@@ -107,6 +107,7 @@
     <string name="auth_password_hint">De 8 a 64 caracteres, con al menos una letra y un número.</string>
     <string name="auth_register_name_error">El nombre puede tener hasta 50 caracteres.</string>
     <string name="auth_register_submit">Crear cuenta</string>
+    <string name="auth_register_wait_minutes">Inténtalo en %1$d min %2$02d s.</string>
     <string name="auth_profile_title">Mi perfil</string>
     <string name="auth_profile_photo">Foto de perfil</string>
     <string name="auth_edit_profile">Editar perfil</string>

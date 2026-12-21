@@ -173,7 +173,7 @@ public class ChatSearchFlowTest {
             await(ChatListActivity.class, "all conversations and unread count", activity -> {
                 RecyclerView list = activity.findViewById(R.id.chatSearchList);
                 android.view.ViewGroup strip = activity.findViewById(R.id.contactStrip);
-                if (strip.isShown() && strip.getChildCount() != 2) return false;
+                if (!strip.isShown() || strip.getChildCount() != 2) return false;
                 if (list.getAdapter().getItemCount() != 2) return false;
                 assertEquals("8", activity.<android.widget.TextView>findViewById(R.id.navUnread).getText().toString());
                 return activity.findViewById(R.id.filterDirect).performClick();
@@ -197,7 +197,9 @@ public class ChatSearchFlowTest {
             scenario.onActivity(host -> host.onChatEvent("friend.removed", removed));
             await(ChatListActivity.class, "contact removed", host -> {
                 android.view.ViewGroup strip = host.findViewById(R.id.contactStrip);
-                return !strip.isShown() || strip.getChildCount() == 1;
+                return strip.isShown() && strip.getChildCount() == 1 && strip.getChildAt(0).isClickable()
+                        && host.getString(R.string.quick_friend).contentEquals(
+                                strip.<android.widget.TextView>findViewById(R.id.chatContactName).getText());
             });
             scenario.recreate();
             await(ChatListActivity.class, "restored group filter", activity -> {

@@ -48,7 +48,7 @@ public final class PushCoordinator {
     private final ThreadPoolExecutor uploads = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private final AtomicLong tokenVersion = new AtomicLong();
-    private final ThreadPoolExecutor reactions = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
+    private final ThreadPoolExecutor lookups = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(16), new ThreadPoolExecutor.DiscardOldestPolicy());
     private static final int HISTORY_LIMIT = 256;
     // Main thread only. A non-null value identifies a message notice that may still be posted.
@@ -57,7 +57,7 @@ public final class PushCoordinator {
     // A remove or replacement on WS invalidates a slower lookup for the same reaction.
     private final LinkedHashMap<String, String> latestReaction = new LinkedHashMap<>();
     private SessionManager.Session bound;
-    private AuthSessionManager.Handle coldRingingOwner;
+    private AuthSessionManager.Handle coldNoticeOwner;
     private volatile boolean signedOut;
     private Target pending;
 
@@ -66,6 +66,7 @@ public final class PushCoordinator {
     public static final class Target {
         public final long conversation, id;
         public final boolean room;
+        public final boolean friendRequest;
         public final CallAction action;
         private final long owner, until;
 
@@ -73,6 +74,7 @@ public final class PushCoordinator {
             owner = tap.getLongExtra("owner", 0);
             conversation = tap.getLongExtra("conversation", -1);
             room = tap.getBooleanExtra("room", false);
+            friendRequest = tap.getBooleanExtra("friendRequest", false);
             String response = tap.getStringExtra("response");
             action = CallAction.ANSWER.name().equals(response) ? CallAction.ANSWER
                     : CallAction.DECLINE.name().equals(response) ? CallAction.DECLINE : CallAction.OPEN;
@@ -81,7 +83,7 @@ public final class PushCoordinator {
         }
 
         public boolean stillRinging(JSONObject detail) {
-            if (conversation != 0 || until <= System.currentTimeMillis()) return false;
+            if (friendRequest || conversation != 0 || until <= System.currentTimeMillis()) return false;
             PushEvent event = PushEvent.incoming(room, id, "");
             return event.verifiedLifetime(detail, owner, Instant.now()) > 0;
         }
@@ -126,14 +128,14 @@ public final class PushCoordinator {
         if (bound != session) {
             tokenVersion.incrementAndGet();
             if (bound != null) clearTarget();
-            // A cold FCM callback may already be ringing for the login now being restored.
-            if (bound != null || coldRingingOwner != owner) {
+            // Cold FCM may already have posted for the login now being restored.
+            if (bound != null || coldNoticeOwner != owner) {
                 handled.clear();
                 notifications.clear();
             }
-            coldRingingOwner = null;
+            coldNoticeOwner = null;
             latestReaction.clear();
-            reactions.getQueue().clear();
+            lookups.getQueue().clear();
             readThrough.clear();
             bound = session;
         }
@@ -146,10 +148,10 @@ public final class PushCoordinator {
         clearTarget();
         tokenVersion.incrementAndGet();
         bound = null;
-        coldRingingOwner = null;
+        coldNoticeOwner = null;
         handled.clear();
         latestReaction.clear();
-        reactions.getQueue().clear();
+        lookups.getQueue().clear();
         readThrough.clear();
         notifications.clear();
         uploads.execute(device::forget);
@@ -161,13 +163,26 @@ public final class PushCoordinator {
         AuthSessionManager.Handle owner = sessions.currentHandle();
         if (owner == null || owner.accountId != bound.accountId) return;
         notifications.requestOnce(activity);
-        long version = tokenVersion.get();
+        fetchToken(owner, tokenVersion.incrementAndGet(), 0);
+    }
+
+    private boolean current(AuthSessionManager.Handle owner, long version) {
+        return !signedOut && version == tokenVersion.get() && sessions.currentHandle() == owner && owner.get() != null;
+    }
+
+    private void fetchToken(AuthSessionManager.Handle owner, long version, int attempt) {
+        if (!current(owner, version)) return;
         // The SDK also retains a token received before login. Never persist it in app preferences.
-        FirebaseMessaging.getInstance().getToken().addOnSuccessListener(token -> {
-            if (version == tokenVersion.get() && !signedOut) {
-                uploads.execute(() -> register(owner, token, version));
-            }
+        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+            if (!current(owner, version)) return;
+            if (task.isSuccessful()) uploads.execute(() -> register(owner, task.getResult(), version, attempt));
+            else retryRegistration(owner, version, attempt);
         });
+    }
+
+    private void retryRegistration(AuthSessionManager.Handle owner, long version, int attempt) {
+        if (attempt >= 2 || !current(owner, version)) return;
+        main.postDelayed(() -> fetchToken(owner, version, attempt + 1), attempt == 0 ? 3000 : 15000);
     }
 
     void newToken(String token) {
@@ -175,18 +190,17 @@ public final class PushCoordinator {
         if (signedOut) return;
         try {
             AuthSessionManager.Handle owner = sessions.restore();
-            if (owner != null) register(owner, token, version);
+            if (owner != null) register(owner, token, version, 0);
         } catch (IOException | RuntimeException unavailable) {
             // The next verified foreground session will request the current token again.
         }
     }
 
-    private void register(AuthSessionManager.Handle owner, String token, long version) {
+    private void register(AuthSessionManager.Handle owner, String token, long version, int attempt) {
         try {
-            device.sync(owner, token, () -> !signedOut && version == tokenVersion.get()
-                    && sessions.currentHandle() == owner);
+            device.sync(owner, token, () -> current(owner, version));
         } catch (IOException | JSONException | RuntimeException unavailable) {
-            // A failed PUT is not marked as registered. Retry on the next visit to the chat list.
+            retryRegistration(owner, version, attempt);
         }
     }
 
@@ -196,22 +210,23 @@ public final class PushCoordinator {
         try {
             AuthSessionManager.Handle owner = sessions.restore();
             if (owner == null || signedOut) return;
-            verify(owner, event);
+            verify(owner, event, true);
         } catch (IOException | RuntimeException unavailable) {
             // No active session to verify the hint.
         }
     }
 
-    private void verify(AuthSessionManager.Handle owner, PushEvent event) {
+    private void verify(AuthSessionManager.Handle owner, PushEvent event, boolean fromFcm) {
         if (signedOut || owner != sessions.currentHandle() || event.actor == owner.accountId) return;
         try {
-            JSONObject detail = event.room ? api.room(owner, event.id)
+            JSONObject detail = event.friendRequest() ? api.invitation(owner, event)
+                    : event.room ? api.room(owner, event.id)
                     : event.call ? api.call(owner, event.id) : api.message(owner, event.id);
             if (event.reaction() && event.verifiedLifetime(detail, owner.accountId, Instant.now()) == 0) return;
             JSONObject verified = event.reaction() ? api.reaction(owner, event) : detail;
-            if (verified == null) return;
-            // Keep the FCM worker alive through posting a call alert, including on a cold start.
-            CountDownLatch posted = event.call ? new CountDownLatch(1) : null;
+            if (verified == null && !event.friendRequest()) return;
+            // Finish posting before the FCM service exits on a cold start.
+            CountDownLatch posted = fromFcm ? new CountDownLatch(1) : null;
             main.post(() -> {
                 try {
                     if (!signedOut && sessions.currentHandle() == owner && owner.get() != null) {
@@ -231,6 +246,16 @@ public final class PushCoordinator {
 
     private void deliver(AuthSessionManager.Handle owner, PushEvent event, JSONObject detail, JSONObject verified) {
         long lifetime = event.verifiedLifetime(detail, owner.accountId, Instant.now());
+        if (event.friendRequest()) {
+            if (lifetime == 0) {
+                if (event.dismiss) handledByChat(event.key());
+                return;
+            }
+            if (event.dismiss || !remember(event.key())) return;
+            if (bound == null) coldNoticeOwner = owner;
+            notifications.show(event, lifetime, owner.accountId, verified);
+            return;
+        }
         if (lifetime == 0) {
             if (event.call) handledByChat(event.key());
             return;
@@ -246,7 +271,7 @@ public final class PushCoordinator {
         }
         if (!event.call && event.id <= readThrough.getOrDefault(event.conversationId, 0L)) return;
         if (!remember(event.key())) return;
-        if (event.call && bound == null) coldRingingOwner = owner;
+        if (bound == null) coldNoticeOwner = owner;
         if (bound != null && bound.get() != null && bound.accountId == owner.accountId) {
             if (event.room) ChatActivity.onVerifiedRoom(bound, event.id);
             else if (ChatActivity.onVerifiedPush(bound, event.call ? event.id : 0, event.conversationId)
@@ -264,6 +289,20 @@ public final class PushCoordinator {
     public void realtime(Supplier<String> source, String type, JSONObject data, String eventId) {
         if (source != bound || bound == null || bound.get() == null || data == null || type == null) return;
         switch (type) {
+            case "friend.request.created": {
+                JSONObject sender = data.optJSONObject("sender");
+                if (sender == null) return;
+                PushEvent invite = PushEvent.invitation(PushEvent.contactId(data.opt("requestId")),
+                        PushEvent.contactId(sender.opt("userId")), false);
+                if (invite == null || invite.actor == bound.accountId || handled.containsKey(invite.key())) return;
+                AuthSessionManager.Handle login = sessions.currentHandle();
+                if (login != null && login.accountId == bound.accountId) lookups.execute(() -> verify(login, invite, false));
+                break;
+            }
+            case "friend.request.updated":
+                long requestId = PushEvent.contactId(data.opt("requestId"));
+                if (requestId > 0) handledByChat("friend:" + requestId);
+                break;
             case "message.reaction.updated":
                 PushEvent reaction = PushEvent.reaction(eventId, PushEvent.id(data.opt("conversationId")),
                         PushEvent.id(data.opt("messageId")), PushEvent.id(data.opt("userId")));
@@ -278,7 +317,7 @@ public final class PushCoordinator {
                     return;
                 }
                 AuthSessionManager.Handle owner = sessions.currentHandle();
-                if (owner != null && owner.accountId == bound.accountId) reactions.execute(() -> verify(owner, reaction));
+                if (owner != null && owner.accountId == bound.accountId) lookups.execute(() -> verify(owner, reaction, false));
                 break;
             case "message.created":
                 long conversation = PushEvent.id(data.opt("conversationId"));

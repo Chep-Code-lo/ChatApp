@@ -35,7 +35,19 @@ final class PushEvent {
         this.eventId = eventId;
     }
 
-    boolean reaction() { return actor != 0; }
+    boolean reaction() { return eventId != null; }
+    boolean friendRequest() { return actor != 0 && conversationId == 0; }
+
+    static PushEvent invitation(long requestId, long sender, boolean dismissed) {
+        if (requestId <= 0 || sender <= 0) return null;
+        return new PushEvent(false, requestId, 0, "", sender, null, false, dismissed);
+    }
+
+    // Group DTOs can carry JSON integers, unlike the string-only message and call contracts.
+    static long contactId(Object value) {
+        if (value instanceof Long || value instanceof Integer) return Math.max(0L, ((Number) value).longValue());
+        return id(value);
+    }
 
     static PushEvent incoming(boolean room, long id, String name) {
         return new PushEvent(true, id, 0, name, 0, null, room, false);
@@ -54,6 +66,12 @@ final class PushEvent {
     static PushEvent parse(Map<String, String> data) {
         if (data == null) return null;
         String type = data.get("type");
+        if ("friend.request.created".equals(type) || "friend.request.updated".equals(type)) {
+            if (data.containsKey("messageId") || data.containsKey("conversationId") || data.containsKey("callId")
+                    || data.containsKey("roomId") || data.containsKey("callerName")) return null;
+            return invitation(id(data.get("requestId")), id(data.get("senderId")), "friend.request.updated".equals(type));
+        }
+        if (data.containsKey("requestId")) return null;
         if (data.containsKey("roomId") || "call.dismissed".equals(type)) {
             boolean room = "room.incoming".equals(type) || "room.dismissed".equals(type);
             if ((!room && !"call.dismissed".equals(type)) || data.containsKey("messageId")
@@ -88,6 +106,7 @@ final class PushEvent {
     }
 
     String key() {
+        if (friendRequest()) return "friend:" + id;
         if (room) return "room:" + id;
         if (reaction()) return "r:" + conversationId + ":" + id + ":" + actor;
         return call ? "c:" + id : "m:" + conversationId + ":" + id;
@@ -96,7 +115,13 @@ final class PushEvent {
     /** Returns the remaining notification lifetime in milliseconds, or zero for an unusable hint. */
     long verifiedLifetime(JSONObject detail, long accountId, Instant now) {
         if (detail == null || accountId <= 0 || now == null) return 0;
-        if (room) {
+        if (friendRequest()) {
+            JSONObject peer = detail.optJSONObject("otherUser");
+            if (actor == accountId || contactId(detail.opt("requestId")) != id
+                    || contactId(detail.opt("senderId")) != actor || contactId(detail.opt("receiverId")) != accountId
+                    || !"PENDING".equals(detail.opt("status")) || peer == null
+                    || contactId(peer.opt("userId")) != actor) return 0;
+        } else if (room) {
             long caller = id(detail.opt("callerId"));
             if (id(detail.opt("roomId")) != id || caller == 0 || caller == accountId
                     || id(detail.opt("conversationId")) == 0 || !"INVITED".equals(detail.opt("membership"))

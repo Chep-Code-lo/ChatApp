@@ -140,7 +140,10 @@ public class RegisterActivity extends AppCompatActivity {
         submitButton.setEnabled(!busy && remaining <= 0);
         submitButton.setText(busy ? R.string.auth_register_sending : R.string.auth_register_submit);
         if (remaining > 0) {
-            status.setText(QuantityText.format(getResources(), R.plurals.auth_request_wait, (remaining + 999) / 1000));
+            long seconds = (remaining + 999) / 1000;
+            status.setText(seconds >= 60
+                    ? getString(R.string.auth_register_wait_minutes, seconds / 60, seconds % 60)
+                    : QuantityText.format(getResources(), R.plurals.auth_request_wait, seconds));
             status.setVisibility(View.VISIBLE);
             submitButton.postDelayed(countdown, Math.min(remaining, 1000));
         } else if (retryAt != 0) {

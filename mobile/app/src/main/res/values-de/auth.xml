@@ -104,6 +104,7 @@
     <string name="auth_password_hint">8 bis 64 Zeichen mit mindestens einem Buchstaben und einer Ziffer.</string>
     <string name="auth_register_name_error">Maximal 50 Zeichen für den Anzeigenamen.</string>
     <string name="auth_register_submit">Konto erstellen</string>
+    <string name="auth_register_wait_minutes">In %1$d Min. %2$02d Sek. erneut versuchen.</string>
     <string name="auth_profile_title">Mein Profil</string>
     <string name="auth_profile_photo">Profilbild</string>
     <string name="auth_edit_profile">Profil bearbeiten</string>
