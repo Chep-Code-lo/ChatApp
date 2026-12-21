@@ -26,7 +26,6 @@
     <string name="chat_search_messages">ค้นหาข้อความ</string>
     <string name="chat_search_message_hint">เนื้อหาในแชตนี้…</string>
     <string name="chat_search_people">ค้นหาคนที่จะแชตด้วย</string>
-    <string name="chat_search_person_hint">ชื่อหรือเบอร์โทรศัพท์…</string>
     <string name="chat_search_message_missing">ไม่พบข้อความนี้ในแชต</string>
     <plurals name="chat_search_results">
         <item quantity="other">%1$d ผลลัพธ์</item>

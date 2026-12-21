@@ -30,7 +30,6 @@
     <string name="chat_search_messages">Rechercher des messages</string>
     <string name="chat_search_message_hint">Texte dans cette discussion…</string>
     <string name="chat_search_people">Trouver un contact</string>
-    <string name="chat_search_person_hint">Nom ou numéro de téléphone…</string>
     <string name="chat_search_message_missing">Message introuvable dans cette discussion.</string>
     <plurals name="chat_search_results">
         <item quantity="one">%1$d résultat</item>

@@ -3,6 +3,8 @@ package com.example.chatapp.chat;
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.action.ViewActions.replaceText;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isDialog;
 import static androidx.test.espresso.matcher.ViewMatchers.withHint;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static androidx.test.espresso.matcher.ViewMatchers.withText;
@@ -192,6 +194,8 @@ public class GroupIntegrationTest {
                 socket.event("rename", "group.updated", new JSONObject().put("conversationId", 17));
                 await(() -> visible(screen, "Renamed"));
                 onView(withId(R.id.groupChangePhotoButton)).perform(click());
+                onView(withId(R.id.toolbarTitle)).inRoot(isDialog())
+                        .check(matches(withText(R.string.group_change_avatar)));
                 onView(withId(R.id.mediaGalleryButton)).perform(click());
                 await(() -> {
                     boolean[] ready = {false};

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_upload_choose">Chọn tệp đính kèm</string>
-    <string name="media_upload_limits">Ảnh JPEG, PNG, WebP tối đa 10 MB. Video MP4 tối đa 50 MB. Tài liệu PDF, TXT, ZIP hoặc Office tối đa 25 MB.</string>
     <string name="media_upload_confirm">Tải lên</string>
     <string name="media_upload_discard">Bỏ chọn</string>
     <string name="media_upload_cancel">Hủy tải lên</string>

@@ -19,12 +19,20 @@ public final class MediaGalleryModel extends ViewModel {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private MediaGalleryState gallery;
+    private MediaFileSource session;
     private PageLoad pending;
     private int failureStatus;
 
-    MediaGalleryState start(long conversationId, Kind initial) {
-        if (gallery == null) gallery = new MediaGalleryState(conversationId, initial);
+    MediaGalleryState start(long conversationId, Kind initial, MediaFileSource files) {
+        if (gallery == null) {
+            session = files;
+            gallery = new MediaGalleryState(conversationId, initial);
+        }
         return gallery;
+    }
+
+    boolean sameSession(MediaFileSource files) {
+        return session == files;
     }
 
     int failureStatus() {

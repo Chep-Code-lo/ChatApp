@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">メディア</string>
-    <string name="media_heading">写真や動画、ファイルを共有</string>
     <string name="media_gallery">写真と動画</string>
     <string name="media_gallery_hint">端末から選択</string>
     <string name="media_document">書類</string>
-    <string name="media_document_hint">PDF、書類、その他のファイル</string>
-    <string name="media_record_voice">ボイスメッセージを録音</string>
-    <string name="media_call_action">通話する</string>
-    <string name="media_all_files">ファイルを表示</string>
-    <string name="media_empty">このチャットにはまだファイルがありません。</string>
     <string name="media_preview_title">プレビュー</string>
     <string name="media_file_title">共有ファイル</string>
     <string name="media_file_filter">ファイルの種類を選択</string>
@@ -70,9 +63,4 @@
     <string name="media_record_permission_title">マイクの使用を許可</string>
     <string name="media_cancel">後で</string>
     <string name="media_open_settings">設定を開く</string>
-    <string name="media_choose_target">チャットを選択</string>
-    <string name="media_choose_target_hint">%1$s と共有するものを選択します。タップしてチャットを切り替えられます。</string>
-    <string name="media_group_target">グループ · %1$s</string>
-    <string name="media_targets_empty">チャットはまだありません</string>
-    <string name="media_targets_error">チャットを読み込めませんでした。</string>
 </resources>

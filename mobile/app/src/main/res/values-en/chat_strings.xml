@@ -18,7 +18,6 @@
   <string name="chat_search_messages">Search messages</string>
   <string name="chat_search_message_hint">Search this conversation…</string>
   <string name="chat_search_people">Find people to message</string>
-  <string name="chat_search_person_hint">Username…</string>
   <string name="chat_search_message_missing">Message not found in this conversation.</string>
     <plurals name="chat_search_results">
         <item quantity="one">%1$d result</item>

@@ -21,7 +21,6 @@
     <string name="group_ui_name_helper">Tên nhóm tối đa 100 ký tự.</string>
     <string name="group_ui_selected_count">ĐÃ CHỌN · %1$d</string>
     <string name="group_ui_pick_members">Thêm thành viên</string>
-    <string name="group_ui_find_contact">Tên người dùng hoặc số điện thoại</string>
     <string name="group_ui_create_count">Tạo nhóm (%1$d)</string>
     <string name="group_ui_you_included">Bạn luôn có mặt trong nhóm. Chọn thêm ít nhất 2 người.</string>
     <string name="group_ui_invalid_name">Nhập tên nhóm từ 1 đến 100 ký tự.</string>
@@ -36,7 +35,7 @@
     <string name="group_ui_member_list">THÀNH VIÊN</string>
     <string name="group_ui_you">%1$s (bạn)</string>
     <string name="group_ui_role_owner">Trưởng nhóm</string>
-    <string name="group_ui_role_admin">Quản trị viên</string>
+    <string name="group_ui_role_admin">Phó nhóm</string>
     <string name="group_ui_role_member">Thành viên</string>
     <string name="group_ui_leave">Rời nhóm</string>
     <string name="group_ui_leave_title">Rời “%1$s”?</string>
@@ -48,7 +47,7 @@
     <plurals name="group_ui_request_incomplete">
         <item quantity="other">Đã gửi %1$d/%2$d lời mời. Hãy kiểm tra lại danh sách trước khi gửi tiếp.</item>
     </plurals>
-    <string name="group_ui_find_subtitle">Tìm bạn bè bằng tên hoặc số điện thoại.</string>
+    <string name="group_ui_find_subtitle">Nhập số điện thoại để tìm bạn.</string>
     <string name="group_ui_search_action">Tìm kiếm</string>
     <string name="group_ui_contact_results">NGƯỜI DÙNG TÌM THẤY</string>
     <plurals name="group_ui_contact_count">

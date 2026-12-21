@@ -26,7 +26,6 @@
     <string name="chat_search_messages">메시지 검색</string>
     <string name="chat_search_message_hint">이 채팅의 내용…</string>
     <string name="chat_search_people">대화 상대 찾기</string>
-    <string name="chat_search_person_hint">이름 또는 전화번호…</string>
     <string name="chat_search_message_missing">이 채팅에서 메시지를 찾을 수 없습니다.</string>
     <plurals name="chat_search_results">
         <item quantity="other">검색 결과 %1$d개</item>

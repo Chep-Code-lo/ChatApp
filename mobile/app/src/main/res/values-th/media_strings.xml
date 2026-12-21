@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">สื่อ</string>
-    <string name="media_heading">แชร์รูปภาพ วิดีโอ และไฟล์</string>
     <string name="media_gallery">รูปภาพและวิดีโอ</string>
     <string name="media_gallery_hint">เลือกจากอุปกรณ์</string>
     <string name="media_document">เอกสาร</string>
-    <string name="media_document_hint">PDF เอกสาร และไฟล์อื่นๆ</string>
-    <string name="media_record_voice">บันทึกข้อความเสียง</string>
-    <string name="media_call_action">โทร</string>
-    <string name="media_all_files">ดูไฟล์</string>
-    <string name="media_empty">ยังไม่มีไฟล์ในแชทนี้</string>
     <string name="media_preview_title">ดูตัวอย่าง</string>
     <string name="media_file_title">ไฟล์ที่แชร์</string>
     <string name="media_file_filter">เลือกประเภทไฟล์</string>
@@ -70,9 +63,4 @@
     <string name="media_record_permission_title">อนุญาตให้ใช้ไมโครโฟน</string>
     <string name="media_cancel">ไว้ทีหลัง</string>
     <string name="media_open_settings">เปิดการตั้งค่า</string>
-    <string name="media_choose_target">เลือกแชท</string>
-    <string name="media_choose_target_hint">เลือกสิ่งที่จะแชร์กับ %1$s แตะเพื่อเปลี่ยนแชท</string>
-    <string name="media_group_target">กลุ่ม · %1$s</string>
-    <string name="media_targets_empty">ยังไม่มีการสนทนา</string>
-    <string name="media_targets_error">โหลดรายการสนทนาไม่ได้</string>
 </resources>

@@ -32,7 +32,6 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -44,7 +43,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 
-/** Opens the gallery through the picker. The interceptor handles every request without network access. */
+/** Opens the gallery from its host. The interceptor handles every request without network access. */
 public class MediaGalleryDialogTest {
     private static final URI ORIGIN = URI.create("https://media.invalid");
     private static final String LIST = "/api/v1/conversations/81/attachments?type=FILE&limit=20";
@@ -53,7 +52,6 @@ public class MediaGalleryDialogTest {
     private static final String IMAGE = "/api/v1/files/91/";
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
     private final List<Request> requests = new CopyOnWriteArrayList<>();
-    private final AtomicInteger handoffs = new AtomicInteger();
     private final CountDownLatch secondStarted = new CountDownLatch(1);
     private final CountDownLatch releaseSecond = new CountDownLatch(1);
     private final CountDownLatch secondFinished = new CountDownLatch(1);
@@ -62,33 +60,32 @@ public class MediaGalleryDialogTest {
     private volatile byte[] jpeg;
     private volatile boolean blockSecond;
     private final AtomicBoolean active = new AtomicBoolean(true);
-    private Object login = new Object();
     private ActivityScenario<LoginActivity> screen;
     private MediaFileSource files;
     private final ActivityLifecycleCallback rebind = (activity, stage) -> {
         if (activity instanceof LoginActivity && stage == Stage.CREATED) bind((LoginActivity) activity);
     };
 
-    private Runnable bind(LoginActivity host) {
-        return MediaPickerDialog.bind(host, login, 5, 81, files, item -> handoffs.incrementAndGet());
+    private View bind(LoginActivity host) {
+        View trigger = new View(host);
+        MediaGalleryDialog.bind(host, trigger, 5, 81, null, files);
+        return trigger;
     }
 
-    @Before public void setup() {
+    private MediaFileSource newSource() {
         OkHttpClient client = new OkHttpClient.Builder().followRedirects(false)
                 .dns(host -> { throw new AssertionError("Unexpected DNS lookup"); })
                 .addInterceptor(chain -> localResponse(chain.request())).build();
-        files = new MediaFileSource(5, ORIGIN, client, path -> new Request.Builder()
+        return new MediaFileSource(5, ORIGIN, client, path -> new Request.Builder()
                 .url(ORIGIN + "/api/v1" + path).header("Authorization", "Bearer test-only"), active::get);
+    }
+
+    @Before public void setup() {
+        files = newSource();
         runner.runOnMainSync(() -> ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(rebind));
         screen = ActivityScenario.launch(new Intent(runner.getTargetContext(), LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        screen.onActivity(host -> bind(host).run());
-        runner.waitForIdleSync();
-        screen.onActivity(host -> {
-            View button = picker(host).requireView().findViewById(R.id.mediaFilesButton);
-            assertTrue(button.isShown());
-            assertTrue(button.performClick());
-        });
+        screen.onActivity(host -> assertTrue(bind(host).performClick()));
         await(host -> rowNamed(host, 0, "notes.txt"));
         assertGet(0, LIST);
     }
@@ -97,7 +94,6 @@ public class MediaGalleryDialogTest {
         releaseSecond.countDown();
         runner.runOnMainSync(() -> ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(rebind));
         if (screen != null) screen.close();
-        assertEquals(0, handoffs.get());
     }
 
     private Response localResponse(Request request) throws IOException {
@@ -155,12 +151,12 @@ public class MediaGalleryDialogTest {
         assertEquals("Bearer test-only", request.header("Authorization"));
     }
 
-    private static Fragment picker(LoginActivity host) {
-        return host.getSupportFragmentManager().findFragmentByTag("media.picker");
+    private static Fragment galleryFragment(LoginActivity host) {
+        return host.getSupportFragmentManager().findFragmentByTag("media.gallery");
     }
 
     private static View gallery(LoginActivity host) {
-        return picker(host).getChildFragmentManager().findFragmentByTag("media.gallery").requireView();
+        return galleryFragment(host).requireView();
     }
 
     private static RecyclerView list(LoginActivity host) {
@@ -220,14 +216,14 @@ public class MediaGalleryDialogTest {
         assertGet(1, LIST + "&cursor=next-2");
     }
 
-    @Test public void sessionLostDuringLoadDismissesPickerAndGalleryWithoutDisplayingResponse() throws Exception {
+    @Test public void sessionLostDuringLoadDismissesGalleryWithoutDisplayingResponse() throws Exception {
         blockSecond = true;
         loadMore();
         assertTrue(secondStarted.await(5, TimeUnit.SECONDS));
         active.set(false);
         releaseSecond.countDown();
         assertTrue(secondFinished.await(5, TimeUnit.SECONDS));
-        await(host -> picker(host) == null);
+        await(host -> galleryFragment(host) == null);
         assertEquals(2, requests.size());
     }
 
@@ -251,14 +247,14 @@ public class MediaGalleryDialogTest {
         loadMore();
         assertTrue(secondStarted.await(5, TimeUnit.SECONDS));
         screen.onActivity(host -> {
-            login = new Object();
+            files = newSource();
             bind(host);
         });
-        await(host -> picker(host) == null);
+        await(host -> galleryFragment(host) == null);
         releaseSecond.countDown();
         assertTrue(secondFinished.await(5, TimeUnit.SECONDS));
         runner.waitForIdleSync();
-        screen.onActivity(host -> assertNull(picker(host)));
+        screen.onActivity(host -> assertNull(galleryFragment(host)));
         assertEquals(2, requests.size());
     }
 

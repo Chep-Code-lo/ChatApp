@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_upload_choose">Choose an attachment</string>
-    <string name="media_upload_limits">JPEG, PNG or WebP images up to 10 MB. MP4 videos up to 50 MB. PDF, TXT, ZIP or Office files up to 25 MB.</string>
     <string name="media_upload_confirm">Upload</string>
     <string name="media_upload_discard">Deselect</string>
     <string name="media_upload_cancel">Cancel upload</string>

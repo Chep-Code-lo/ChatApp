@@ -26,7 +26,6 @@
     <string name="chat_search_messages">メッセージを検索</string>
     <string name="chat_search_message_hint">このチャット内のテキスト…</string>
     <string name="chat_search_people">相手を検索</string>
-    <string name="chat_search_person_hint">名前または電話番号…</string>
     <string name="chat_search_message_missing">このチャットにメッセージが見つかりません。</string>
     <plurals name="chat_search_results">
         <item quantity="other">検索結果 %1$d 件</item>

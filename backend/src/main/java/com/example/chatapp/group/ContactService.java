@@ -31,12 +31,11 @@ class ContactService {
     }
 
     CursorPage<Contact> search(long userId, String keyword, String cursor, int limit) {
-        String term = keyword(keyword);
-        GroupPage page = GroupPage.of("search:" + userId + ":" + term, cursor, limit, 0);
-        String phone = term.replaceAll("[\\s().-]", "");
+        String phone = keyword(keyword).replaceAll("[ ().-]", "");
         if (phone.matches("0[1-9][0-9]{8,9}")) phone = "+84" + phone.substring(1);
-        if (!phone.matches("[+][1-9][0-9]{7,14}")) phone = "";
-        return page.result(contacts.search(userId, term, phone, page.position(), page.size() + 1), Contact::userId);
+        if (!phone.matches("[+][1-9][0-9]{7,14}")) throw invalid("Số điện thoại không hợp lệ.");
+        GroupPage page = GroupPage.of("search:" + userId + ":" + phone, cursor, limit, 0);
+        return page.result(contacts.searchByPhone(userId, phone, page.position(), page.size() + 1), Contact::userId);
     }
 
     CursorPage<Contact> friends(long userId, String keyword, String cursor, int limit) {

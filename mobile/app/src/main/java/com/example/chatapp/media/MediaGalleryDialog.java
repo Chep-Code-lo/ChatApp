@@ -49,13 +49,6 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
     private EditText search;
     private Button more;
 
-    static void open(MediaPickerDialog picker, long accountId, long conversationId) {
-        FragmentManager manager = picker.getChildFragmentManager();
-        if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null
-                || picker.gallerySourceOrDismiss(accountId, conversationId) == null) return;
-        create(accountId, conversationId).showNow(manager, TAG);
-    }
-
     private static MediaGalleryDialog create(long accountId, long conversationId) {
         Bundle args = new Bundle();
         args.putLong(ACCOUNT, accountId);
@@ -73,11 +66,12 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
                             Loader loader, MediaFileSource files) {
         FragmentManager manager = host.getSupportFragmentManager();
         MediaGalleryDialog restored = (MediaGalleryDialog) manager.findFragmentByTag(TAG);
-        boolean valid = accountId > 0 && conversationId > 0 && loader != null
+        boolean valid = accountId > 0 && conversationId > 0 && (loader != null || files != null)
                 && (files == null || files.active(accountId));
         if (restored != null) {
             Bundle args = restored.requireArguments();
-            if (valid && args.getLong(ACCOUNT) == accountId && args.getLong(CONVERSATION) == conversationId) {
+            if (valid && args.getLong(ACCOUNT) == accountId && args.getLong(CONVERSATION) == conversationId
+                    && restored.model.sameSession(files)) {
                 restored.rebind(loader, files);
             } else {
                 restored.clear();
@@ -97,7 +91,7 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
 
     private void rebind(Loader loader, MediaFileSource files) {
         if (this.loader == loader && this.files == files) return;
-        clear();
+        if (loader != null || this.loader != null) clear();
         this.loader = loader;
         this.files = files;
         if (isResumed()) {
@@ -111,7 +105,7 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         setStyle(STYLE_NO_TITLE, R.style.Theme_ChatApp);
         Kind kind = state == null ? Kind.FILE : Kind.valueOf(state.getString(FILTER, Kind.FILE.name()));
         model = new ViewModelProvider(this).get(MediaGalleryModel.class);
-        gallery = model.start(requireArguments().getLong(CONVERSATION), kind);
+        gallery = model.start(requireArguments().getLong(CONVERSATION), kind, files);
     }
 
     @NonNull @Override public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle state) {
@@ -157,9 +151,6 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
 
     @Override public void onStart() {
         super.onStart();
-        if (getParentFragment() instanceof MediaPickerDialog) {
-            files = pickerSource();
-        }
         if (!checkAccess()) return;
         Window window = requireDialog().getWindow();
         if (window != null) window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
@@ -168,17 +159,9 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         else render();
     }
 
-    private MediaFileSource pickerSource() {
-        Bundle args = requireArguments();
-        return ((MediaPickerDialog) getParentFragment()).gallerySourceOrDismiss(
-                args.getLong(ACCOUNT), args.getLong(CONVERSATION));
-    }
-
     private boolean checkAccess() {
         if (!isAdded() || adapter == null) return false;
-        boolean valid = getParentFragment() instanceof MediaPickerDialog
-                ? files != null && files == pickerSource()
-                : loader != null && (files == null || files.active(requireArguments().getLong(ACCOUNT)));
+        boolean valid = files != null ? files.active(requireArguments().getLong(ACCOUNT)) : loader != null;
         if (valid) return true;
         clear();
         dismissAllowingStateLoss();
@@ -266,8 +249,8 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
     }
 
     @Override public void onStop() {
-        // Only the picker can establish the same login after a configuration change.
-        if (getParentFragment() instanceof MediaPickerDialog && requireActivity().isChangingConfigurations()) {
+        // A session-scoped request can survive rotation. A host-managed loader cannot.
+        if (loader == null && files != null && requireActivity().isChangingConfigurations()) {
             closePreview();
             adapter.setSource(null);
         } else {

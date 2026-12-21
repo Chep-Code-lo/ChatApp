@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_upload_choose">첨부 파일 선택</string>
-    <string name="media_upload_limits">JPEG, PNG, WebP 이미지는 최대 10MB, MP4 동영상은 최대 50MB, PDF, TXT, ZIP, Office 파일은 최대 25MB까지 가능합니다.</string>
     <string name="media_upload_confirm">업로드</string>
     <string name="media_upload_discard">선택 해제</string>
     <string name="media_upload_cancel">업로드 취소</string>

@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.FriendPhone;
 import com.example.chatapp.core.utils.QuantityText;
 import com.google.android.material.button.MaterialButton;
 import java.util.HashSet;
@@ -71,6 +72,8 @@ public class GroupAddFriendActivity extends GroupActivity {
             search.setHint(R.string.group_ui_find_friend_name);
             ((TextView) findViewById(R.id.groupFriendTitle)).setText(R.string.group_ui_add_member_title);
             ((TextView) findViewById(R.id.groupFriendSubtitle)).setText(null);
+        } else {
+            search.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         }
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -161,9 +164,8 @@ public class GroupAddFriendActivity extends GroupActivity {
         String term = search.getText().toString().strip();
         search.setError(null);
         if (chatId == 0 && !term.isEmpty()) {
-            int length = term.codePointCount(0, term.length());
-            if (length < 2 || length > 100) {
-                search.setError(getString(R.string.chat_search_length));
+            if (!FriendPhone.isComplete(term)) {
+                search.setError(getString(R.string.auth_phone_invalid));
                 return;
             }
             if (waiting()) return;

@@ -14,7 +14,7 @@
     <string name="group_invite_created">Mã mời #%1$d</string>
     <string name="group_invite_once">Mã chỉ hiện một lần và hết hạn lúc %1$s. Chỉ gửi mã cho người bạn muốn mời. Người nhận chọn Vào nhóm rồi dán mã.\n\n%2$s</string>
     <string name="group_invite_copy">Sao chép mã</string>
-    <string name="group_invite_join_denied">Bạn cần liên hệ quản trị viên để được thêm lại vào nhóm.</string>
+    <string name="group_invite_join_denied">Hãy liên hệ trưởng nhóm hoặc phó nhóm để được thêm lại vào nhóm.</string>
     <string name="group_invite_retry">Bạn đã thử quá nhiều lần. Vui lòng thử lại sau.</string>
     <plurals name="group_invite_wait">
         <item quantity="other">Hãy thử lại sau %1$d giây.</item>

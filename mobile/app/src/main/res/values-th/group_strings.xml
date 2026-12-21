@@ -21,7 +21,6 @@
     <string name="group_ui_name_helper">ชื่อกลุ่มยาวได้สูงสุด 100 ตัวอักษร</string>
     <string name="group_ui_selected_count">เลือกแล้ว · %1$d คน</string>
     <string name="group_ui_pick_members">เพิ่มสมาชิก</string>
-    <string name="group_ui_find_contact">ชื่อผู้ใช้หรือหมายเลขโทรศัพท์</string>
     <string name="group_ui_create_count">สร้างกลุ่ม (%1$d คน)</string>
     <string name="group_ui_you_included">มีคุณอยู่ในกลุ่มแล้ว เลือกเพื่อนเพิ่มอย่างน้อย 2 คน</string>
     <string name="group_ui_invalid_name">กรอกชื่อกลุ่มตั้งแต่ 1 ถึง 100 ตัวอักษร</string>
@@ -48,7 +47,7 @@
     <plurals name="group_ui_request_incomplete">
         <item quantity="other">ส่งคำขอแล้ว %1$d จาก %2$d รายการ โปรดตรวจสอบรายการก่อนส่งเพิ่ม</item>
     </plurals>
-    <string name="group_ui_find_subtitle">ค้นหาเพื่อนด้วยชื่อหรือหมายเลขโทรศัพท์</string>
+    <string name="group_ui_find_subtitle">ป้อนหมายเลขโทรศัพท์เพื่อค้นหาเพื่อน</string>
     <string name="group_ui_search_action">ค้นหา</string>
     <string name="group_ui_contact_results">ผลการค้นหา</string>
     <plurals name="group_ui_contact_count">

@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">Media</string>
-    <string name="media_heading">Share photos, videos and files</string>
     <string name="media_gallery">Photos and videos</string>
     <string name="media_gallery_hint">Choose from your device</string>
     <string name="media_document">Document</string>
-    <string name="media_document_hint">PDFs, documents and other files</string>
-    <string name="media_record_voice">Record a voice message</string>
-    <string name="media_call_action">Call</string>
-    <string name="media_all_files">View files</string>
-    <string name="media_empty">No files in this chat yet.</string>
 
     <string name="media_preview_title">Preview</string>
     <string name="media_file_title">Shared files</string>
@@ -75,9 +68,4 @@
     <string name="media_record_permission_title">Allow microphone access</string>
     <string name="media_cancel">Not now</string>
     <string name="media_open_settings">Open settings</string>
-    <string name="media_choose_target">Choose a chat</string>
-    <string name="media_choose_target_hint">Choosing what to share with %1$s. Tap to switch chats.</string>
-    <string name="media_group_target">Group · %1$s</string>
-    <string name="media_targets_empty">No conversations yet</string>
-    <string name="media_targets_error">Could not load conversations.</string>
 </resources>

@@ -54,7 +54,10 @@ public class AvatarNavigationTest {
             paths.add(path);
             int status = 200;
             String body = "{\"items\":[],\"hasMore\":false}";
-            if (path.equals("/api/v1/conversations")) {
+            if (path.equals("/api/v1/users/search")) {
+                assertEquals("+84901234567", chain.request().url().queryParameter("keyword"));
+                body = "{\"items\":[{\"userId\":3,\"displayName\":\"Lan\",\"relationship\":\"NONE\"}],\"hasMore\":false}";
+            } else if (path.equals("/api/v1/conversations")) {
                 body = "{\"items\":[{\"conversationId\":\"17\",\"type\":\"DIRECT\",\"name\":\"Lan\","
                         + "\"unreadCount\":0}],\"hasMore\":false}";
             } else if (path.equals("/api/v1/conversations/17")) {
@@ -160,9 +163,32 @@ public class AvatarNavigationTest {
             // A resumed activity may still be waiting for the system to route Back to its window.
             await(GroupAddFriendActivity.class, a -> a.hasWindowFocus()
                     && a.findViewById(R.id.groupSearchFriendInput).isShown()
-                    && a.findViewById(R.id.groupSearchFriendButton).isShown());
+                    && a.findViewById(R.id.groupSearchFriendButton).isShown()
+                    && a.<TextView>findViewById(R.id.groupSearchFriendInput).getInputType()
+                    == android.text.InputType.TYPE_CLASS_PHONE);
             runner.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK);
             await(ChatListActivity.class, a -> true);
+        }
+    }
+
+    @Test public void addFriendRejectsPartialInputAndSearchesByFullPhone() {
+        try (ActivityScenario<GroupAddFriendActivity> ignored =
+                     ActivityScenario.launch(new Intent(app, GroupAddFriendActivity.class))) {
+            await(GroupAddFriendActivity.class, activity -> {
+                View button = activity.findViewById(R.id.groupSearchFriendButton);
+                if (!button.isEnabled()) return false;
+                TextView input = activity.findViewById(R.id.groupSearchFriendInput);
+                input.setText("09012");
+                button.performClick();
+                assertEquals(activity.getString(R.string.auth_phone_invalid), input.getError().toString());
+                input.setText("+84901234567");
+                return button.performClick();
+            });
+            await(GroupAddFriendActivity.class, activity -> {
+                androidx.recyclerview.widget.RecyclerView list = activity.findViewById(R.id.groupFriendRecycler);
+                return list.isShown() && list.getAdapter().getItemCount() == 1;
+            });
+            assertEquals(1, java.util.Collections.frequency(paths, "/api/v1/users/search"));
         }
     }
 

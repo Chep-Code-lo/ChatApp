@@ -65,16 +65,6 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
                 }
             }, uri -> selected(uri, false));
 
-    /**
-     * Call on every host creation, including rotation. Run the returned action from the attach button.
-     * identity is stable for one login. The source must be session-scoped, with no Activity references.
-     * The callback runs once on the main thread while the matching conversation is resumed.
-     */
-    public static Runnable bind(FragmentActivity host, Object identity, long accountId, long conversationId,
-                                MediaFileSource files, Consumer<UploadedAttachment> onUploaded) {
-        return bind(new Binding(host, identity, accountId, conversationId, files, onUploaded, false));
-    }
-
     /** Chat launches the system picker directly. Only the preview is mounted in the conversation. */
     public static ChatPicker bindChat(FragmentActivity host, Object identity, long accountId, long conversationId,
                                       MediaFileSource files, Consumer<UploadedAttachment> onUploaded) {
@@ -150,7 +140,7 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
     }
 
     @NonNull @Override public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle state) {
-        return inflater.inflate(getShowsDialog() ? R.layout.media_activity_picker
+        return inflater.inflate(getShowsDialog() ? R.layout.group_dialog_avatar
                 : R.layout.chat_attachment_preview, container, false);
     }
 
@@ -176,20 +166,8 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
-        // Chat supplies the destination and its own navigation.
-        for (int id : new int[]{R.id.mediaTargetCard, R.id.mediaRecordButton, R.id.mediaCallButton,
-                R.id.mediaPickerTabs}) {
-            root.findViewById(id).setVisibility(View.GONE);
-        }
         root.findViewById(R.id.backButton).setOnClickListener(view -> cancelPicker());
         root.findViewById(R.id.mediaGalleryButton).setOnClickListener(view -> pick(true));
-        root.findViewById(R.id.mediaDocumentButton).setOnClickListener(view -> pick(false));
-        root.findViewById(R.id.mediaFilesButton).setOnClickListener(view -> {
-            if (!active()) cancelPicker();
-            else if (isResumed() && model.phase.getValue() == Phase.CHOOSE) {
-                MediaGalleryDialog.open(this, binding.account, binding.conversation);
-            }
-        });
     }
 
     private void bindUpload(View root) {
@@ -209,17 +187,6 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
     private boolean active() {
         return binding != null && binding.active()
                 && model.matches(binding.identity, binding.account, binding.conversation);
-    }
-
-    // A restored child must use the same login and conversation as the re-bound picker.
-    MediaFileSource gallerySourceOrDismiss(long account, long conversation) {
-        // A child dialog does not pause this fragment, so logout may not trigger another onResume.
-        if (!active()) {
-            cancelPicker();
-            return null;
-        }
-        return model.phase.getValue() == Phase.CHOOSE
-                && model.matches(binding.identity, account, conversation) ? binding.files : null;
     }
 
     @Override public void onStart() {
@@ -285,7 +252,7 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
         boolean options = phase == Phase.CHOOSE || phase == Phase.PICKING;
         if (getShowsDialog()) {
             root.<TextView>findViewById(R.id.toolbarTitle).setText(options
-                    ? R.string.media_upload_choose : R.string.media_preview_title);
+                    ? R.string.group_change_avatar : R.string.media_preview_title);
             root.findViewById(R.id.mediaPickerOptions).setVisibility(options ? View.VISIBLE : View.GONE);
         } else {
             if (options) {
@@ -298,13 +265,6 @@ public final class MediaPickerDialog extends AppCompatDialogFragment {
             requireActivity().findViewById(R.id.chatComposerBar).setVisibility(View.GONE);
         }
         root.findViewById(R.id.mediaUploadPreview).setVisibility(options ? View.GONE : View.VISIBLE);
-        if (options && binding.imageOnly) {
-            root.<TextView>findViewById(R.id.toolbarTitle).setText(R.string.group_change_avatar);
-            root.<TextView>findViewById(R.id.mediaGalleryLabel).setText(R.string.chat_image);
-            root.findViewById(R.id.mediaGalleryButton).setContentDescription(getString(R.string.chat_image));
-            root.findViewById(R.id.mediaDocumentButton).setVisibility(View.GONE);
-            root.findViewById(R.id.mediaPickerRecents).setVisibility(View.GONE);
-        }
         if (options) {
             TextView error = root.findViewById(R.id.mediaEmptyText);
             error.setVisibility(model.error == 0 ? View.GONE : View.VISIBLE);

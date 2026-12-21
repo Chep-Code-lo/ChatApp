@@ -50,7 +50,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
-public class MediaTabTest {
+public class ChatNavigationTest {
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
     private final Context app = new ContextWrapper(runner.getTargetContext().getApplicationContext()) {
         @Override public void startActivity(Intent ignored) {}
@@ -58,7 +58,7 @@ public class MediaTabTest {
     private final List<Request> requests = new CopyOnWriteArrayList<>();
     private final AtomicInteger documents = new AtomicInteger();
     private final AtomicInteger photos = new AtomicInteger();
-    private volatile boolean empty, failed, removed;
+    private volatile boolean removed;
     private volatile String callBody;
     private final Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
         @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
@@ -105,15 +105,21 @@ public class MediaTabTest {
         return total;
     }
 
-    private ActivityScenario<MediaTabActivity> tab() {
-        return ActivityScenario.launch(new Intent(app, MediaTabActivity.class));
+    private ActivityScenario<ChatConversationActivity> room(boolean group) {
+        Intent intent = group ? GroupConversationActivity.intent(app, 24, 0)
+                : ChatConversationActivity.intent(app, 17, 0);
+        return ActivityScenario.launch(intent);
     }
 
-    private void chooseDirect(ActivityScenario<MediaTabActivity> screen) {
-        int before = count("/conversations");
-        screen.onActivity(host -> host.findViewById(R.id.mediaTargetCard).performClick());
-        await(() -> count("/conversations") > before);
-        onView(withText("Linh")).inRoot(isDialog()).perform(click());
+    private void clickWhenReady(ActivityScenario<ChatConversationActivity> screen, int button) {
+        await(() -> {
+            boolean[] clicked = {false};
+            screen.onActivity(host -> {
+                View action = host.findViewById(button);
+                clicked[0] = action.isShown() && action.isEnabled() && action.performClick();
+            });
+            return clicked[0];
+        });
     }
 
     @Test public void notificationPreviewSwitchPersistsLocallyAcrossRecreation() {
@@ -210,48 +216,28 @@ public class MediaTabTest {
         }
     }
 
-    @Test public void pagedGroupSelectionSurvivesRotationAndGalleryUsesOnlyItsRoom() {
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            screen.onActivity(host -> host.findViewById(R.id.mediaTargetCard).performClick());
-            await(() -> count("/conversations") == 1);
-            onView(withText(R.string.media_file_load_more)).inRoot(isDialog()).perform(click());
-            await(() -> count("/conversations") == 2);
-            screen.recreate();
-            onView(withText(app.getString(R.string.media_group_target, "Team"))).inRoot(isDialog()).perform(click());
-            screen.recreate();
-            screen.onActivity(host -> {
-                assertTrue(((TextView) host.findViewById(R.id.mediaTargetText)).getText().toString().contains("Team"));
-                assertEquals(View.GONE, host.findViewById(R.id.mediaCallButton).getVisibility());
-                host.findViewById(R.id.mediaFilesButton).performClick();
-            });
-            await(() -> count("/conversations/24/attachments") == 1);
-            screen.recreate();
-            screen.onActivity(host -> assertNotNull(host.getSupportFragmentManager().findFragmentByTag("media.gallery")));
-            assertEquals(0, count("/conversations/17/attachments"));
-            assertEquals(2, count("/conversations"));
-        }
+    @Test public void groupMenuShowsOnlyGroupFiles() {
+        checkGallery(true);
     }
 
-    @Test public void errorRetryEmptyThenDirectGallery() {
-        failed = true;
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            screen.onActivity(host -> host.findViewById(R.id.mediaTargetCard).performClick());
-            await(() -> count("/conversations") == 1);
-            empty = true;
-            failed = false;
-            onView(withText(R.string.media_file_retry)).inRoot(isDialog()).perform(click());
-            await(() -> count("/conversations") == 2);
-            onView(withText(R.string.media_targets_empty)).inRoot(isDialog())
-                    .check(androidx.test.espresso.assertion.ViewAssertions.matches(
-                            androidx.test.espresso.matcher.ViewMatchers.isDisplayed()));
-            onView(withText(R.string.common_cancel)).inRoot(isDialog()).perform(click());
-            empty = false;
-            chooseDirect(screen);
+    @Test public void directMenuShowsOnlyDirectFiles() {
+        checkGallery(false);
+    }
+
+    private void checkGallery(boolean group) {
+        int id = group ? 24 : 17;
+        try (ActivityScenario<ChatConversationActivity> screen = room(group)) {
+            await(() -> count("/conversations/" + id + "/messages") >= 1);
+            clickWhenReady(screen, R.id.chatMenuButton);
+            await(() -> count("/conversations/" + id + "/attachments") == 1);
             screen.onActivity(host -> {
-                assertEquals(View.VISIBLE, host.findViewById(R.id.mediaCallButton).getVisibility());
-                host.findViewById(R.id.mediaFilesButton).performClick();
+                assertEquals(group, host instanceof GroupConversationActivity);
+                var gallery = host.getSupportFragmentManager().findFragmentByTag("media.gallery");
+                assertTrue(gallery instanceof com.example.chatapp.media.MediaGalleryDialog);
+                assertNotNull(gallery.requireView().findViewById(R.id.mediaFileSearch));
+                assertNotNull(gallery.requireView().findViewById(R.id.mediaFileContainer));
             });
-            await(() -> count("/conversations/17/attachments") == 1);
+            assertEquals(0, count("/conversations/" + (group ? 17 : 24) + "/attachments"));
         }
     }
 
@@ -263,31 +249,24 @@ public class MediaTabTest {
 
     @Test public void selectingDirectDoesNotCallUntilExplicitClickThenUsesPeerOnce() throws Exception {
         allowMic();
-        Instrumentation.ActivityMonitor room = runner.addMonitor(ChatConversationActivity.class.getName(), null, false);
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            chooseDirect(screen);
+        try (ActivityScenario<ChatConversationActivity> screen = room(false)) {
+            await(() -> count("/conversations/17/messages") >= 1);
             assertEquals(0, count("/calls"));
-            screen.onActivity(host -> host.findViewById(R.id.mediaCallButton).performClick());
-            Activity activity = runner.waitForMonitorWithTimeout(room, 10_000);
-            assertNotNull(activity);
+            clickWhenReady(screen, R.id.chatCallButton);
             await(() -> callBody != null);
             org.json.JSONObject json = new org.json.JSONObject(callBody);
             assertEquals("3", json.getString("calleeId"));
             java.util.UUID.fromString(json.getString("clientCallId"));
-            runner.runOnMainSync(activity::recreate);
+            screen.recreate();
             await(() -> count("/conversations/17/messages") >= 2);
             assertEquals(1, count("/calls"));
-        } finally {
-            runner.removeMonitor(room);
         }
     }
 
     @Test public void voiceRequiresExplicitClickAndDoesNotUploadOnCancel() {
         allowMic();
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            chooseDirect(screen);
-            screen.onActivity(host -> host.findViewById(R.id.mediaRecordButton).performClick());
-            await(() -> count("/conversations/17/messages") == 1);
+        try (ActivityScenario<ChatConversationActivity> screen = room(false)) {
+            clickWhenReady(screen, R.id.chatRecordButton);
             await(() -> {
                 java.util.concurrent.atomic.AtomicBoolean visible = new java.util.concurrent.atomic.AtomicBoolean();
                 runner.runOnMainSync(() -> {
@@ -307,17 +286,8 @@ public class MediaTabTest {
     }
 
     @Test public void groupCanChooseVisualsOnlyAfterMembershipCheck() {
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            chooseDirect(screen);
-            screen.onActivity(host -> host.findViewById(R.id.mediaTargetCard).performClick());
-            await(() -> count("/conversations") == 2);
-            onView(withText(R.string.media_file_load_more)).inRoot(isDialog()).perform(click());
-            await(() -> count("/conversations") == 3);
-            onView(withText(app.getString(R.string.media_group_target, "Team"))).inRoot(isDialog()).perform(click());
-            screen.onActivity(host -> {
-                assertEquals(View.GONE, host.findViewById(R.id.mediaCallButton).getVisibility());
-                host.findViewById(R.id.mediaGalleryButton).performClick();
-            });
+        try (ActivityScenario<ChatConversationActivity> screen = room(true)) {
+            clickWhenReady(screen, R.id.chatPhotoButton);
             await(() -> photos.get() == 1);
             assertEquals(1, count("/groups/24"));
             assertEquals(0, count("/conversations/17/messages"));
@@ -325,43 +295,27 @@ public class MediaTabTest {
         }
     }
 
-    @Test public void directDocumentShortcutOpensSystemPickerOnceAndNeverSendsOnCancel() {
-        Instrumentation.ActivityMonitor room = runner.addMonitor(ChatConversationActivity.class.getName(), null, false);
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            chooseDirect(screen);
-            screen.onActivity(host -> {
-                host.findViewById(R.id.mediaDocumentButton).performClick();
-                host.findViewById(R.id.mediaDocumentButton).performClick();
-            });
-            Activity activity = runner.waitForMonitorWithTimeout(room, 10_000);
-            assertNotNull(activity);
+    @Test public void directDocumentPickerDoesNotReopenOrSendOnCancel() {
+        try (ActivityScenario<ChatConversationActivity> screen = room(false)) {
+            clickWhenReady(screen, R.id.chatAttachButton);
             await(() -> documents.get() == 1);
-            runner.runOnMainSync(activity::recreate);
+            screen.recreate();
             await(() -> count("/conversations/17/messages") >= 2);
             assertEquals(1, documents.get());
             assertEquals(0, photos.get());
             assertEquals(0, count("/files"));
-        } finally {
-            runner.removeMonitor(room);
         }
     }
 
     @Test public void removedGroupMemberCannotOpenPhotoPicker() {
         removed = true;
-        Instrumentation.ActivityMonitor room = runner.addMonitor(GroupConversationActivity.class.getName(), null, false);
-        try (ActivityScenario<MediaTabActivity> screen = tab()) {
-            screen.onActivity(host -> host.findViewById(R.id.mediaGalleryButton).performClick());
-            await(() -> count("/conversations") == 1);
-            onView(withText(R.string.media_file_load_more)).inRoot(isDialog()).perform(click());
-            await(() -> count("/conversations") == 2);
-            onView(withText(app.getString(R.string.media_group_target, "Team"))).inRoot(isDialog()).perform(click());
-            Activity activity = runner.waitForMonitorWithTimeout(room, 10_000);
-            assertNotNull(activity);
-            await(() -> count("/groups/24") == 1 && activity.isFinishing());
+        try (ActivityScenario<ChatConversationActivity> screen = room(true)) {
+            clickWhenReady(screen, R.id.chatPhotoButton);
+            await(() -> count("/groups/24") == 1
+                    && screen.getState() == androidx.lifecycle.Lifecycle.State.DESTROYED);
             assertEquals(0, photos.get());
             assertEquals(0, documents.get());
-        } finally {
-            runner.removeMonitor(room);
+            assertEquals(0, count("/files"));
         }
     }
 
@@ -379,15 +333,8 @@ public class MediaTabTest {
             callBody = payload.readUtf8();
             code = 503;
         } else if ("/api/v1/conversations".equals(path)) {
-            String cursor = request.url().queryParameter("cursor");
-            if (failed) code = 503;
-            else if (!empty && cursor == null) {
-                body = "{\"items\":[{\"conversationId\":\"17\",\"name\":\"Linh\",\"type\":\"DIRECT\","
-                        + "\"unreadCount\":0}],\"hasMore\":true,\"nextCursor\":\"a+% /=\"}";
-            } else if ("a+% /=".equals(cursor)) {
-                body = "{\"items\":[{\"conversationId\":\"24\",\"name\":\"Team\",\"type\":\"GROUP\","
-                        + "\"unreadCount\":0}],\"hasMore\":false,\"nextCursor\":null}";
-            }
+            body = "{\"items\":[{\"conversationId\":\"17\",\"name\":\"Linh\",\"type\":\"DIRECT\","
+                    + "\"unreadCount\":0}],\"hasMore\":false,\"nextCursor\":null}";
         } else if (path.equals("/api/v1/groups/24")) {
             body = "{\"conversationId\":\"24\",\"status\":\"ACTIVE\",\"members\":[{\"userId\":\""
                     + (removed ? "3" : "2") + "\"}]}";

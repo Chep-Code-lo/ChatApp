@@ -7,6 +7,7 @@ import androidx.core.view.OneShotPreDrawListener;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
+import com.example.chatapp.core.utils.FriendPhone;
 import com.example.chatapp.core.utils.QuantityText;
 import com.example.chatapp.chat.ChatDirectoryQuery.Source;
 import com.example.chatapp.group.GroupConversationActivity;
@@ -73,7 +74,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         });
         searchScreen = findViewById(R.id.chatSearchInput) != null;
         if (searchScreen) {
-            count.setText(R.string.chat_search_length);
+            count.setText(source == Source.USERS ? R.string.group_ui_find_subtitle : R.string.chat_search_length);
             empty.setVisibility(View.GONE);
         } else {
             loadRows(true);
@@ -82,7 +83,9 @@ abstract class ChatDirectoryActivity extends ChatActivity {
 
     final void searchFor(String value, boolean immediate) {
         if (query.keyword.equals(value.strip())) {
-            if (immediate && pending) {
+            if (immediate && source == Source.USERS && !FriendPhone.isComplete(query.keyword)) {
+                count.setText(query.keyword.isEmpty() ? R.string.group_ui_find_subtitle : R.string.auth_phone_invalid);
+            } else if (immediate && pending) {
                 main.removeCallbacks(submitSearch);
                 submitSearch.run();
             } else if (immediate && failed) {
@@ -104,6 +107,12 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         pending = false;
         conversationAdapter.submitList(null);
         empty.setVisibility(View.GONE);
+        if (source == Source.USERS && !FriendPhone.isComplete(query.keyword)) {
+            query.cancel();
+            count.setText(immediate && !query.keyword.isEmpty()
+                    ? R.string.auth_phone_invalid : R.string.group_ui_find_subtitle);
+            return;
+        }
         try {
             ChatData.normalizeKeyword(query.keyword, true);
         } catch (IllegalArgumentException invalid) {
