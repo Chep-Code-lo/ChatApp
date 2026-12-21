@@ -11,7 +11,8 @@ android {
 
     defaultConfig {
         applicationId = "com.example.chatapp"
-        minSdk = 36
+        // Voice messages use RecognizerIntent.EXTRA_AUDIO_SOURCE and segmented results.
+        minSdk = 33
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
