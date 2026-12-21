@@ -285,7 +285,11 @@ public class ChatSearchFlowTest {
         try (ActivityScenario<ChatSearchActivity> scenario = ActivityScenario.launch(launch)) {
             scenario.onActivity(activity -> {
                 EditText input = activity.findViewById(R.id.chatSearchInput);
-                input.setText("obsolete");
+                assertEquals(android.text.InputType.TYPE_CLASS_PHONE, input.getInputType());
+                input.setText("09012");
+                input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
+                assertEquals(activity.getString(R.string.auth_phone_invalid),
+                        activity.<android.widget.TextView>findViewById(R.id.chatSearchCount).getText().toString());
                 input.setText(" " + phone + " ");
                 input.onEditorAction(EditorInfo.IME_ACTION_SEARCH);
             });

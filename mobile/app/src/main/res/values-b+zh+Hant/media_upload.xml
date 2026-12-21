@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_upload_choose">選取附件</string>
-    <string name="media_upload_limits">JPEG、PNG 或 WebP 圖片上限為 10 MB。MP4 影片上限為 50 MB。PDF、TXT、ZIP 或 Office 檔案上限為 25 MB。</string>
     <string name="media_upload_confirm">上傳</string>
     <string name="media_upload_discard">取消選取</string>
     <string name="media_upload_cancel">取消上傳</string>

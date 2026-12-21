@@ -3,6 +3,7 @@ package com.example.chatapp.group;
 import android.net.Uri;
 import android.os.SystemClock;
 import androidx.lifecycle.ViewModel;
+import com.example.chatapp.core.utils.FriendPhone;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -44,6 +45,7 @@ public final class FriendSearch extends ViewModel {
     List<JSONObject> people() { return new ArrayList<>(rows.values()); }
 
     String path() {
+        if (!FriendPhone.isComplete(term)) throw new IllegalArgumentException("Phone number required");
         return "/users/search?keyword=" + Uri.encode(term) + "&limit=50"
                 + (cursor == null ? "" : "&cursor=" + Uri.encode(cursor));
     }

@@ -1,6 +1,7 @@
 package com.example.chatapp.chat;
 
 import android.net.Uri;
+import com.example.chatapp.core.utils.FriendPhone;
 import com.example.chatapp.media.MediaFileSource;
 import java.io.File;
 import java.io.IOException;
@@ -189,7 +190,9 @@ final class ChatData {
 
     JSONObject searchUsers(String keyword, String cursor, Consumer<Call> register)
             throws IOException, JSONException {
-        return searchPage("/users/search", normalizeKeyword(keyword, true), cursor, register);
+        String phone = normalizeKeyword(keyword, true);
+        if (!FriendPhone.isComplete(phone)) throw new IllegalArgumentException("Phone number required");
+        return searchPage("/users/search", phone, cursor, register);
     }
 
     JSONObject openDirectConversation(long userId) throws IOException, JSONException {

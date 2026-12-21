@@ -29,7 +29,7 @@ public class GroupReferenceRepository {
                 .query(Person.class).list();
     }
 
-    public List<Contact> search(long userId, String name, String phone, long after, int limit) {
+    public List<Contact> searchByPhone(long userId, String phone, long after, int limit) {
         return db.sql("""
                 SELECT u.id AS user_id, u.display_name, u.avatar_file_id,
                        CASE WHEN f.user_low IS NOT NULL THEN 'FRIEND'
@@ -40,9 +40,9 @@ public class GroupReferenceRepository {
                 LEFT JOIN friendships f ON f.user_low = LEAST(:me, u.id) AND f.user_high = GREATEST(:me, u.id)
                 LEFT JOIN friend_requests r ON r.pending_pair = CONCAT(LEAST(:me, u.id), '-', GREATEST(:me, u.id))
                 WHERE u.id > :after AND u.id <> :me AND u.status = 'ACTIVE'
-                  AND (u.display_name LIKE :name ESCAPE '!' OR u.phone_number = :phone)
+                  AND u.phone_number = :phone
                 ORDER BY u.id LIMIT :limit
-                """).param("me", userId).param("name", pattern(name)).param("phone", phone)
+                """).param("me", userId).param("phone", phone)
                 .param("after", after).param("limit", limit).query(Contact.class).list();
     }
 

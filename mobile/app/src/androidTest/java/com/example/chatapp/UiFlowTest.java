@@ -36,7 +36,7 @@ public class UiFlowTest {
                 R.layout.chat_activity_search, R.layout.chat_item_message,
                 R.layout.group_activity_list, R.layout.group_activity_create,
                 R.layout.chat_attachment_preview, R.layout.group_activity_detail,
-                R.layout.group_activity_add_friend, R.layout.media_activity_picker,
+                R.layout.group_activity_add_friend, R.layout.group_dialog_avatar,
                 R.layout.media_activity_preview, R.layout.media_activity_file,
                 R.layout.media_activity_call, R.layout.media_dialog_record
         };

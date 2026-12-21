@@ -122,7 +122,7 @@
                 android:drawableStart="@drawable/lucide_search"
                 android:drawablePadding="12dp"
                 android:drawableTint="@color/luma_secondary"
-                android:hint="@string/group_ui_find_contact"
+                android:hint="@string/group_ui_find_friend_name"
                 android:imeOptions="actionSearch"
                 android:inputType="text"
                 android:singleLine="true" />

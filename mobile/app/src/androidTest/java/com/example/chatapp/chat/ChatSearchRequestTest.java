@@ -28,6 +28,7 @@ import org.junit.Test;
 public class ChatSearchRequestTest {
     private static final URI BASE = URI.create("https://example.invalid/api/v1/");
     private static final String KEYWORD = "Nhóm + #&?/=%2F \uD83D\uDE03";
+    private static final String PHONE = "+84 901 234 567";
     private static final String CURSOR = "a+/==%2F?&keyword=other#";
     private final List<Call> calls = new ArrayList<>();
     private final OkHttpClient offline = new OkHttpClient.Builder().addInterceptor(this::fixture).build();
@@ -42,7 +43,7 @@ public class ChatSearchRequestTest {
                 .build();
     }
 
-    private void assertSearch(Call call, String path) {
+    private void assertSearch(Call call, String path, String keyword) {
         Request request = call.request();
         assertEquals("GET", request.method());
         assertNull(request.body());
@@ -53,7 +54,7 @@ public class ChatSearchRequestTest {
         assertEquals("/api/v1" + path, request.url().encodedPath());
         assertEquals(3, request.url().querySize());
         assertEquals("20", request.url().queryParameter("limit"));
-        assertEquals(KEYWORD, request.url().queryParameter("keyword"));
+        assertEquals(keyword, request.url().queryParameter("keyword"));
         assertEquals(CURSOR, request.url().queryParameter("cursor"));
         assertNull(request.url().fragment());
     }
@@ -62,15 +63,15 @@ public class ChatSearchRequestTest {
         List<Call> registered = new ArrayList<>();
         assertFalse(data.getConversations(" " + KEYWORD + "\n", CURSOR, registered::add).getBoolean("hasMore"));
         data.searchMessages(9007199254740993L, KEYWORD, CURSOR, registered::add);
-        data.searchUsers(" " + KEYWORD + " ", CURSOR, registered::add);
+        data.searchUsers(" " + PHONE + " ", CURSOR, registered::add);
         assertEquals(3, calls.size());
         assertEquals(3, registered.size());
         assertSame(calls.get(0), registered.get(0));
         assertSame(calls.get(1), registered.get(1));
         assertSame(calls.get(2), registered.get(2));
-        assertSearch(calls.get(0), "/conversations");
-        assertSearch(calls.get(1), "/conversations/9007199254740993/messages/search");
-        assertSearch(calls.get(2), "/users/search");
+        assertSearch(calls.get(0), "/conversations", KEYWORD);
+        assertSearch(calls.get(1), "/conversations/9007199254740993/messages/search", KEYWORD);
+        assertSearch(calls.get(2), "/users/search", PHONE);
     }
 
     @Test public void firstPagesOmitEmptyFiltersAndCountUnicodeCodePoints() throws Exception {
@@ -99,6 +100,8 @@ public class ChatSearchRequestTest {
         assertThrows(IllegalArgumentException.class, () -> data.searchMessages(1, "  ", null, registered::add));
         assertThrows(IllegalArgumentException.class, () -> data.searchMessages(1, KEYWORD, "", registered::add));
         assertThrows(IllegalArgumentException.class, () -> data.searchUsers(" ", null, registered::add));
+        assertThrows(IllegalArgumentException.class, () -> data.searchUsers("Lan", null, registered::add));
+        assertThrows(IllegalArgumentException.class, () -> data.searchUsers("09012", null, registered::add));
         assertThrows(IllegalArgumentException.class, () -> data.getConversations(KEYWORD, " \n", registered::add));
         ChatData signedOut = new ChatData(BASE, () -> null, offline);
         assertThrows(IOException.class, () -> signedOut.getConversations(KEYWORD, null, registered::add));
@@ -115,7 +118,7 @@ public class ChatSearchRequestTest {
         }));
         assertTrue(obsolete.get().isCanceled());
         assertThrows(IOException.class, () -> data.getConversations(KEYWORD, null, Call::cancel));
-        assertThrows(IOException.class, () -> data.searchUsers(KEYWORD, null, Call::cancel));
+        assertThrows(IOException.class, () -> data.searchUsers(PHONE, null, Call::cancel));
         assertFalse(data.getConversations(KEYWORD, null).getBoolean("hasMore"));
     }
 

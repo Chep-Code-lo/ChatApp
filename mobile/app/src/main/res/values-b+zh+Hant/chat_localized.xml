@@ -26,7 +26,6 @@
     <string name="chat_search_messages">搜尋訊息</string>
     <string name="chat_search_message_hint">此聊天室中的內容…</string>
     <string name="chat_search_people">尋找聯絡人</string>
-    <string name="chat_search_person_hint">姓名或電話號碼…</string>
     <string name="chat_search_message_missing">此聊天室中找不到該訊息。</string>
     <plurals name="chat_search_results">
         <item quantity="other">%1$d 筆結果</item>

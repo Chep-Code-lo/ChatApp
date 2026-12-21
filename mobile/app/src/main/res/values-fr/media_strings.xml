@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">Médias</string>
-    <string name="media_heading">Partager des photos, des vidéos et des fichiers</string>
     <string name="media_gallery">Photos et vidéos</string>
     <string name="media_gallery_hint">Choisir sur cet appareil</string>
     <string name="media_document">Document</string>
-    <string name="media_document_hint">PDF, documents et autres fichiers</string>
-    <string name="media_record_voice">Enregistrer un message vocal</string>
-    <string name="media_call_action">Appeler</string>
-    <string name="media_all_files">Voir les fichiers</string>
-    <string name="media_empty">Aucun fichier dans cette discussion pour le moment.</string>
     <string name="media_preview_title">Aperçu</string>
     <string name="media_file_title">Fichiers partagés</string>
     <string name="media_file_filter">Choisir un type de fichier</string>
@@ -72,9 +65,4 @@
     <string name="media_record_permission_title">Autoriser l’accès au micro</string>
     <string name="media_cancel">Pas maintenant</string>
     <string name="media_open_settings">Ouvrir les paramètres</string>
-    <string name="media_choose_target">Choisir une discussion</string>
-    <string name="media_choose_target_hint">Choisissez ce que vous souhaitez partager avec %1$s. Appuyez pour changer de discussion.</string>
-    <string name="media_group_target">Groupe · %1$s</string>
-    <string name="media_targets_empty">Aucune discussion pour le moment</string>
-    <string name="media_targets_error">Impossible de charger les discussions.</string>
 </resources>

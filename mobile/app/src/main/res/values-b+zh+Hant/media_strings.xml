@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">媒體</string>
-    <string name="media_heading">分享相片、影片和檔案</string>
     <string name="media_gallery">相片和影片</string>
     <string name="media_gallery_hint">從裝置選取</string>
     <string name="media_document">文件</string>
-    <string name="media_document_hint">PDF、文件和其他檔案</string>
-    <string name="media_record_voice">錄製語音訊息</string>
-    <string name="media_call_action">撥打電話</string>
-    <string name="media_all_files">查看檔案</string>
-    <string name="media_empty">此聊天室還沒有檔案。</string>
     <string name="media_preview_title">預覽</string>
     <string name="media_file_title">共用檔案</string>
     <string name="media_file_filter">選取檔案類型</string>
@@ -70,9 +63,4 @@
     <string name="media_record_permission_title">允許使用麥克風</string>
     <string name="media_cancel">稍後再說</string>
     <string name="media_open_settings">開啟設定</string>
-    <string name="media_choose_target">選取聊天室</string>
-    <string name="media_choose_target_hint">選取要與%1$s分享的內容。輕觸即可切換聊天室。</string>
-    <string name="media_group_target">群組 · %1$s</string>
-    <string name="media_targets_empty">還沒有聊天室</string>
-    <string name="media_targets_error">無法載入聊天室清單。</string>
 </resources>

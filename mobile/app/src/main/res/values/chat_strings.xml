@@ -34,7 +34,6 @@
     <string name="chat_search_messages">Tìm tin nhắn</string>
     <string name="chat_search_message_hint">Nội dung trong cuộc trò chuyện này…</string>
     <string name="chat_search_people">Tìm người để nhắn tin</string>
-    <string name="chat_search_person_hint">Tên hoặc số điện thoại…</string>
     <string name="chat_search_message_missing">Không tìm thấy tin nhắn này trong cuộc trò chuyện.</string>
     <plurals name="chat_search_results">
         <item quantity="other">%1$d kết quả</item>

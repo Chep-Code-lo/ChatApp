@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">Medien</string>
-    <string name="media_heading">Fotos, Videos und Dateien teilen</string>
     <string name="media_gallery">Fotos und Videos</string>
     <string name="media_gallery_hint">Vom Gerät auswählen</string>
     <string name="media_document">Dokument</string>
-    <string name="media_document_hint">PDFs, Dokumente und andere Dateien</string>
-    <string name="media_record_voice">Sprachnachricht aufnehmen</string>
-    <string name="media_call_action">Anrufen</string>
-    <string name="media_all_files">Dateien ansehen</string>
-    <string name="media_empty">In diesem Chat gibt es noch keine Dateien.</string>
     <string name="media_preview_title">Vorschau</string>
     <string name="media_file_title">Geteilte Dateien</string>
     <string name="media_file_filter">Dateityp auswählen</string>
@@ -71,9 +64,4 @@
     <string name="media_record_permission_title">Mikrofonzugriff erlauben</string>
     <string name="media_cancel">Jetzt nicht</string>
     <string name="media_open_settings">Einstellungen öffnen</string>
-    <string name="media_choose_target">Chat auswählen</string>
-    <string name="media_choose_target_hint">Wähle aus, was du mit %1$s teilen möchtest. Tippe hier, um den Chat zu wechseln.</string>
-    <string name="media_group_target">Gruppe · %1$s</string>
-    <string name="media_targets_empty">Noch keine Chats</string>
-    <string name="media_targets_error">Chats konnten nicht geladen werden.</string>
 </resources>

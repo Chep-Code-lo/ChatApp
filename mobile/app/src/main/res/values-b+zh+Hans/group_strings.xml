@@ -21,7 +21,6 @@
     <string name="group_ui_name_helper">群名最多可包含 100 个字符。</string>
     <string name="group_ui_selected_count">已选择 · %1$d 人</string>
     <string name="group_ui_pick_members">添加成员</string>
-    <string name="group_ui_find_contact">用户名或手机号</string>
     <string name="group_ui_create_count">创建群组（%1$d 人）</string>
     <string name="group_ui_you_included">你已在群组中。请再选择至少两位好友。</string>
     <string name="group_ui_invalid_name">请输入 1 至 100 个字符的群名。</string>
@@ -48,7 +47,7 @@
     <plurals name="group_ui_request_incomplete">
         <item quantity="other">已发出 %1$d/%2$d 份申请。继续发送前请检查列表。</item>
     </plurals>
-    <string name="group_ui_find_subtitle">通过姓名或手机号查找好友。</string>
+    <string name="group_ui_find_subtitle">输入手机号码查找好友。</string>
     <string name="group_ui_search_action">搜索</string>
     <string name="group_ui_contact_results">搜索结果</string>
     <plurals name="group_ui_contact_count">

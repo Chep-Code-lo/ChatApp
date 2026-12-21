@@ -1,15 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="media_title">미디어</string>
-    <string name="media_heading">사진, 동영상 및 파일 공유</string>
     <string name="media_gallery">사진 및 동영상</string>
     <string name="media_gallery_hint">기기에서 선택</string>
     <string name="media_document">문서</string>
-    <string name="media_document_hint">PDF, 문서 및 기타 파일</string>
-    <string name="media_record_voice">음성 메시지 녹음</string>
-    <string name="media_call_action">전화 걸기</string>
-    <string name="media_all_files">파일 보기</string>
-    <string name="media_empty">이 채팅에 아직 파일이 없습니다.</string>
     <string name="media_preview_title">미리보기</string>
     <string name="media_file_title">공유 파일</string>
     <string name="media_file_filter">파일 형식 선택</string>
@@ -70,9 +63,4 @@
     <string name="media_record_permission_title">마이크 접근 허용</string>
     <string name="media_cancel">나중에</string>
     <string name="media_open_settings">설정 열기</string>
-    <string name="media_choose_target">채팅 선택</string>
-    <string name="media_choose_target_hint">%1$s 님과 공유할 항목을 선택하세요. 탭하면 채팅을 전환할 수 있습니다.</string>
-    <string name="media_group_target">그룹 · %1$s</string>
-    <string name="media_targets_empty">아직 대화가 없습니다</string>
-    <string name="media_targets_error">대화 목록을 불러오지 못했습니다.</string>
 </resources>

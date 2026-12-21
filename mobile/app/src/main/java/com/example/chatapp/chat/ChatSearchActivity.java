@@ -59,7 +59,8 @@ public final class ChatSearchActivity extends ChatDirectoryActivity {
             input.setHint(R.string.chat_search_message_hint);
         } else if (mode == Source.USERS) {
             heading.setText(R.string.chat_search_people);
-            input.setHint(R.string.chat_search_person_hint);
+            input.setHint(R.string.auth_phone);
+            input.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         }
         input.setOnEditorActionListener((view, action, event) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH) {

@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
@@ -71,8 +72,18 @@ public class MediaPickerDialogTest {
         if (activity instanceof LoginActivity && stage == Stage.CREATED) bind((LoginActivity) activity);
     };
 
-    private Runnable bind(LoginActivity host) {
-        return MediaPickerDialog.bind(host, login, 5, 81, source, result -> {
+    private MediaPickerDialog.ChatPicker bind(LoginActivity host) {
+        if (host.findViewById(R.id.chatAttachmentPreview) == null) {
+            // Keep the test host intact so its lifecycle callbacks can still reach its own views.
+            FrameLayout container = new FrameLayout(host);
+            container.setId(R.id.chatAttachmentPreview);
+            View composer = new View(host);
+            composer.setId(R.id.chatComposerBar);
+            host.addContentView(composer, new FrameLayout.LayoutParams(1, 1));
+            host.addContentView(container, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
+        }
+        return MediaPickerDialog.bindChat(host, login, 5, 81, source, result -> {
             assertTrue(host.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED));
             results.incrementAndGet();
             receipt.set(result);
@@ -113,12 +124,6 @@ public class MediaPickerDialogTest {
         runner.runOnMainSync(() -> ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(rebind));
         screen = ActivityScenario.launch(new Intent(runner.getTargetContext(), LoginActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
-        screen.onActivity(host -> {
-            Runnable open = bind(host);
-            open.run();
-            open.run();
-            assertEquals(1, host.getSupportFragmentManager().getFragments().size());
-        });
     }
 
     @After public void cleanup() {
@@ -153,8 +158,13 @@ public class MediaPickerDialogTest {
     }
 
     private void begin() throws Exception {
-        screen.onActivity(host -> root(host).findViewById(R.id.mediaDocumentButton).performClick());
-        waitForButton(R.id.mediaUploadConfirm, R.string.media_upload_confirm);
+        screen.onActivity(host -> {
+            MediaPickerDialog.ChatPicker picker = bind(host);
+            picker.open(false);
+            picker.open(false);
+            assertEquals(1, host.getSupportFragmentManager().getFragments().size());
+        });
+        waitForButton(R.id.mediaUploadConfirm, R.string.chat_send);
         screen.onActivity(host -> {
             View view = root(host);
             assertEquals("hello", view.<TextView>findViewById(R.id.mediaUploadExcerpt).getText().toString());
@@ -189,7 +199,7 @@ public class MediaPickerDialogTest {
     }
 
     @Test public void cancelledPhotoPickerAndExplicitRetryAfterTransientError() throws Exception {
-        screen.onActivity(host -> root(host).findViewById(R.id.mediaGalleryButton).performClick());
+        screen.onActivity(host -> bind(host).open(true));
         runner.waitForIdleSync();
         status = 503;
         reply.countDown();
@@ -202,13 +212,16 @@ public class MediaPickerDialogTest {
         assertEquals(2, posts.get());
     }
 
-    @Test public void discardIgnoresLateResponseAndReturnsToChoice() throws Exception {
+    @Test public void discardIgnoresLateResponseAndRestoresComposer() throws Exception {
         begin();
         screen.onActivity(host -> root(host).findViewById(R.id.mediaUploadDiscard).performClick());
         reply.countDown();
         assertTrue(returned.await(5, TimeUnit.SECONDS));
         runner.waitForIdleSync();
-        screen.onActivity(host -> assertTrue(root(host).findViewById(R.id.mediaDocumentButton).isShown()));
+        screen.onActivity(host -> {
+            assertNull(host.getSupportFragmentManager().findFragmentByTag("media.picker"));
+            assertTrue(host.findViewById(R.id.chatComposerBar).isShown());
+        });
         assertNull(receipt.get());
     }
 
@@ -227,7 +240,7 @@ public class MediaPickerDialogTest {
 
     @Test public void changingConversationDiscardsThePendingHandoff() throws Exception {
         begin();
-        screen.onActivity(host -> MediaPickerDialog.bind(host, login, 5, 82, source, receipt::set));
+        screen.onActivity(host -> MediaPickerDialog.bindChat(host, login, 5, 82, source, receipt::set));
         reply.countDown();
         assertTrue(returned.await(5, TimeUnit.SECONDS));
         runner.waitForIdleSync();

@@ -129,7 +129,11 @@ class GroupMySqlTest {
     void friendshipLifecycleAndRollback() {
         var ids = users(2);
         long a = ids.getFirst(), b = ids.getLast();
-        String name = db.queryForObject("SELECT display_name FROM users WHERE id=?", String.class, b);
+        String phone = db.queryForObject("SELECT phone_number FROM users WHERE id=?", String.class, b);
+        long namesake = users(1).getFirst();
+        db.update("UPDATE users SET display_name=? WHERE id=?", phone, namesake);
+        assertThat(contacts.search(a, phone, null, 10).items()).extracting(item -> item.userId()).containsExactly(b);
+        assertThatThrownBy(() -> contacts.search(a, "Lan", null, 10)).isInstanceOf(ApiException.class);
         tx.executeWithoutResult(status -> {
             contacts.request(a, b);
             assertThat(events.stream(Delivery.class)).isEmpty();
@@ -138,7 +142,7 @@ class GroupMySqlTest {
         assertThat(events.stream(Delivery.class)).isEmpty();
         var request = contacts.request(a, b);
         assertThat(events.stream(Delivery.class).toList().getFirst().recipients()).isEqualTo(Set.of(b));
-        assertThat(contacts.search(a, name, null, 10).items().getFirst().relationship()).isEqualTo(Relationship.REQUEST_SENT);
+        assertThat(contacts.search(a, phone, null, 10).items().getFirst().relationship()).isEqualTo(Relationship.REQUEST_SENT);
         assertThat(contacts.pending(b, "received", null, 10).items()).containsExactly(request);
         contacts.respond(b, request.requestId(), Status.ACCEPTED);
         assertThat(contacts.friends(a, null, null, 10).items().getFirst().userId()).isEqualTo(b);

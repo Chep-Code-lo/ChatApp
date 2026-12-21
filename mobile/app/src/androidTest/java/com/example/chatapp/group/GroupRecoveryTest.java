@@ -30,21 +30,23 @@ public class GroupRecoveryTest {
         FriendSearch search = new FriendSearch();
         Object session = new Object();
         search.bind(session);
-        search.reset("An + Vy");
+        search.reset("+84 901 234 567");
         search.bind(session);
-        assertTrue(search.submitted("An + Vy"));
-        assertTrue(search.path().contains("keyword=An%20%2B%20Vy"));
-        assertFalse(search.submitted("An"));
+        assertTrue(search.submitted("+84 901 234 567"));
+        assertTrue(search.path().contains("keyword=%2B84%20901%20234%20567"));
+        assertFalse(search.submitted("0901234567"));
         search.reset(null);
-        assertFalse(search.submitted("An + Vy"));
+        assertFalse(search.submitted("+84 901 234 567"));
         search.reset("An");
+        assertThrows(IllegalArgumentException.class, search::path);
+        search.reset("0901234567");
         search.bind(new Object());
-        assertFalse(search.submitted("An"));
+        assertFalse(search.submitted("0901234567"));
     }
 
     @Test public void pageRetryKeepsCursorAndRowsAndDeduplicates() throws Exception {
         FriendSearch search = new FriendSearch();
-        search.reset("An");
+        search.reset("0901234567");
         JSONObject first = new JSONObject().put("userId", 1);
         JSONObject second = new JSONObject().put("userId", 2);
         JSONObject page = new JSONObject().put("items", new JSONArray().put(first)).put("nextCursor", "a+/=");
@@ -62,7 +64,7 @@ public class GroupRecoveryTest {
         assertEquals(2, search.people().size());
         assertFalse(search.hasMore());
         search.waitFor(60);
-        search.reset("Vy");
+        search.reset("0901234568");
         assertTrue(search.waitSeconds() > 0);
         assertTrue(search.people().isEmpty());
     }

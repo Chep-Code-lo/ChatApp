@@ -25,7 +25,6 @@
     <string name="group_ui_name_helper">Le nom du groupe est limité à 100 caractères.</string>
     <string name="group_ui_selected_count">SÉLECTION · %1$d</string>
     <string name="group_ui_pick_members">Ajouter des membres</string>
-    <string name="group_ui_find_contact">Nom d’utilisateur ou numéro de téléphone</string>
     <string name="group_ui_create_count">Créer le groupe (%1$d)</string>
     <string name="group_ui_you_included">Vous faites déjà partie du groupe. Choisissez au moins deux amis.</string>
     <string name="group_ui_invalid_name">Saisissez un nom de groupe de 1 à 100 caractères.</string>
@@ -54,7 +53,7 @@
         <item quantity="many">Demandes envoyées : %1$d sur %2$d. Vérifiez la liste avant d’en envoyer d’autres.</item>
         <item quantity="other">Demandes envoyées : %1$d sur %2$d. Vérifiez la liste avant d’en envoyer d’autres.</item>
     </plurals>
-    <string name="group_ui_find_subtitle">Recherchez des amis par nom ou numéro de téléphone.</string>
+    <string name="group_ui_find_subtitle">Saisissez un numéro de téléphone pour trouver un ami.</string>
     <string name="group_ui_search_action">Rechercher</string>
     <string name="group_ui_contact_results">RÉSULTATS DE RECHERCHE</string>
     <plurals name="group_ui_contact_count">

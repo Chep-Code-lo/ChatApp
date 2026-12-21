@@ -21,7 +21,6 @@
     <string name="group_ui_name_helper">グループ名は100文字以内です。</string>
     <string name="group_ui_selected_count">選択済み · %1$d人</string>
     <string name="group_ui_pick_members">メンバーを追加</string>
-    <string name="group_ui_find_contact">ユーザー名または電話番号</string>
     <string name="group_ui_create_count">グループを作成（%1$d人）</string>
     <string name="group_ui_you_included">あなたはすでに含まれています。友だちを2人以上選んでください。</string>
     <string name="group_ui_invalid_name">グループ名は1〜100文字で入力してください。</string>
@@ -48,7 +47,7 @@
     <plurals name="group_ui_request_incomplete">
         <item quantity="other">%2$d件中%1$d件の申請を送信しました。続けて送る前に一覧を確認してください。</item>
     </plurals>
-    <string name="group_ui_find_subtitle">名前または電話番号で友だちを探せます。</string>
+    <string name="group_ui_find_subtitle">電話番号を入力して友だちを検索してください。</string>
     <string name="group_ui_search_action">検索</string>
     <string name="group_ui_contact_results">検索結果</string>
     <plurals name="group_ui_contact_count">

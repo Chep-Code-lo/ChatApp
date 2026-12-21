@@ -62,12 +62,12 @@ class GroupControllerTest {
 
     @Test
     void searchHasSlidingWindowWithRetryAfter() throws Exception {
-        for (int i = 0; i < 30; i++) mvc.perform(get("/api/v1/users/search?keyword=an")).andExpect(status().isOk());
+        for (int i = 0; i < 30; i++) mvc.perform(get("/api/v1/users/search?keyword=0901234567")).andExpect(status().isOk());
         when(clock.millis()).thenReturn(59999L, 60000L);
-        mvc.perform(get("/api/v1/users/search?keyword=an")).andExpect(status().isTooManyRequests())
+        mvc.perform(get("/api/v1/users/search?keyword=0901234567")).andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "1")).andExpect(jsonPath("$.error.code").value("RATE_LIMITED"));
-        mvc.perform(get("/api/v1/users/search?keyword=an")).andExpect(status().isOk());
-        verify(contacts, times(31)).search(7L, "an", null, 20);
+        mvc.perform(get("/api/v1/users/search?keyword=0901234567")).andExpect(status().isOk());
+        verify(contacts, times(31)).search(7L, "0901234567", null, 20);
     }
 
     @Test

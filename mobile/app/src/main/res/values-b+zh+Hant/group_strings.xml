@@ -21,7 +21,6 @@
     <string name="group_ui_name_helper">群組名稱最多可包含 100 個字元。</string>
     <string name="group_ui_selected_count">已選取 · %1$d 人</string>
     <string name="group_ui_pick_members">新增成員</string>
-    <string name="group_ui_find_contact">使用者名稱或電話號碼</string>
     <string name="group_ui_create_count">建立群組（%1$d 人）</string>
     <string name="group_ui_you_included">你已在群組內。請再選擇至少兩位好友。</string>
     <string name="group_ui_invalid_name">請輸入 1 至 100 個字元的群組名稱。</string>
@@ -48,7 +47,7 @@
     <plurals name="group_ui_request_incomplete">
         <item quantity="other">已送出 %1$d/%2$d 份邀請。繼續傳送前請查看清單。</item>
     </plurals>
-    <string name="group_ui_find_subtitle">依姓名或電話號碼尋找好友。</string>
+    <string name="group_ui_find_subtitle">輸入手機號碼尋找好友。</string>
     <string name="group_ui_search_action">搜尋</string>
     <string name="group_ui_contact_results">搜尋結果</string>
     <plurals name="group_ui_contact_count">

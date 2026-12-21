@@ -21,7 +21,6 @@
     <string name="group_ui_name_helper">그룹 이름은 최대 100자까지 입력할 수 있습니다.</string>
     <string name="group_ui_selected_count">선택됨 · %1$d명</string>
     <string name="group_ui_pick_members">멤버 추가</string>
-    <string name="group_ui_find_contact">사용자 이름 또는 전화번호</string>
     <string name="group_ui_create_count">그룹 만들기(%1$d명)</string>
     <string name="group_ui_you_included">회원님은 이미 포함되어 있습니다. 친구를 두 명 이상 선택하세요.</string>
     <string name="group_ui_invalid_name">그룹 이름을 1~100자로 입력하세요.</string>
@@ -48,7 +47,7 @@
     <plurals name="group_ui_request_incomplete">
         <item quantity="other">요청 %2$d건 중 %1$d건을 보냈습니다. 더 보내기 전에 목록을 확인하세요.</item>
     </plurals>
-    <string name="group_ui_find_subtitle">이름이나 전화번호로 친구를 찾으세요.</string>
+    <string name="group_ui_find_subtitle">친구를 찾으려면 전화번호를 입력하세요.</string>
     <string name="group_ui_search_action">검색</string>
     <string name="group_ui_contact_results">검색 결과</string>
     <plurals name="group_ui_contact_count">
