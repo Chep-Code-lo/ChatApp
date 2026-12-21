@@ -1,6 +1,7 @@
 package com.example.chatapp.chat.repository;
 
 import com.example.chatapp.chat.dto.ChatMessageDto.Message;
+import com.example.chatapp.chat.dto.ConversationDto.LastCall;
 import com.example.chatapp.chat.dto.ConversationDto.Member;
 import com.example.chatapp.chat.dto.ConversationDto.Summary;
 import com.example.chatapp.common.exception.ApiException;
@@ -18,19 +19,33 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class ConversationRepository {
     public record View(long id, long recipient, String type, String name, String avatar,
-                       Long lastId, long unread, Instant updatedAt) {
+                       Long lastId, long unread, Instant updatedAt, LastCall call) {
         public Summary summary(Message latest) {
-            return new Summary(Long.toString(id), type, name, avatar, latest, unread, updatedAt);
+            var preview = call != null && (latest == null || call.endedAt().isAfter(latest.createdAt())) ? call : null;
+            return new Summary(Long.toString(id), type, name, avatar, latest, unread, updatedAt, preview);
         }
     }
 
     private static final String VIEWS = """
             SELECT c.id,me.user_id,c.type,COALESCE(peer.display_name,c.title) AS name,
                    IF(c.type='DIRECT',peer.avatar_file_id,c.avatar_file_id) AS avatar,
-                   c.last_message_id,me.unread_count,c.updated_at
+                   c.last_message_id,me.unread_count,
+                   GREATEST(c.updated_at,COALESCE(last_call.ended_at,c.updated_at)) AS updated_at,
+                   last_call.caller_id,last_call.media,last_call.status,last_call.ended_at
             FROM conversation_members me JOIN conversations c ON c.id=me.conversation_id
             LEFT JOIN direct_conversations d ON d.conversation_id=c.id AND me.user_id IN (d.user_low,d.user_high)
             LEFT JOIN users peer ON peer.id=IF(d.user_low=me.user_id,d.user_high,d.user_low)
+            LEFT JOIN LATERAL (
+                SELECT r.caller_id,r.media,r.status,r.ended_at,r.id*2+1 AS entry_id
+                FROM call_rooms r JOIN call_room_members p ON p.room_id=r.id AND p.user_id=me.user_id
+                WHERE r.conversation_id=c.id AND r.ended_at IS NOT NULL
+                UNION ALL
+                SELECT v.caller_id,'AUDIO',v.status,v.ended_at,v.id*2
+                FROM calls v
+                WHERE v.ended_at IS NOT NULL AND ((v.caller_id=d.user_low AND v.callee_id=d.user_high)
+                    OR (v.caller_id=d.user_high AND v.callee_id=d.user_low))
+                ORDER BY ended_at DESC,entry_id DESC LIMIT 1
+            ) last_call ON TRUE
             WHERE me.left_at IS NULL AND (c.type='GROUP' OR peer.id IS NOT NULL)
             """;
 
@@ -43,9 +58,9 @@ public class ConversationRepository {
     public List<View> list(long user, String keyword, LocalDateTime before, long beforeId, int limit) {
         String filter = keyword.isEmpty() ? "" : " AND COALESCE(peer.display_name,c.title) LIKE :pattern ESCAPE '!'";
         String boundary = before == null ? "" :
-                " AND (c.updated_at < :time OR (c.updated_at = :time AND c.id < :id))";
-        var query = jdbc.sql(VIEWS + " AND me.user_id=:user" + filter + boundary
-                + " ORDER BY c.updated_at DESC,c.id DESC LIMIT :limit")
+                " WHERE updated_at < :time OR (updated_at = :time AND id < :id)";
+        var query = jdbc.sql("SELECT * FROM (" + VIEWS + " AND me.user_id=:user" + filter + ") directory" + boundary
+                + " ORDER BY updated_at DESC,id DESC LIMIT :limit")
                 .param("user", user).param("limit", limit);
         if (!keyword.isEmpty()) query.param("pattern", pattern(keyword));
         if (before != null) query.param("time", before).param("id", beforeId);
@@ -59,9 +74,12 @@ public class ConversationRepository {
     }
 
     private View view(ResultSet rs, int row) throws SQLException {
+        var ended = rs.getObject("ended_at", LocalDateTime.class);
+        var call = ended == null ? null : new LastCall(rs.getString("caller_id"), rs.getString("media"),
+                rs.getString("status"), ended.toInstant(ZoneOffset.UTC));
         return new View(rs.getLong("id"), rs.getLong("user_id"), rs.getString("type"),
                 rs.getString("name"), rs.getString("avatar"), rs.getObject("last_message_id", Long.class),
-                rs.getLong("unread_count"), rs.getObject("updated_at", LocalDateTime.class).toInstant(ZoneOffset.UTC));
+                rs.getLong("unread_count"), rs.getObject("updated_at", LocalDateTime.class).toInstant(ZoneOffset.UTC), call);
     }
 
     public List<Member> members(long conversation) {

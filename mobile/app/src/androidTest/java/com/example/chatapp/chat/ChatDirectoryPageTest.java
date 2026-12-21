@@ -49,6 +49,24 @@ public class ChatDirectoryPageTest {
         assertEquals("99+", b.badge());
     }
 
+    @Test public void callPreviewUsesEndTimeWithOrWithoutOlderTextAndPreservesUnread() throws JSONException {
+        String end = "2026-12-17T18:19:45Z";
+        JSONObject call = new JSONObject().put("media", "VIDEO").put("endedAt", end)
+                .put("status", "CANCELLED").put("callerId", "5");
+        JSONObject direct = summary("4", "DIRECT", 1).put("lastMessage", message(19)).put("lastCall", call);
+        JSONObject group = summary("6", "GROUP", 0).put("lastCall", call);
+        ChatDirectoryPage result = new ChatDirectoryPage(CONVERSATIONS, page(null, direct, group),
+                item -> item.optString("media", item.optString("text")));
+        for (ConversationRow row : result.rows) {
+            assertEquals("VIDEO", row.preview);
+            assertEquals(ChatActivity.time(end), row.time);
+        }
+        assertEquals(1, result.rows.get(0).unread);
+        assertEquals(0, result.rows.get(1).unread);
+        direct.remove("lastCall");
+        assertEquals("Hi", ChatDirectoryPage.conversation(direct, item -> item.optString("text")).preview);
+    }
+
     @Test public void emptyLastPageStopsPagination() throws JSONException {
         ChatDirectoryPage result = new ChatDirectoryPage(CONVERSATIONS, page(null), item -> "");
         assertTrue(result.rows.isEmpty());

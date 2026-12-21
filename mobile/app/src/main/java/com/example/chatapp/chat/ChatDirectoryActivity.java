@@ -160,7 +160,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
         runWhile(() -> foreground && query == owner, () -> {
             try {
                 ConversationRow row = ChatDirectoryPage.conversation(
-                        session.data.getConversation(id), this::messagePreview);
+                        session.data.getConversation(id), this::directoryPreview);
                 if (row.id != id) throw new JSONException("Mismatched conversation");
                 return row;
             } catch (ChatData.ApiError failure) {
@@ -172,6 +172,20 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             else owner.applySummary(row);
             renderRows();
         }, this::loadError);
+    }
+
+    @Override
+    void refreshCallHistory() {
+        scheduleRefresh(0);
+    }
+
+    private String directoryPreview(JSONObject item) {
+        if (item.isNull("endedAt")) return messagePreview(item);
+        String status = item.optString("status");
+        if ("CANCELLED".equals(status) && ChatData.id(item, "callerId") != accountId()) status = "MISSED";
+        int label = "VIDEO".equals(item.optString("media")) ? R.string.chat_video_call : R.string.media_voice_call;
+        return getString(R.string.media_item_metadata, getString(label),
+                getString(ChatCallController.switchCallStatus(status)));
     }
 
     @Override
@@ -216,7 +230,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
             case "conversation.updated":
                 if (query.containsConversation(id)) {
                     try {
-                        if (query.applySummary(ChatDirectoryPage.conversation(data, this::messagePreview))) {
+                        if (query.applySummary(ChatDirectoryPage.conversation(data, this::directoryPreview))) {
                             renderRows();
                         }
                     } catch (JSONException invalid) {
@@ -324,7 +338,7 @@ abstract class ChatDirectoryActivity extends ChatActivity {
 
     ChatDirectoryPage fetchPage(ChatDirectoryQuery request, String cursor) throws Exception {
         JSONObject page = session.data.getConversations(request.keyword, cursor, request::register);
-        return new ChatDirectoryPage(Source.CONVERSATIONS, page, this::messagePreview);
+        return new ChatDirectoryPage(Source.CONVERSATIONS, page, this::directoryPreview);
     }
 
     private void finishPage() {

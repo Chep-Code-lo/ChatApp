@@ -139,6 +139,51 @@ class ConversationMySqlTest {
     }
 
     @Test
+    void completedVideoMovesChatAheadOfTextWithoutChangingReadStateOrCursor() {
+        long id = Long.parseLong(service.open(a, b).conversation().conversationId());
+        var message = messages.send(b, id, new Send(UUID.randomUUID(), Type.TEXT, "Hi", null, List.of())).message();
+        long other = group("Other");
+        long room = insert("""
+                INSERT INTO call_rooms(conversation_id,caller_id,client_id,media,status,ended_at)
+                VALUES (?,?,?,'VIDEO','CANCELLED',CURRENT_TIMESTAMP(3)+INTERVAL 1 MINUTE)
+                """, id, b, UUID.randomUUID().toString());
+        jdbc.sql("INSERT INTO call_room_members(room_id,user_id,state) VALUES (?,?,'LEFT'),(?,?,'INVITED')")
+                .params(room, b, room, a).update();
+        var page = service.list(a, null, null, 1);
+        var row = page.items().getFirst();
+        assertEquals(Long.toString(id), row.conversationId());
+        assertEquals(message.messageId(), row.lastMessage().messageId());
+        assertEquals(1, row.unreadCount());
+        assertEquals("VIDEO", row.lastCall().media());
+        assertEquals("CANCELLED", row.lastCall().status());
+        assertEquals(Long.toString(b), row.lastCall().callerId());
+        assertEquals(row.updatedAt(), row.lastCall().endedAt());
+        assertEquals(row.lastCall(), service.detail(b, id).lastCall());
+        assertEquals(Long.toString(other), service.list(a, null, page.nextCursor(), 1).items().getFirst().conversationId());
+        jdbc.sql("UPDATE call_rooms SET ended_at=CURRENT_TIMESTAMP(3)-INTERVAL 1 MINUTE WHERE id=?").param(room).update();
+        assertNull(service.detail(a, id).lastCall());
+    }
+
+    @Test
+    void callOnlyPreviewIncludesDirectAudioAndExcludesRoomsOutsideMembership() {
+        long id = Long.parseLong(service.open(a, b).conversation().conversationId());
+        jdbc.sql("""
+                INSERT INTO calls(caller_id,callee_id,client_call_id,status,ring_expires_at,ended_at)
+                VALUES (?,?,?,'MISSED',UTC_TIMESTAMP(3),UTC_TIMESTAMP(3))
+                """).params(b, a, UUID.randomUUID().toString()).update();
+        var detail = service.detail(a, id);
+        assertNull(detail.lastMessage());
+        assertEquals("AUDIO", detail.lastCall().media());
+        assertEquals("MISSED", detail.lastCall().status());
+        long group = group("Private");
+        jdbc.sql("""
+                INSERT INTO call_rooms(conversation_id,caller_id,client_id,media,status,ended_at)
+                VALUES (?,?,?,'VIDEO','ENDED',UTC_TIMESTAMP(3))
+                """).params(group, b, UUID.randomUUID().toString()).update();
+        assertNull(service.detail(a, group).lastCall());
+    }
+
+    @Test
     void limitIsCappedAndInvalidRequestsFail() {
         for (int i = 0; i < 51; i++) group("Group " + i);
         var page = service.list(a, null, null, 500);

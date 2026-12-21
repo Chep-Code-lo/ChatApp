@@ -85,8 +85,12 @@ final class ChatDirectoryPage {
         if (last != null && id(last, "conversationId") != conversation) {
             throw new JSONException("Mismatched last message");
         }
+        // Older servers omit lastCall. New servers include it only when it supersedes the text.
+        JSONObject call = item.optJSONObject("lastCall");
+        String ended = call == null ? "" : MessageDisplay.time(call.optString("endedAt"), ZoneId.systemDefault());
+        JSONObject latest = ended.isEmpty() ? last : call;
         return new ConversationRow(Source.CONVERSATIONS, type, conversation, 0, item.getString("name"),
-                last == null ? "" : preview.apply(last), time(last), item.getLong("unreadCount"),
+                latest == null ? "" : preview.apply(latest), ended.isEmpty() ? time(last) : ended, item.getLong("unreadCount"),
                 ChatData.id(item, "avatarFileId"));
     }
 
