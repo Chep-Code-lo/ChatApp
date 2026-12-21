@@ -53,7 +53,15 @@
     <string name="chat_contact_photo">Ảnh đại diện</string>
     <string name="chat_empty_conversation">Hãy gửi tin nhắn đầu tiên!</string>
     <string name="chat_missing">Không tìm thấy cuộc trò chuyện hoặc bạn không có quyền truy cập.</string>
-    <string name="chat_files_action">Tệp đã chia sẻ</string>
+    <string name="chat_files_action">Nội dung đã chia sẻ</string>
+    <string name="shared_files">Tệp</string>
+    <string name="shared_images">Hình ảnh</string>
+    <string name="shared_links">Liên kết</string>
+    <string name="shared_older">Xem tin cũ hơn</string>
+    <string name="shared_none">Chưa có liên kết trong cuộc trò chuyện.</string>
+    <string name="shared_partial">Chưa thấy liên kết trong các tin đã tải.</string>
+    <string name="shared_error">Không thể tải liên kết.</string>
+    <string name="shared_no_browser">Không thể mở liên kết trên thiết bị này.</string>
     <string name="chat_close">Đóng</string>
     <string name="chat_image">Ảnh</string>
     <string name="chat_file">Tệp đính kèm</string>
@@ -110,4 +118,9 @@
     <string name="chat_call_outgoing">Đang gọi…</string>
     <string name="chat_call_missed">Cuộc gọi nhỡ</string>
     <string name="chat_call_ended">Cuộc gọi đã kết thúc.</string>
+    <string name="links_heading">Liên kết đã chia sẻ</string>
+    <string name="links_search">Tìm tên miền hoặc đường dẫn</string>
+    <string name="links_count">Đã tải %1$d liên kết</string>
+    <string name="links_filtered">Tìm thấy %1$d trong %2$d liên kết đã tải</string>
+    <string name="links_missing">Không tìm thấy trong các liên kết đã tải.</string>
 </resources>
