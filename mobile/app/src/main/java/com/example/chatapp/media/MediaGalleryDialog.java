@@ -64,6 +64,11 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
 
     public static void bind(FragmentActivity host, View trigger, long accountId, long conversationId,
                             Loader loader, MediaFileSource files) {
+        bind(host, trigger, accountId, conversationId, loader, files, null);
+    }
+
+    public static void bind(FragmentActivity host, View trigger, long accountId, long conversationId,
+                            Loader loader, MediaFileSource files, Runnable links) {
         FragmentManager manager = host.getSupportFragmentManager();
         MediaGalleryDialog restored = (MediaGalleryDialog) manager.findFragmentByTag(TAG);
         boolean valid = accountId > 0 && conversationId > 0 && (loader != null || files != null)
@@ -82,10 +87,24 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         trigger.setOnClickListener(valid ? view -> {
             if (host.isFinishing() || host.isDestroyed() || manager.isStateSaved()
                     || manager.findFragmentByTag(TAG) != null || (files != null && !files.active(accountId))) return;
-            MediaGalleryDialog dialog = create(accountId, conversationId);
-            dialog.loader = loader;
-            dialog.files = files;
-            dialog.showNow(manager, TAG);
+            Consumer<Kind> open = kind -> {
+                if (manager.isStateSaved() || manager.findFragmentByTag(TAG) != null
+                        || (files != null && !files.active(accountId))) return;
+                MediaGalleryDialog dialog = create(accountId, conversationId);
+                dialog.requireArguments().putString(FILTER, kind.name());
+                dialog.loader = loader;
+                dialog.files = files;
+                dialog.showNow(manager, TAG);
+            };
+            if (links == null) {
+                open.accept(Kind.FILE);
+                return;
+            }
+            PopupMenu menu = new PopupMenu(host, view);
+            menu.getMenu().add(R.string.shared_files).setOnMenuItemClickListener(i -> { open.accept(Kind.FILE); return true; });
+            menu.getMenu().add(R.string.shared_images).setOnMenuItemClickListener(i -> { open.accept(Kind.IMAGE); return true; });
+            menu.getMenu().add(R.string.shared_links).setOnMenuItemClickListener(i -> { links.run(); return true; });
+            menu.show();
         } : null);
     }
 
@@ -103,7 +122,7 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setStyle(STYLE_NO_TITLE, R.style.Theme_ChatApp);
-        Kind kind = state == null ? Kind.FILE : Kind.valueOf(state.getString(FILTER, Kind.FILE.name()));
+        Kind kind = Kind.valueOf((state == null ? requireArguments() : state).getString(FILTER, Kind.FILE.name()));
         model = new ViewModelProvider(this).get(MediaGalleryModel.class);
         gallery = model.start(requireArguments().getLong(CONVERSATION), kind, files);
     }
@@ -138,6 +157,14 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         adapter = new MediaGalleryAdapter(this::openPreview);
         adapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         list.setAdapter(adapter);
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                if (dy > 0 && !view.canScrollVertically(1)) view.post(() -> {
+                    if (adapter != null && isResumed() && gallery.hasMore()
+                            && !gallery.loading() && !gallery.failed()) load();
+                });
+            }
+        });
         search = root.findViewById(R.id.mediaFileSearch);
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
