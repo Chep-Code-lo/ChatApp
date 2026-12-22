@@ -1,86 +1,97 @@
 <p align="center">
-  <img src="mobile/app/src/main/res/drawable-nodpi/auth_qall_logo.png" width="104" alt="Logo QALL">
+  <img src="mobile/app/src/main/res/drawable-nodpi/auth_qall_logo.png" width="96" alt="Logo QALL">
 </p>
 
-# QALL · ChatApp
+<h1 align="center">QALL · ChatApp</h1>
 
-**QALL là ứng dụng Android cho phép nhắn tin, chia sẻ tệp, gọi thoại và gọi video theo thời gian thực.** Kho mã ChatApp chứa ứng dụng Android, máy chủ Spring Boot và bộ lệnh SQL để khởi tạo MySQL.
+<p align="center">
+  Nhắn tin riêng và theo nhóm, chia sẻ tệp, gọi thoại và gọi video trên Android.
+</p>
 
-[Kiến trúc](#kien-truc) · [Luồng gửi tin](#gui-tin) · [Bản đồ mã nguồn](#ma-nguon) · [Chạy thử](#chay-thu) · [Tích hợp](#tich-hop) · [Kiểm thử](#kiem-thu) · [Vận hành](#van-hanh)
+<p align="center">
+  <a href="#kien-truc">Kiến trúc</a> ·
+  <a href="#chay-thu">Chạy thử</a> ·
+  <a href="#ma-nguon">Mã nguồn</a> ·
+  <a href="#tich-hop">Tích hợp</a> ·
+  <a href="#kiem-thu">Kiểm thử</a> ·
+  <a href="#van-hanh">Vận hành</a>
+</p>
 
-| Tính năng | Người dùng có thể làm gì? |
+**QALL** là tên ứng dụng trên điện thoại. Kho mã **ChatApp** gồm [ứng dụng Android](mobile/app), [máy chủ Spring Boot](backend) và [cơ sở dữ liệu MySQL](database). Bạn có thể tự chạy máy chủ bằng Docker Compose và kết nối ứng dụng với máy chủ của mình.
+
+| Trong ứng dụng | Bạn có thể |
 | --- | --- |
-| Quản lý tài khoản | Đăng ký bằng OTP qua email, đăng nhập, khôi phục mật khẩu, đổi ảnh đại diện và ảnh bìa. |
-| Kết nối với mọi người | Tìm bạn theo số điện thoại, gửi và duyệt lời mời, chặn liên hệ, tạo nhóm, mời bằng liên kết và phân quyền thành viên. |
-| Trò chuyện riêng hoặc theo nhóm | Gửi văn bản, ảnh, video, tệp và ghi âm. Trả lời, chuyển tiếp, thả cảm xúc, tìm tin cũ và xem kho tệp của hội thoại. |
-| Gọi điện | Gọi thoại hoặc video 1–1, gọi nhóm tối đa **6 người** và xem lịch sử cuộc gọi trong hội thoại. |
-| Dịch và trợ lý AI | Dịch từng tin theo yêu cầu. Khi bật AI, người dùng có thể chỉnh bản nháp, nhận gợi ý trả lời, tóm tắt hội thoại, hỏi về tin cũ và kiểm tra dấu hiệu lừa đảo. |
+| **Tài khoản** | Xác minh email bằng OTP, khôi phục mật khẩu, sửa hồ sơ, đổi ảnh đại diện và ảnh bìa. |
+| **Bạn bè và nhóm** | Tìm bạn theo số điện thoại, quản lý lời mời, chặn liên hệ, tạo nhóm tối đa **256 người**, phân quyền và chia sẻ liên kết mời. |
+| **Tin nhắn** | Gửi văn bản, ảnh, video, tệp và ghi âm. Trả lời, chuyển tiếp, thả cảm xúc, tìm tin cũ và xem lại tệp đã chia sẻ. |
+| **Cuộc gọi** | Gọi thoại hoặc video 1–1, gọi nhóm tối đa **6 người** và xem lịch sử trong từng hội thoại. |
+| **Dịch và trợ lý AI** | Dịch từng tin theo yêu cầu. Khi bật AI, bạn có thể sửa bản nháp, nhận gợi ý trả lời, tóm tắt, hỏi về lịch sử chat và kiểm tra dấu hiệu lừa đảo. |
 
 <a id="kien-truc"></a>
 
-## Kiến trúc hệ thống
+## Hệ thống hoạt động thế nào?
 
 ```mermaid
 flowchart LR
-    A["Android · QALL"] <-->|"REST + WebSocket"| B["Spring Boot"]
-    A <-->|"WebRTC"| P["Thiết bị khác"]
-    B --> D[("MySQL 8.4")]
-    B --> U["Kho tệp uploads"]
-    B --> S["SMTP · Email OTP"]
-    B --> F["Firebase · Push"]
-    B --> T["LibreTranslate"]
-    B --> I["Dịch vụ AI"]
-    classDef client fill:#e3f5df,stroke:#478044,color:#18391b
-    classDef server fill:#dfedff,stroke:#37699b,color:#163556
-    classDef external fill:#f5f5f5,stroke:#888,color:#333,stroke-dasharray:4 3
-    class A,P client
-    class B,D,U server
-    class S,F,T,I external
+    A["Android A"] <-->|"WebRTC"| B["Android B"]
+    A <-->|"HTTPS · WSS"| API["Spring Boot"]
+    B <-->|"HTTPS · WSS"| API
+    API --> DB[("MySQL 8.4")]
+    API --> FS["Kho tệp uploads"]
+    API -.-> MAIL["SMTP · Gửi OTP"]
+    API -.-> PUSH["Firebase · Thông báo"]
+    API -.-> AI["Trợ lý AI"]
+    API -.-> TR["LibreTranslate"]
+    classDef device fill:#e6f6d8,stroke:#579135,color:#1a4218
+    classDef core fill:#e4efff,stroke:#487baa,color:#183d62
+    class A,B device
+    class API,DB,FS core
 ```
 
-Các ô xanh lá là thiết bị người dùng. Các ô xanh dương là thành phần chạy bằng Docker Compose. Các ô nét đứt là dịch vụ cần cấu hình riêng.
-
-| Thành phần | Vai trò |
-| --- | --- |
-| **REST** · `/api/v1` | Android gửi yêu cầu đăng nhập, đọc lịch sử, gửi tin, tải tệp và quản lý cuộc gọi. |
-| **WebSocket** · `/ws` | Máy chủ báo tin mới, thay đổi hội thoại và sự kiện cuộc gọi cho các phiên đang kết nối. |
-| **WebRTC** | Các thiết bị truyền âm thanh và hình ảnh. Backend điều phối cuộc gọi và cấp cấu hình ICE. TURN có thể chuyển tiếp luồng khi hai máy không kết nối trực tiếp được. |
-| **Lưu trữ** | MySQL lưu tài khoản, hội thoại, tin nhắn và thông tin tệp. Nội dung tệp và ảnh thu nhỏ nằm trong `uploads`. |
-
-Android gửi `Authorization: Bearer <accessToken>` khi gọi API yêu cầu đăng nhập và khi bắt tay WebSocket. Khi triển khai, dùng **HTTPS** cho REST và **WSS** cho WebSocket. Backend còn hỗ trợ các đường dẫn cũ dưới `/api/v1/direct-chat`, gồm cả socket `/api/v1/direct-chat/events`.
+- **REST** dưới `/api/v1` xử lý đăng nhập, gửi tin, tải tệp và đọc lịch sử. **WebSocket** tại `/ws` báo tin mới và chuyển tín hiệu cuộc gọi tới các phiên đang kết nối.
+- **MySQL** lưu tài khoản, hội thoại, tin nhắn và thông tin tệp. Volume **`uploads`** chứa tệp gốc, ảnh thu nhỏ và hàng đợi phục hồi.
+- **WebRTC** truyền âm thanh và hình ảnh giữa các thiết bị. Khi hai máy không thể kết nối trực tiếp, TURN có thể chuyển tiếp dữ liệu.
+- Các đường nét đứt dẫn tới dịch vụ cần cấu hình riêng. Dịch tin nhắn bằng LibreTranslate hoạt động độc lập với trợ lý AI.
 
 <a id="gui-tin"></a>
 
-## Một tin nhắn đi từ máy A đến máy B thế nào?
+<details>
+<summary><strong>Theo dõi một tin nhắn từ lúc bấm Gửi đến khi người nhận nhìn thấy</strong></summary>
 
 ```mermaid
 sequenceDiagram
-    participant A as Android A
-    participant S as Spring Boot
+    participant A as Máy gửi
+    participant S as Backend
     participant D as MySQL
-    participant B as Android B
+    participant B as Máy nhận
     opt Tin có tệp đính kèm
         A->>S: POST /files
-        S-->>A: Trả về mã tệp
+        S-->>A: Mã tệp
     end
     A->>S: POST /conversations/{id}/messages
-    S->>D: Kiểm tra thành viên và clientMessageId
+    S->>D: Kiểm tra quyền và clientMessageId
     alt Tin mới hợp lệ
         S->>D: Lưu tin và cập nhật hội thoại
-        D-->>S: Xác nhận giao dịch
+        D-->>S: Giao dịch thành công
         S-->>B: WebSocket · message.created
-        S-->>A: HTTP 201 · Tin đã lưu
-    else Gửi lại cùng mã và nội dung
-        S-->>A: HTTP 200 · Trả lại tin đã lưu
+        S-->>A: HTTP 201 · Tin mới
+    else Thử lại cùng mã và nội dung
+        S-->>A: HTTP 200 · Tin đã lưu
     end
 ```
 
-Các đường dẫn REST trong sơ đồ đã lược bỏ `/api/v1`. Khi mạng chập chờn, ứng dụng có thể gửi lại cùng `clientMessageId`. Khóa duy nhất theo **người gửi và mã tin phía máy khách** giúp tránh tạo hai bản ghi. Máy chủ chỉ phát sự kiện sau khi giao dịch thành công.
+Các đường dẫn REST trong sơ đồ đã lược bỏ `/api/v1`. Máy khách gửi `Authorization: Bearer <accessToken>` khi gọi API cần đăng nhập và khi bắt tay WebSocket.
 
-**Đọc theo luồng xử lý** · [ChatData.java](mobile/app/src/main/java/com/example/chatapp/chat/ChatData.java) → [ChatMessageController.java](backend/src/main/java/com/example/chatapp/chat/controller/ChatMessageController.java) → [MessageSendService.java](backend/src/main/java/com/example/chatapp/chat/service/MessageSendService.java) → [SocketRegistry.java](backend/src/main/java/com/example/chatapp/realtime/SocketRegistry.java)
+- **Mất kết nối khi gửi** · Giữ nguyên `clientMessageId` và mã tệp khi chưa biết kết quả. Cặp người gửi và mã tin là duy nhất. Backend kiểm tra lại quyền, loại tin, nội dung, tin được trả lời và trạng thái chuyển tiếp. Chỉ tải lại ghi âm khi nhận `VOICE_UPLOAD_MISSING`.
+- **Người nhận đang ngoại tuyến** · Khi kết nối lại, Android tải lịch sử qua REST. Thông báo FCM có thể đến trễ hoặc bị bỏ lỡ.
+- **Mở tab Nhóm** · Android gọi `GET /api/v1/conversations?type=GROUP&limit=50`. Con trỏ phân trang chỉ dùng với cùng bộ lọc. Ứng dụng tải lại thành viên khi mở hội thoại, kết nối lại hoặc có thay đổi thành viên.
+
+Đọc theo thứ tự [ChatData](mobile/app/src/main/java/com/example/chatapp/chat/ChatData.java) → [ChatMessageController](backend/src/main/java/com/example/chatapp/chat/controller/ChatMessageController.java) → [MessageSendService](backend/src/main/java/com/example/chatapp/chat/service/MessageSendService.java) → [SocketRegistry](backend/src/main/java/com/example/chatapp/realtime/SocketRegistry.java).
+
+</details>
 
 <details>
-<summary><strong>Xem quan hệ giữa các bảng dữ liệu chính</strong></summary>
+<summary><strong>Xem quan hệ giữa tài khoản, hội thoại, tin nhắn và cuộc gọi</strong></summary>
 
 ```mermaid
 erDiagram
@@ -95,58 +106,39 @@ erDiagram
     call_rooms ||--o{ call_room_members : "gồm"
 ```
 
-- `conversations.type` phân biệt `DIRECT` và `GROUP`. Mỗi dòng `conversation_members` lưu vai trò, mốc đã đọc và số tin chưa đọc của một người trong hội thoại.
-- `auth_sessions`, `user_devices` và `otp_challenges` quản lý phiên, thiết bị và xác minh. `ai_user_preferences` lưu lựa chọn riêng tư của từng người.
-- `calls` và `active_calls` phục vụ thoại 1–1. Video 1–1 và cuộc gọi nhóm dùng `call_rooms` và `call_room_members`.
+- `conversations.type` phân biệt chat riêng (`DIRECT`) và nhóm (`GROUP`). `conversation_members` lưu vai trò, mốc đã đọc và số tin chưa đọc của từng người.
+- `calls` và `active_calls` quản lý thoại 1–1. Video 1–1 và cuộc gọi nhóm dùng `call_rooms` và `call_room_members`.
+- `ai_user_preferences` lưu lựa chọn riêng tư. `ai_daily_usage` theo dõi mức sử dụng AI theo ngày.
 
-Xem [schema đầy đủ](database/schema.sql) để tra cột, chỉ mục, khóa ngoại và trigger.
+Xem [schema đầy đủ](database/schema.sql) để tra các cột, khóa ngoại, chỉ mục và trigger.
 
 </details>
-
-<a id="ma-nguon"></a>
-
-## Bản đồ mã nguồn
-
-| Phần dự án | Công nghệ | Điểm bắt đầu |
-| --- | --- | --- |
-| [Android](mobile/app) | Java, XML, Material, OkHttp, WebRTC, Firebase Messaging | [MainActivity](mobile/app/src/main/java/com/example/chatapp/MainActivity.java) · [Giao diện](mobile/app/src/main/res/layout) · [Cấu hình build](mobile/app/build.gradle.kts) |
-| [Backend](backend) | Java 21, Spring Boot 4.0.9, Spring Security, JPA, JDBC, Maven | [ChatAppApplication](backend/src/main/java/com/example/chatapp/ChatAppApplication.java) · [Cấu hình](backend/src/main/resources/application.properties) · [Dependencies](backend/pom.xml) |
-| [Dữ liệu](database) | MySQL 8.4, SQL | [Khởi tạo](database/schema.sql) · [Nâng cấp](database/migrations) |
-| Môi trường chạy | Docker Compose, FFmpeg, ffprobe | [Compose](docker-compose.yml) · [Dockerfile](backend/Dockerfile) · [Biến môi trường](.env.example) |
-
-**Tìm mã theo tính năng**
-
-| Tính năng | Android | Backend |
-| --- | --- | --- |
-| Đăng nhập, phiên, hồ sơ | [auth](mobile/app/src/main/java/com/example/chatapp/auth) · [core/storage](mobile/app/src/main/java/com/example/chatapp/core/storage) | [auth](backend/src/main/java/com/example/chatapp/auth) · [user](backend/src/main/java/com/example/chatapp/user) · [security](backend/src/main/java/com/example/chatapp/common/security) |
-| Bạn bè và nhóm | [group](mobile/app/src/main/java/com/example/chatapp/group) | [GroupController](backend/src/main/java/com/example/chatapp/group/GroupController.java) |
-| Hội thoại và tin nhắn | [chat](mobile/app/src/main/java/com/example/chatapp/chat) · [ChatOutbox](mobile/app/src/main/java/com/example/chatapp/chat/ChatOutbox.java) | [chat](backend/src/main/java/com/example/chatapp/chat) · [realtime](backend/src/main/java/com/example/chatapp/realtime) |
-| Tệp và ghi âm | [media](mobile/app/src/main/java/com/example/chatapp/media) · [ChatVoiceComposer](mobile/app/src/main/java/com/example/chatapp/chat/ChatVoiceComposer.java) | [media](backend/src/main/java/com/example/chatapp/media) |
-| Cuộc gọi và thông báo | [RoomController](mobile/app/src/main/java/com/example/chatapp/chat/RoomController.java) · [core/push](mobile/app/src/main/java/com/example/chatapp/core/push) | [call](backend/src/main/java/com/example/chatapp/call) · [FcmClient](backend/src/main/java/com/example/chatapp/common/push/FcmClient.java) |
-| AI và dịch | [ChatAi](mobile/app/src/main/java/com/example/chatapp/chat/ChatAi.java) · [ChatTranslation](mobile/app/src/main/java/com/example/chatapp/chat/ChatTranslation.java) | [ai](backend/src/main/java/com/example/chatapp/ai) · [translation](backend/src/main/java/com/example/chatapp/translation) |
 
 <a id="chay-thu"></a>
 
 ## Chạy thử từ máy mới
 
-Các lệnh dưới đây dùng **PowerShell tại thư mục gốc**. Để chạy máy chủ, cần Docker có Compose v2. Để thử trên điện thoại, cần thêm Android Studio, Android SDK và một địa chỉ HTTPS mà thiết bị truy cập được.
+Các lệnh PowerShell bên dưới chạy tại **thư mục gốc ChatApp**. Chọn phần bạn cần trước khi cài đặt.
 
-### 1. Chuẩn bị cấu hình
+| Mục tiêu | Cần chuẩn bị |
+| --- | --- |
+| Chạy MySQL và backend | Docker có Compose v2. [Dockerfile](backend/Dockerfile) đã cài Java 21, FFmpeg và ffprobe. |
+| Đăng ký tài khoản mới | Máy chủ SMTP hỗ trợ STARTTLS và địa chỉ email nhận được OTP. |
+| Chạy ứng dụng Android | Android Studio, SDK 37, thiết bị thật hoặc giả lập từ Android 13 (API 33) và địa chỉ HTTPS mà thiết bị truy cập được. |
+
+> **Đã có dữ liệu?** Hãy [kiểm tra các thay đổi cơ sở dữ liệu](#nang-cap) trước khi nâng cấp backend. Compose chỉ nạp `schema.sql` khi tạo volume MySQL mới.
+
+### 1. Tạo cấu hình máy chủ
 
 ```powershell
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Mở `.env` và điền các giá trị sau. Nếu đã có cấu hình, chỉ bổ sung biến còn thiếu.
+Mở `.env` và điền các giá trị theo [tệp mẫu](.env.example). Giữ các khóa đang dùng nếu đây là môi trường đã chạy.
 
-| Biến | Cách đặt |
-| --- | --- |
-| `DB_NAME`, `DB_USER` | Giữ `chat_app` và `chatapp` cho lần khởi tạo mặc định. Tên `chat_app` được ghi trực tiếp trong SQL. |
-| `MYSQL_ROOT_PASSWORD`, `DB_PASSWORD` | Đặt hai mật khẩu khác nhau cho tài khoản quản trị MySQL và tài khoản ứng dụng. |
-| `SESSION_JWT_KEY`, `OTP_HMAC_KEY` | Dùng hai khóa Base64 khác nhau, mỗi khóa từ ít nhất 32 byte ngẫu nhiên. Giữ ổn định qua các lần khởi động. |
-| `OTP_SMTP_HOST`, `OTP_SMTP_PORT`, `OTP_SMTP_USERNAME`, `OTP_SMTP_PASSWORD`, `OTP_SMTP_FROM` | Cấu hình SMTP hỗ trợ STARTTLS để đăng ký và đặt lại mật khẩu. Mặc định `OTP_SMTP_HOST=false` tắt gửi mail, các thao tác cần gửi OTP có thể trả HTTP 503. |
-
-Tạo hai khóa bằng PowerShell. Sao chép mỗi dòng kết quả vào một biến khóa trong `.env`.
+- Giữ `DB_NAME=chat_app` và `DB_USER=chatapp` cho lần cài mặc định. Đặt hai mật khẩu khác nhau cho `MYSQL_ROOT_PASSWORD` và `DB_PASSWORD`.
+- Tạo hai khóa ngẫu nhiên bằng lệnh dưới đây. Chép dòng đầu vào `SESSION_JWT_KEY`, dòng sau vào `OTP_HMAC_KEY`. Mỗi khóa là chuỗi Base64 của 32 byte.
+- Để gửi OTP, đặt `OTP_SMTP_HOST`, `OTP_SMTP_PORT`, `OTP_SMTP_USERNAME`, `OTP_SMTP_PASSWORD` và `OTP_SMTP_FROM`. Giá trị mặc định `OTP_SMTP_HOST=false` tắt gửi email.
 
 ```powershell
 $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -158,7 +150,7 @@ $bytes = New-Object byte[] 32
 $rng.Dispose()
 ```
 
-> **Bảo mật** · Giữ `.env`, khóa AI và tài khoản dịch vụ Firebase ở máy chủ. Không đưa các bí mật này vào Git hoặc APK.
+Giữ `.env`, khóa AI và tài khoản dịch vụ Firebase ngoài Git và APK.
 
 ### 2. Khởi động MySQL và backend
 
@@ -166,19 +158,16 @@ $rng.Dispose()
 docker compose --profile backend config --quiet
 docker compose --profile backend up --build -d
 docker compose --profile backend ps
-docker compose logs --tail=100 backend
 ```
 
-Đợi cả `mysql` và `backend` chuyển sang **healthy**. Mặc định Compose chỉ mở `127.0.0.1:3306` và `127.0.0.1:8080` trên máy chủ. Backend tự kiểm tra kết nối MySQL và quyền ghi thư mục tệp qua `GET /internal/health` bên trong container.
-
-> **Nếu đã có dữ liệu**, xem [hướng dẫn nâng cấp](#van-hanh) trước khi đổi phiên bản. Compose chỉ nạp `schema.sql` khi khởi tạo volume MySQL mới. Hibernate kiểm tra schema với `validate` và Flyway đang tắt.
+Đợi cả `mysql` và `backend` hiển thị **healthy**. Mặc định, [Docker Compose](docker-compose.yml) chỉ mở hai cổng trên máy chủ tại `127.0.0.1:3306` và `127.0.0.1:8080`. Nếu dịch vụ chưa sẵn sàng, chạy `docker compose logs --tail=100 mysql backend`.
 
 <details>
-<summary><strong>Chạy backend trực tiếp bằng Maven thay cho container</strong></summary>
+<summary><strong>Chạy backend trực tiếp bằng Maven</strong></summary>
 
-Cài JDK 21, Maven, FFmpeg và ffprobe trong `PATH`. Có thể khởi động riêng MySQL bằng `docker compose up -d mysql`. Nếu tự quản lý MySQL 8.4, hãy nạp [schema](database/schema.sql) vào máy chủ mới và cấp quyền cho tài khoản ứng dụng.
+Cài JDK 21 và Maven. Đảm bảo `ffmpeg` và `ffprobe` có trong `PATH`. Có thể dùng `docker compose up -d mysql` để chỉ chạy MySQL hoặc tự nạp [schema](database/schema.sql) vào MySQL 8.4 mới.
 
-Truyền `DB_USER`, `DB_PASSWORD`, hai khóa và cấu hình dịch vụ vào môi trường Java hoặc IDE. Maven không tự nạp `.env` của Compose. Đặt `DB_URL` nếu khác `jdbc:mysql://localhost:3306/chat_app?connectionTimeZone=UTC`. Đảm bảo Java có quyền đọc, ghi `UPLOAD_DIR` (mặc định `./uploads`).
+Truyền `DB_USER`, `DB_PASSWORD`, hai khóa và cấu hình dịch vụ qua môi trường Java hoặc IDE. Maven không tự đọc `.env` của Compose. Nếu đổi địa chỉ MySQL, đặt `DB_URL` thay cho `jdbc:mysql://localhost:3306/chat_app?connectionTimeZone=UTC`. Java cần quyền đọc và ghi `UPLOAD_DIR`, mặc định là `./uploads`.
 
 ```powershell
 Set-Location backend
@@ -188,90 +177,105 @@ java -jar target/chatapp-backend-0.0.1-SNAPSHOT.jar
 
 </details>
 
-### 3. Kết nối ứng dụng Android
+### 3. Trỏ Android tới đúng máy chủ
 
-Mở **thư mục gốc ChatApp** trong Android Studio. [settings.gradle.kts](settings.gradle.kts) ánh xạ module `:app` tới `mobile/app`. Cài SDK 37 và dùng máy thật hoặc giả lập từ **Android 13 (API 33)**. Gradle Wrapper dùng Gradle 9.6.0, [Gradle Daemon yêu cầu JDK 25](gradle/gradle-daemon-jvm.properties). Kiểm tra `org.gradle.java.home` trong [gradle.properties](gradle.properties) nếu đường dẫn Android Studio trên máy khác với cấu hình có sẵn.
+**Ứng dụng mặc định gọi `https://api.hackerlo.online`.** Nếu muốn dùng backend vừa khởi động, hãy đổi địa chỉ trước khi đăng nhập bằng tài khoản thử.
 
-**Bản Android hiện trỏ tới `https://api.hackerlo.online`.** Khởi động Compose trên máy cá nhân không tự đổi địa chỉ này. Để thử với backend vừa chạy, thực hiện lần lượt các bước sau.
-
-1. Dùng reverse proxy có chứng chỉ HTTPS được Android tin cậy. Chuyển tiếp `/api/v1/*` và WebSocket Upgrade tại `/ws` tới `127.0.0.1:8080`, giữ header `Authorization` và chặn `/internal/*`. [ChatData](mobile/app/src/main/java/com/example/chatapp/chat/ChatData.java) yêu cầu HTTPS.
-2. Đặt `BACKEND_ORIGIN` trong [Constants.java](mobile/app/src/main/java/com/example/chatapp/core/utils/Constants.java) thành địa chỉ mới, ví dụ `https://chat.example.org`, không kèm `/api/v1`.
-3. Đồng bộ Gradle, chọn thiết bị rồi bấm **Run** hoặc dùng lệnh sau khi đã kết nối một thiết bị qua ADB.
+1. [Cấu hình reverse proxy](#proxy) với chứng chỉ HTTPS được Android tin cậy. Chuyển tiếp `/api/v1/*` và WebSocket `/ws` tới backend. Giữ header `Authorization` và chặn `/internal/*`.
+2. Đổi `BACKEND_ORIGIN` trong [Constants.java](mobile/app/src/main/java/com/example/chatapp/core/utils/Constants.java), ví dụ `https://chat.example.org`. Chỉ nhập giao thức và tên máy chủ, có thể kèm cổng. Bỏ dấu `/` cuối và phần `/api/v1`. Đăng nhập và đăng xuất cũng dùng địa chỉ này.
+3. Mở **thư mục gốc ChatApp** trong Android Studio. [settings.gradle.kts](settings.gradle.kts) đã ánh xạ module `:app` tới `mobile/app`. Đồng bộ Gradle, chọn thiết bị và bấm **Run**. Nếu dùng ADB, có thể cài bằng lệnh dưới đây.
 
 ```powershell
 .\gradlew.bat :app:installDebug
 ```
 
-Chỉ cần tạo APK thì chạy `.\gradlew.bat :app:assembleDebug`. Tệp kết quả nằm ở `mobile/app/build/outputs/apk/debug/app-debug.apk`.
+Chạy `.\gradlew.bat :app:assembleDebug` để tạo riêng APK tại `mobile/app/build/outputs/apk/debug/app-debug.apk`. Bản debug có thể chạy khi chưa cấu hình Firebase.
 
-### Chính sách vận hành và nâng cấp
+### 4. Thử gửi tin trên hai thiết bị
 
-- **MySQL hiện có** cần chạy [20261222_ai_daily_usage.sql](database/migrations/20261222_ai_daily_usage.sql) trên đúng schema trước khi triển khai backend. Script tạo bảng mới và có thể chạy lại. Bản cài mới đã có bảng trong `database/schema.sql`. Giữ bảng nếu quay lại bản backend cũ.
-- **AI** dùng ngày UTC và khóa bộ đếm toàn hệ thống trước bộ đếm cá nhân trong cùng giao dịch. `AI_GLOBAL_DAILY_TOKEN_BUDGET` mặc định 3.000.000 token/ngày, `AI_DAILY_TOKEN_BUDGET` mặc định 300.000 mỗi người. Trừ trước chi phí ước tính, đối soát theo số token nhà cung cấp trả về. Khi nhà cung cấp từ chối rõ ràng yêu cầu và không còn lần thử với mô hình dự phòng, hệ thống hoàn token cho cả hai hạn mức và vẫn tính lượt gọi. Khi không rõ kết quả, giữ số đã đặt trước. Hạn mức token không thay thế giới hạn tiền trên tài khoản nhà cung cấp.
-- **Tệp** có hạn mức `STORAGE_PER_USER=1GB` tính cả tệp chờ và tệp đã gắn theo dung lượng bản gốc. `STORAGE_MIN_FREE=2GB` giữ khoảng trống trên ổ lưu tệp. Hệ thống từ chối tải thêm khi quá hạn mức, giữ nguyên dữ liệu cũ. Tệp chờ quá 24 giờ được dọn theo giờ. Khi gỡ hoặc thay ảnh đại diện, ảnh bìa hay ảnh nhóm, hệ thống chỉ xóa ảnh gốc và ảnh thu nhỏ sau khi giao dịch thành công và không còn hồ sơ, nhóm hoặc tin nhắn nào tham chiếu. Tác vụ theo giờ cũng dọn ảnh cũ đã mất mọi tham chiếu. Ảnh đại diện và ảnh bìa cá nhân bị ẩn khi một trong hai bên đã chặn bên kia. Tệp chia sẻ trong hội thoại vẫn theo quyền thành viên.
-- **Nhóm** có tối đa 256 người tính cả chủ nhóm. Chủ nhóm cần chuyển quyền hoặc đóng nhóm trước khi vô hiệu hóa tài khoản. Thành viên vô hiệu hóa tài khoản sẽ rời các nhóm đang hoạt động và các liên kết mời họ đã tạo bị thu hồi. Lịch sử tin nhắn vẫn được giữ.
-- **Đăng nhập** giới hạn 10 lần sai trong 15 phút cho mỗi số điện thoại đã chuẩn hóa, 5 lần sai cho mỗi cặp số điện thoại và IP. Đăng nhập đúng xóa số lần sai của tài khoản. Bộ đếm đăng nhập nằm trong tiến trình. Cả hai WebSocket giới hạn 40 khung văn bản/giây/kết nối. API nhắn tin trực tiếp cũ chuyển yêu cầu văn bản sang cùng dịch vụ gửi tin với API mới và giữ định dạng phản hồi cũ.
-- **Reverse proxy** dùng `SERVER_FORWARD_HEADERS_STRATEGY=native` trong Compose. Đặt `TRUSTED_PROXY_REGEX` khớp chính xác địa chỉ proxy mà Tomcat nhìn thấy. Với Docker, xem gateway bằng `docker inspect --format '{{range .NetworkSettings.Networks}}{{println .Gateway}}{{end}}' chatapp-backend-1`. Nếu Caddy trên máy chủ đi qua gateway `172.18.0.1`, ví dụ dùng `127[.]0[.]0[.]1|::1|172[.]18[.]0[.]1`. Kiểm tra lại khi tạo mạng mới. Không tin cậy toàn bộ dải mạng nội bộ. Với Caddy nhận kết nối trực tiếp, dùng cấu hình dưới đây. Nếu có CDN, chỉ chuyển IP từ header do CDN cấp khi địa chỉ kết nối thuộc dải CDN đã xác minh. Giữ quy tắc Cloudflare hiện có trên Oracle.
+| Thao tác | Kết quả mong đợi |
+| --- | --- |
+| Đăng ký hai tài khoản A và B, xác minh OTP, đăng nhập rồi kết bạn. | Cả hai thấy nhau trong danh sách bạn bè. |
+| A gửi một câu và một ảnh khi B đang mở hội thoại. | B thấy tin ngay. Mở lại hội thoại vẫn thấy cả văn bản và ảnh. |
+| B trả lời câu của A và thả cảm xúc vào ảnh. | A thấy trích dẫn đúng câu và cảm xúc trên đúng ảnh. |
+| Tắt mạng trên B, gửi thêm một tin từ A rồi kết nối lại B. | B tải được tin đã bỏ lỡ. |
 
-```caddyfile
-@chat path /api/v1/* /ws
-reverse_proxy @chat 127.0.0.1:8080 {
-    header_up -Forwarded
-    header_up X-Forwarded-For {remote_host}
-    header_up X-Real-IP {remote_host}
-}
+<a id="ma-nguon"></a>
+
+## Tìm mã nguồn theo tính năng
+
+```text
+ChatApp/
+├── mobile/app/             Ứng dụng Android, giao diện và kiểm thử
+├── backend/                REST API, WebSocket và xử lý nghiệp vụ
+├── database/               Schema MySQL và các bản nâng cấp
+├── gradle/                 Gradle Wrapper và phiên bản thư viện
+├── .github/workflows/      Kiểm thử tự động
+├── docker-compose.yml      MySQL, backend và các volume
+└── .env.example            Cấu hình mẫu cho máy chủ
 ```
 
-- **Firebase Android** dùng tệp riêng `mobile/app/google-services.local.json` tải từ dự án Firebase. Gradle cũng nhận tên chuẩn `google-services.json`. Cả hai được bỏ qua trong Git. Khi thiếu tệp, ứng dụng vẫn build và bỏ qua đăng ký push. Trước khi phát hành, vào Google Cloud Console → APIs & Services → Credentials, chọn khóa Android tương ứng, giới hạn theo ứng dụng Android `com.example.chatapp` và SHA-1 của từng chứng chỉ ký hợp lệ. Dùng `gradlew.bat :app:signingReport` cho bản cục bộ, lấy chứng chỉ ký ứng dụng trên Play Console nếu dùng Play App Signing. Kiểm tra Firebase sau khi áp dụng. Xóa tệp khỏi bản mới không xóa lịch sử Git hoặc thay đổi giới hạn trên Cloud.
-- **CI** trong [ci.yml](.github/workflows/ci.yml) chạy kiểm thử backend với MySQL riêng, kiểm thử Android và build APK khi có pull request hoặc khi đẩy lên main. Không dùng tài khoản dịch vụ thật hay tự triển khai.
+**Android** dùng Java, XML, Material và OkHttp. Bắt đầu từ [MainActivity](mobile/app/src/main/java/com/example/chatapp/MainActivity.java), [giao diện](mobile/app/src/main/res/layout) hoặc [cấu hình module](mobile/app/build.gradle.kts). **Backend** dùng Java 21, Spring Boot 4.0.9, Spring Security, JPA và JDBC. Xem [ChatAppApplication](backend/src/main/java/com/example/chatapp/ChatAppApplication.java), [pom.xml](backend/pom.xml) và [application.properties](backend/src/main/resources/application.properties).
 
-### 4. Kiểm tra bằng hai tài khoản
+| Tính năng | Android | Backend |
+| --- | --- | --- |
+| Đăng nhập, phiên, hồ sơ | [auth](mobile/app/src/main/java/com/example/chatapp/auth) · [core/storage](mobile/app/src/main/java/com/example/chatapp/core/storage) | [auth](backend/src/main/java/com/example/chatapp/auth) · [user](backend/src/main/java/com/example/chatapp/user) · [security](backend/src/main/java/com/example/chatapp/common/security) |
+| Bạn bè và nhóm | [group](mobile/app/src/main/java/com/example/chatapp/group) | [GroupController](backend/src/main/java/com/example/chatapp/group/GroupController.java) |
+| Hội thoại và tin nhắn | [chat](mobile/app/src/main/java/com/example/chatapp/chat) · [ChatOutbox](mobile/app/src/main/java/com/example/chatapp/chat/ChatOutbox.java) | [chat](backend/src/main/java/com/example/chatapp/chat) · [realtime](backend/src/main/java/com/example/chatapp/realtime) |
+| Tệp và ghi âm | [media](mobile/app/src/main/java/com/example/chatapp/media) · [ChatVoiceComposer](mobile/app/src/main/java/com/example/chatapp/chat/ChatVoiceComposer.java) | [media](backend/src/main/java/com/example/chatapp/media) |
+| Cuộc gọi và thông báo | [RoomController](mobile/app/src/main/java/com/example/chatapp/chat/RoomController.java) · [core/push](mobile/app/src/main/java/com/example/chatapp/core/push) | [call](backend/src/main/java/com/example/chatapp/call) · [FcmClient](backend/src/main/java/com/example/chatapp/common/push/FcmClient.java) |
+| AI và dịch | [ChatAi](mobile/app/src/main/java/com/example/chatapp/chat/ChatAi.java) · [ChatTranslation](mobile/app/src/main/java/com/example/chatapp/chat/ChatTranslation.java) | [ai](backend/src/main/java/com/example/chatapp/ai) · [translation](backend/src/main/java/com/example/chatapp/translation) |
 
-- Tên hiển thị và tên nhóm giới hạn 100 điểm mã Unicode. Khi vô hiệu hóa, người dùng phải chuyển quyền các nhóm đang sở hữu hoặc rời nhóm chỉ còn mình để đóng nhóm. Máy chủ thu hồi mọi phiên, xóa tiểu sử và gỡ liên kết ảnh hồ sơ, vẫn giữ bản ghi tài khoản và lịch sử tin nhắn.
-- Tab Nhóm gọi `GET /api/v1/conversations?type=GROUP&limit=50`. Con trỏ chỉ dùng lại với cùng bộ lọc. Khi mở hội thoại, kết nối lại hoặc thay đổi thành viên, ứng dụng tải thông tin thành viên. Các lần đồng bộ tin khác chỉ cần trang lịch sử đã kiểm tra quyền.
-- Gửi lại tin cá nhân phải còn quyền liên lạc và khớp nội dung, loại, tin được trả lời và trạng thái chuyển tiếp. Chỉ tải lại tệp ghi âm khi máy chủ báo `VOICE_UPLOAD_MISSING`. Nếu chưa rõ kết quả, giữ cả mã tệp và mã tin khi thử lại.
+<details>
+<summary><strong>Quy tắc tài khoản, quyền nhóm và API cũ</strong></summary>
 
-| Thao tác | Kết quả cần thấy |
-| --- | --- |
-| Đăng ký A và B bằng email nhận được OTP, đăng nhập trên hai thiết bị rồi kết bạn. | Hai bên thấy nhau trong danh sách bạn bè. |
-| A gửi văn bản và ảnh cho B khi B đang mở hội thoại. | B nhận tin mà không cần tải lại. Mở lại hội thoại vẫn thấy tin và ảnh. |
-| B trả lời tin của A và thả cảm xúc. | A thấy trích dẫn và cảm xúc trên đúng tin. |
-| Khi đã cấu hình ICE, thử gọi video rồi kết thúc. | Hai máy trao đổi hình và tiếng. Cuộc gọi đã kết thúc xuất hiện trong lịch sử. |
+- Tên hiển thị và tên nhóm dài tối đa 100 điểm mã Unicode. Giới hạn 256 thành viên bao gồm chủ nhóm.
+- Trước khi vô hiệu hóa tài khoản, chủ nhóm phải chuyển quyền hoặc rời nhóm chỉ còn mình để đóng nhóm. Máy chủ thu hồi các phiên, xóa tiểu sử, gỡ ảnh hồ sơ, cho tài khoản rời nhóm và thu hồi liên kết mời đã tạo. Bản ghi tài khoản và lịch sử tin nhắn vẫn được giữ.
+- Khi một bên chặn bên kia, ảnh đại diện và ảnh bìa cá nhân bị ẩn. Quyền xem tệp trong hội thoại vẫn phụ thuộc vào tư cách thành viên.
+- Backend hỗ trợ API cũ dưới `/api/v1/direct-chat` và socket `/api/v1/direct-chat/events`. Yêu cầu gửi văn bản dùng chung dịch vụ với API mới và giữ định dạng phản hồi cũ.
+
+</details>
 
 <a id="tich-hop"></a>
 
 ## Dịch vụ tích hợp
 
-Compose chạy MySQL và backend. Các dịch vụ dưới đây cần cấu hình riêng trong `.env` theo [tệp mẫu](.env.example). Sau khi đổi biến, chạy `docker compose --profile backend up -d --no-deps backend` khi MySQL đang hoạt động.
+Chọn dịch vụ theo tính năng cần thử. Sau khi sửa `.env`, áp dụng cấu hình bằng `docker compose --profile backend up -d --no-deps backend` khi MySQL đang chạy.
 
-| Dịch vụ | Cấu hình và cách kiểm tra |
-| --- | --- |
-| **WebRTC** | Đặt `STUN_URL`. Để hỗ trợ kết nối qua TURN, thêm `TURN_URL` và `TURN_SECRET`. `GET /api/v1/webrtc/ice-servers` cấp thông tin kết nối tạm thời và trả 503 nếu thiếu máy chủ ICE hợp lệ. |
-| **Firebase Cloud Messaging** | Đặt tệp tài khoản dịch vụ tại `backend/.secrets/firebase.json` và `FCM_SERVICE_ACCOUNT=/run/chatapp/firebase.json` trong Compose. Khi chạy Java trực tiếp, dùng đường dẫn trên máy. Android cần `google-services.json` cùng dự án Firebase và quyền thông báo. Để trống biến backend sẽ tắt push. |
-| **LibreTranslate** | Đặt `TRANSLATION_URL` là URL POST đầy đủ, thêm `TRANSLATION_API_KEY` nếu cần. Chỉ dùng dịch vụ được phép xử lý nội dung chat. Khi chưa cấu hình, vẫn đọc được bản dịch đã lưu, yêu cầu dịch mới trả 503. |
-| **AI** | Mặc định `AI_ENABLED=false`. Đặt `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, chọn `AI_API_MODE=CHAT_COMPLETIONS` hoặc `RESPONSES`, rồi bật `AI_ENABLED=true`. Dịch tin nhắn có cấu hình độc lập. |
+| Tính năng | Cấu hình phía máy chủ | Cách kiểm tra |
+| --- | --- | --- |
+| Gọi thoại và video | `STUN_URL`. Với TURN, thêm `TURN_URL` và `TURN_SECRET`. | `GET /api/v1/webrtc/ice-servers` trả cấu hình ICE. Thử gọi giữa hai mạng khác nhau. |
+| Thông báo Firebase | Đặt tài khoản dịch vụ ở `backend/.secrets/firebase.json`, khai báo `FCM_SERVICE_ACCOUNT=/run/chatapp/firebase.json` trong Compose. | Cấu hình Android cùng dự án Firebase, cấp quyền thông báo rồi gửi tin khi ứng dụng ở nền. |
+| Dịch tin nhắn | `TRANSLATION_URL` là URL POST đầy đủ của dịch vụ tương thích LibreTranslate. Thêm `TRANSLATION_API_KEY` nếu cần. | Chọn dịch một tin. Khi chưa cấu hình, vẫn xem được bản dịch đã lưu, yêu cầu mới trả 503. |
+| Trợ lý AI | Đặt `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, chọn `AI_API_MODE=CHAT_COMPLETIONS` hoặc `RESPONSES` và bật `AI_ENABLED=true`. | Xem `GET /api/v1/ai/settings`, bật AI cho tài khoản rồi thử sửa một bản nháp. |
 
-#### Phục hồi thông báo và xóa tệp
-
-- Android đọc `mobile/app/google-services.local.json` hoặc `google-services.json`. Backend dùng Google Auth để cấp và làm mới access token. Xem [.env.example](.env.example) để đặt timeout, số luồng, giới hạn hàng đợi và số lần gửi.
-- Giữ nguyên volume `UPLOAD_DIR` khi khởi động lại. Mỗi thư mục `.push` chỉ có một tiến trình gửi. Tác vụ được ghi sau commit và chứa mã định danh cùng dấu vân tay của token cần thử lại. Mỗi lần thử đều truy vấn lại người nhận. Thông báo hết hạn sau 30 giây với cuộc gọi và 1 giờ với các loại khác.
-- Nếu tiến trình dừng giữa lúc Firebase nhận yêu cầu và lúc xóa tác vụ, có thể gửi trùng. Nếu dừng sau commit nhưng trước khi ghi tác vụ, thông báo có thể bị mất. Android vẫn đồng bộ tin nhắn qua REST khi kết nối lại.
-- Theo dõi log `Push pending` theo chu kỳ `FCM_METRICS_MS`. Khi hàng đợi xử lý đầy, tác vụ chờ trên đĩa. Nếu chạm `FCM_MAX_PENDING`, backend ghi nhận `rejected` và bỏ thông báo mới. Nếu đĩa lỗi, chỉ có thể thử lại trong bộ nhớ.
-- Thư mục `.deletes` lưu danh sách tệp trước khi xóa bản ghi. Khi phục hồi, backend kiểm tra lại các ID trong MySQL và giữ tệp của những bản ghi còn tồn tại. Thư mục `.retry` lưu các lần xóa tệp tạm bị lỗi. Không xóa các thư mục này khi triển khai.
+Chỉ dùng dịch vụ AI và dịch thuật được phép xử lý nội dung trò chuyện. Để kiểm tra kết nối, dùng dữ liệu thử không chứa thông tin riêng tư.
 
 <details>
-<summary><strong>AI · Quyền riêng tư và cách thử gợi ý trả lời</strong></summary>
+<summary><strong>AI · Quyền riêng tư, gợi ý trả lời và hạn mức</strong></summary>
 
-1. Gọi `GET /api/v1/ai/settings` với Bearer token để xem cấu hình. Thử viết lại một bản nháp không chứa dữ liệu riêng tư để kiểm tra kết nối với nhà cung cấp.
-2. Người yêu cầu bật AI. Tác giả phải cho phép chia sẻ nội dung của mình. Hai lựa chọn độc lập và mặc định đều tắt. [AiContextRepository](backend/src/main/java/com/example/chatapp/ai/repository/AiContextRepository.java) kiểm tra tư cách thành viên và quyền chia sẻ trước khi chọn ngữ cảnh.
-3. Gửi một câu hỏi bằng văn bản, chọn **Gợi ý trả lời** rồi chọn một câu. Gợi ý nằm trong bản nháp tới khi người dùng bấm gửi.
-4. Thử lại với ảnh, ghi âm, tin chuyển tiếp hoặc tin chưa được phép chia sẻ. Hệ thống không tự thay bằng một tin cũ hơn.
+**Dùng AI** và **chia sẻ nội dung** là hai lựa chọn độc lập, mặc định đều tắt. Người yêu cầu cần bật AI. Tác giả tin nhắn quyết định có cho phép chia sẻ hay không. [AiContextRepository](backend/src/main/java/com/example/chatapp/ai/repository/AiContextRepository.java) lọc ngữ cảnh theo tư cách thành viên và quyền chia sẻ.
+
+1. Dùng hai tài khoản thử. Gửi một câu hỏi văn bản mà tác giả cho phép chia sẻ.
+2. Mở **Gợi ý trả lời** và chọn một câu. Ứng dụng chèn câu đó vào bản nháp và chờ người dùng bấm gửi.
+3. Thử ảnh, ghi âm, tin chuyển tiếp hoặc tin chưa được phép chia sẻ. Hệ thống không thay tin đích bằng một tin cũ hơn.
 
 `POST /api/v1/conversations/{id}/ai/replies` yêu cầu `messageId` và có thể trả `AI_CONTEXT_EMPTY` khi tin đích không đủ điều kiện, `AI_CONSENT_REQUIRED` khi thiếu sự đồng ý hoặc `AI_ACCESS_DENIED` khi không được đọc nội dung. Tóm tắt theo ngày dùng giờ Việt Nam (UTC+7), từ 00:00 ngày đầu đến trước 00:00 ngày sau ngày cuối.
 
 Khi lưu bằng `PUT /api/v1/ai/settings`, gửi `expectedRevision` bằng `revision` vừa đọc, dùng 0 nếu chưa có bản ghi. Khi nhận 409 `AI_SETTINGS_CHANGED`, tải lại cài đặt và chờ người dùng xác nhận. Các bản Android cũ thiếu trường này cần được cập nhật cùng backend.
 
-Để tắt riêng gợi ý, đặt `AI_SMART_REPLY_ENABLED=false`. Để tắt toàn bộ AI, đặt `AI_ENABLED=false` rồi áp dụng lại cấu hình. Có thể giữ nguyên bảng tùy chọn.
+**Hạn mức** tính theo ngày UTC. `AI_DAILY_TOKEN_BUDGET` mặc định là 300.000 token mỗi người và `AI_GLOBAL_DAILY_TOKEN_BUDGET` là 3.000.000 token toàn hệ thống. Trong cùng giao dịch, backend khóa bộ đếm chung trước bộ đếm cá nhân, giữ trước số token ước tính rồi đối soát với nhà cung cấp. Khi yêu cầu bị từ chối rõ ràng và đã hết phương án dự phòng, cả hai hạn mức được hoàn token nhưng vẫn tính lượt gọi. Nếu chưa rõ kết quả, hệ thống giữ số đã đặt trước.
+
+Đặt giới hạn chi phí riêng tại nhà cung cấp. Dùng `AI_SMART_REPLY_ENABLED=false` để tắt gợi ý hoặc `AI_ENABLED=false` để tắt toàn bộ AI.
+
+</details>
+
+<details>
+<summary><strong>Firebase · Cấu hình Android và máy chủ</strong></summary>
+
+- Đặt `google-services.local.json` hoặc `google-services.json` trong `mobile/app/` rồi build lại. Git bỏ qua cả hai tệp. Khi thiếu tệp, Android bỏ qua đăng ký nhận thông báo.
+- Máy chủ chạy Java trực tiếp cần đường dẫn tài khoản dịch vụ trên máy. Khi `FCM_SERVICE_ACCOUNT` trống, backend tắt push. Google Auth cấp và làm mới access token.
+- Trước khi phát hành, giới hạn khóa Android trong Google Cloud Console theo tên gói `com.example.chatapp` và SHA-1 của chứng chỉ ký hợp lệ. Dùng `.\gradlew.bat :app:signingReport` cho bản cục bộ và chứng chỉ Play App Signing trên Play Console nếu có. Kiểm tra lại Firebase sau khi đổi giới hạn. Xóa tệp khỏi bản hiện tại vẫn để lại lịch sử Git và cấu hình cũ trên Cloud.
 
 </details>
 
@@ -289,9 +293,7 @@ Khi lưu bằng `PUT /api/v1/ai/settings`, gửi `expectedRevision` bằng `revi
 
 <a id="kiem-thu"></a>
 
-## Kiểm thử
-
-Chạy từ thư mục gốc. Các bài kiểm thử tích hợp có thể bị bỏ qua khi thiếu biến môi trường. Kiểm tra cả số lượng `skipped` trong báo cáo.
+## Kiểm thử và CI
 
 | Phạm vi | Lệnh PowerShell | Điều kiện |
 | --- | --- | --- |
@@ -301,8 +303,10 @@ Chạy từ thư mục gốc. Các bài kiểm thử tích hợp có thể bị 
 
 Một số bài kiểm thử Android đối chiếu trực tiếp tên miền mặc định, ví dụ [LoginApiTest](mobile/app/src/androidTest/java/com/example/chatapp/auth/LoginApiTest.java). Kiểm tra các giá trị kỳ vọng này nếu đã đổi máy chủ.
 
+[GitHub Actions](.github/workflows/ci.yml) chạy khi mở hoặc cập nhật pull request, đẩy lên `main` hoặc kích hoạt thủ công. CI kiểm tra Compose, chạy kiểm thử backend trên MySQL riêng, chạy unit test Android và đóng gói APK ứng dụng cùng APK kiểm thử. Các bài kiểm thử giao diện cần chạy riêng trên thiết bị hoặc giả lập.
+
 <details>
-<summary><strong>Biến môi trường cho kiểm thử MySQL và kiểm thử tải</strong></summary>
+<summary><strong>Kiểm thử tích hợp với MySQL</strong></summary>
 
 **Chỉ chạy trên dữ liệu thử nghiệm có thể xóa.** Dùng MySQL tách biệt, nạp bản sao của `schema.sql` và đổi tên trong cả `CREATE DATABASE` lẫn `USE` theo từng bộ kiểm thử. Chạy các lệnh Maven dưới đây từ thư mục `backend`.
 
@@ -310,7 +314,7 @@ Một số bài kiểm thử Android đối chiếu trực tiếp tên miền m�
 | --- | --- |
 | Chat, Media, Call, WebSocket và dịch | `CHAT_SEND_TEST_DB_URL`, `CHAT_SEND_TEST_DB_USER`, `CHAT_SEND_TEST_DB_PASSWORD`. Thêm `MEDIA_TOOLS_TEST=true` để chạy ca dùng FFmpeg thật. |
 | Danh sách nhóm và đồng bộ tin | Thêm `CHAT_DIRECTORY_BENCHMARK=true` cho `ConversationMySqlTest` trên MySQL thử nghiệm riêng. Ca đo tạo 999 hội thoại cá nhân và một nhóm, so sánh số lần gọi service cùng số byte JSON, sau đó đo phần lịch sử và thông tin thành viên trong nhóm 256 người. |
-| AI | `AI_TEST_DB_URL=jdbc:mysql://127.0.0.1:3306/chat_app?connectionTimeZone=UTC`, `AI_TEST_DB_USER`, `AI_TEST_DB_PASSWORD`. Dùng tiến trình MySQL riêng trên máy thử vì tên schema trùng với tên mặc định. Bật `AI_TEST_BENCHMARK=true` để chạy thêm benchmark. Bộ test dùng provider cục bộ, không cần khóa thật. |
+| AI | `AI_TEST_DB_URL=jdbc:mysql://127.0.0.1:3306/chat_app?connectionTimeZone=UTC`, `AI_TEST_DB_USER`, `AI_TEST_DB_PASSWORD`. Dùng tiến trình MySQL riêng trên máy thử vì tên schema trùng với tên mặc định. Bật `AI_TEST_BENCHMARK=true` để chạy thêm benchmark. Bộ kiểm thử dùng dịch vụ mô phỏng cục bộ, không cần khóa thật. |
 | DIRECT cũ | `DIRECT_CHAT_TEST_DB_URL`, `DIRECT_CHAT_TEST_DB_USER`, `DIRECT_CHAT_TEST_DB_PASSWORD` với schema riêng. |
 | Nhóm và bạn bè | `GROUP_TEST_PORT`, `GROUP_TEST_USER`, `GROUP_TEST_PASSWORD` với `chat_group_test` trên 127.0.0.1. |
 | OTP và phiên | Chạy riêng `mvn -Dtest=OtpFlowIT test` và `mvn -Dtest=SessionLifecycleIT test`. Mỗi lần dùng schema trống riêng với `OTP_IT_URL=jdbc:mysql://127.0.0.1:3306/otp_it_1?connectionTimeZone=UTC`, thay số cuối tên schema cho lượt sau. Dùng `DB_USER` và `DB_PASSWORD` của MySQL thử nghiệm. |
@@ -318,7 +322,14 @@ Một số bài kiểm thử Android đối chiếu trực tiếp tên miền m�
 
 Đặt `OTP_SMTP_HOST=false`, để trống `FCM_SERVICE_ACCOUNT` và `TRANSLATION_URL` khi chạy bộ test cục bộ. Các ca mô phỏng không kiểm chứng khả năng giao thư, giao push hay kết nối TURN ngoài mạng.
 
-Một lượt đo `ConversationMySqlTest` với MySQL 8.4 cục bộ, mỗi tài khoản thử có một nhóm, các hội thoại còn lại là cá nhân. Hai cách đọc dùng cùng dữ liệu, mỗi trang tối đa 50 dòng. Thời gian gồm gọi service và chuyển kết quả thành JSON, chưa tính mạng hoặc hiển thị trên Android.
+Xem số ca `skipped` trong báo cáo Maven. Một số bộ kiểm thử chỉ chạy khi có đủ biến môi trường.
+
+</details>
+
+<details>
+<summary><strong>Kết quả đo danh sách nhóm và kịch bản kiểm thử tải</strong></summary>
+
+Kết quả đã ghi nhận từ `ConversationMySqlTest` trên MySQL 8.4 cục bộ dùng một nhóm cho mỗi tài khoản thử. Các hội thoại còn lại là cá nhân. Hai cách đọc dùng cùng dữ liệu, mỗi trang tối đa 50 dòng. Thời gian gồm gọi service và chuyển kết quả thành JSON, chưa tính mạng hoặc hiển thị trên Android.
 
 | Tổng hội thoại | Lượt gọi, tải hết → lọc nhóm | Byte JSON, tải hết → lọc nhóm | Thời gian, tải hết → lọc nhóm |
 | ---: | ---: | ---: | ---: |
@@ -334,23 +345,71 @@ Trong nhóm 256 người, 10 lần đồng bộ sau khi mỗi lần có một ti
 
 <a id="van-hanh"></a>
 
-## Vận hành và nâng cấp
+## Vận hành và xử lý sự cố
 
 | Hiện tượng | Kiểm tra trước |
 | --- | --- |
-| Backend không chuyển sang `healthy` | Xem `docker compose logs --tail=100 mysql backend`. Kiểm tra mật khẩu, khóa Base64, schema và quyền ghi `uploads`. |
-| Đăng nhập được nhưng không tải được hội thoại | Kiểm tra BACKEND_ORIGIN, chứng chỉ HTTPS và header `Authorization`. |
-| Chỉ thấy tin mới sau khi mở lại hội thoại | Kiểm tra proxy có chuyển tiếp WebSocket Upgrade ở `/ws` và giữ Bearer token khi bắt tay. |
-| Không nhận OTP hoặc không gọi được | Kiểm tra SMTP cho OTP và `/api/v1/webrtc/ice-servers` cho cuộc gọi. Trạng thái `healthy` chỉ kiểm tra MySQL và kho tệp. |
+| Backend chưa `healthy` | Xem log MySQL và backend. Kiểm tra mật khẩu, khóa Base64, schema và quyền ghi `uploads`. `GET /internal/health` chỉ dùng nội bộ qua loopback để kiểm tra MySQL và kho tệp. |
+| Android không kết nối được | Kiểm tra `BACKEND_ORIGIN`, chứng chỉ HTTPS và địa chỉ mà thiết bị truy cập được. `localhost` trên điện thoại trỏ về chính điện thoại. |
+| Chỉ thấy tin mới khi mở lại hội thoại | Kiểm tra WebSocket Upgrade tại `/ws` và header `Authorization` ở proxy. |
+| Không nhận được OTP hoặc không gọi được | Kiểm tra SMTP và cấu hình ICE tương ứng. Hai dịch vụ này có thể chưa sẵn sàng dù backend đã `healthy`. |
+| Gradle báo sai JDK | [Gradle Wrapper](gradle/wrapper/gradle-wrapper.properties) dùng 9.6.0, [daemon](gradle/gradle-daemon-jvm.properties) dùng JDK 25. Kiểm tra đường dẫn Windows `org.gradle.java.home` trong [gradle.properties](gradle.properties). |
+
+<a id="nang-cap"></a>
+
+### Nâng cấp MySQL đang có dữ liệu
+
+**Sao lưu MySQL và volume `uploads` trước khi thay đổi.** Hibernate dùng `validate`, Flyway đang tắt. Đối chiếu với [database/schema.sql](database/schema.sql) và chỉ bổ sung phần còn thiếu. Không chạy lại toàn bộ schema trên cơ sở dữ liệu đang dùng.
+
+1. Kiểm tra `call_rooms`, `call_room_members`, `user_blocks`, cột `users.cover_file_id`, khóa ngoại `fk_user_cover` và trigger `trg_call_release_active`.
+2. Nếu thiếu `ai_user_preferences`, chạy [20261221_ai_preferences.sql](database/migrations/20261221_ai_preferences.sql) một lần trên đúng cơ sở dữ liệu.
+3. Trước khi triển khai backend, áp dụng [20261222_ai_daily_usage.sql](database/migrations/20261222_ai_daily_usage.sql). Script có thể chạy lại và bảng này nên được giữ nếu quay về backend cũ. Bản cài mới đã có cả hai bảng.
+4. Kiểm tra trạng thái backend rồi cập nhật Android, đặc biệt các bản cũ chưa gửi `expectedRevision` khi lưu cài đặt AI.
+
+<a id="proxy"></a>
 
 <details>
-<summary><strong>Nâng cấp cơ sở dữ liệu đang dùng</strong></summary>
+<summary><strong>Reverse proxy · HTTPS, WebSocket và địa chỉ IP</strong></summary>
 
-Sao lưu trước khi thay đổi. Đối chiếu với [database/schema.sql](database/schema.sql) và chỉ áp dụng phần còn thiếu. **Không chạy lại toàn bộ script trên dữ liệu hiện có.**
+Compose đặt `SERVER_FORWARD_HEADERS_STRATEGY=native`. Đặt `TRUSTED_PROXY_REGEX` chỉ khớp với địa chỉ proxy mà Tomcat nhìn thấy. Kiểm tra gateway của container đang chạy bằng lệnh sau.
 
-- Kiểm tra `call_rooms`, `call_room_members`, `user_blocks`, cột `users.cover_file_id`, khóa ngoại `fk_user_cover` và trigger `trg_call_release_active`.
-- Nếu chưa có `ai_user_preferences`, chạy [migration quyền riêng tư AI](database/migrations/20261221_ai_preferences.sql) một lần trên đúng cơ sở dữ liệu.
-- Nâng cấp backend, xác nhận tình trạng dịch vụ rồi cài bản Android tương ứng.
+```powershell
+docker inspect --format '{{range .NetworkSettings.Networks}}{{println .Gateway}}{{end}}' (docker compose --profile backend ps -q backend)
+```
+
+Nếu Caddy trên máy chủ đi qua gateway `172.18.0.1`, có thể dùng `127[.]0[.]0[.]1|::1|172[.]18[.]0[.]1`. Kiểm tra lại khi tạo mạng mới. Ví dụ Caddy nhận kết nối trực tiếp, thay tên miền mẫu bằng tên thực của bạn.
+
+```caddyfile
+chat.example.org {
+    @chat path /api/v1/* /ws
+    handle @chat {
+        reverse_proxy 127.0.0.1:8080 {
+            header_up -Forwarded
+            header_up X-Forwarded-For {remote_host}
+            header_up X-Real-IP {remote_host}
+        }
+    }
+    handle {
+        respond 404
+    }
+}
+```
+
+Nếu dùng CDN, chỉ nhận IP từ header của CDN khi địa chỉ kết nối thuộc dải đã xác minh. Với môi trường Oracle đang dùng Cloudflare, giữ các quy tắc Cloudflare hiện có.
+
+Giới hạn đăng nhập tính trong 15 phút, tối đa 10 lần sai theo số điện thoại đã chuẩn hóa và 5 lần sai cho mỗi cặp số điện thoại và IP. Đăng nhập thành công xóa bộ đếm lỗi của tài khoản. Hai WebSocket đều giới hạn 40 khung văn bản mỗi giây trên mỗi kết nối.
+
+</details>
+
+<details>
+<summary><strong>Hạn mức tệp và phục hồi sau khi khởi động lại</strong></summary>
+
+- `STORAGE_PER_USER=1GB` tính theo dung lượng gốc của cả tệp chờ và tệp đã gắn. `STORAGE_MIN_FREE=2GB` giữ khoảng trống trên ổ đĩa. Khi vượt hạn mức, máy chủ từ chối tải thêm và giữ nguyên dữ liệu cũ.
+- Mỗi giờ, hệ thống dọn tệp chờ quá 24 giờ và ảnh cũ không còn tham chiếu. Khi thay hoặc gỡ ảnh hồ sơ hay ảnh nhóm, máy chủ chỉ xóa bản gốc và ảnh thu nhỏ sau khi giao dịch thành công và không còn hồ sơ, nhóm hoặc tin nhắn sử dụng ảnh.
+- Giữ nguyên thư mục `UPLOAD_DIR` trên volume lưu tệp cùng ba thư mục ẩn `.push`, `.deletes` và `.retry`. Chỉ chạy một tiến trình gửi cho mỗi thư mục `.push`. Máy chủ lưu tác vụ sau khi giao dịch thành công, kiểm tra lại người nhận mỗi lần thử và dùng dấu vân tay token để xác định lần gửi cần thử lại.
+- Thông báo cuộc gọi hết hạn sau 30 giây, các loại khác sau 1 giờ. Tiến trình dừng trước khi ghi tác vụ có thể làm mất thông báo. Nếu dừng sau khi Firebase nhận yêu cầu nhưng trước khi xóa tác vụ, thông báo có thể bị gửi trùng.
+- Theo dõi log `Push pending` theo `FCM_METRICS_MS`. Khi hàng đợi đầy, tác vụ chờ trên đĩa. Khi chạm `FCM_MAX_PENDING`, máy chủ ghi `rejected` và bỏ thông báo mới. Nếu đĩa lỗi, hệ thống chỉ thử lại trong bộ nhớ.
+- `.deletes` lưu danh sách tệp trước khi xóa bản ghi. Khi phục hồi, máy chủ đối chiếu ID với MySQL và giữ tệp có bản ghi còn tồn tại. `.retry` lưu các lượt xóa tệp tạm chưa thành công.
 
 </details>
 
