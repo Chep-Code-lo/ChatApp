@@ -142,7 +142,7 @@ public class ChatConversationActivity extends ChatActivity {
         findViewById(R.id.chatCallButton).setEnabled(false);
         findViewById(R.id.chatVideoButton).setEnabled(false);
         MediaGalleryDialog.bind(this, findViewById(R.id.chatMenuButton), session.user, id,
-                (path, success, failure) -> run(() -> get(path), success, failure), session.files);
+                (path, success, failure) -> run(() -> get(path), success, failure), session.files, this::showSharedLinks);
         list = findViewById(R.id.chatMessagesList);
         list.setLayoutManager(new LinearLayoutManager(this));
         messageAdapter = new MessageAdapter(session.user,
@@ -235,7 +235,19 @@ public class ChatConversationActivity extends ChatActivity {
         });
     }
 
+    private ChatSharedLinks sharedLinks;
+
+    private void showSharedLinks() {
+        if (!canOpenMedia()) return;
+        if (sharedLinks != null) sharedLinks.dismiss();
+        sharedLinks = new ChatSharedLinks(this, (before, success, failure) ->
+                runConversation(() -> new ChatSharedLinks.Page(new ChatHistoryPage(null, conversation,
+                        session.data.getMessages(conversation, before, null), false)), success, failure));
+        sharedLinks.show();
+    }
+
     private void unavailable() {
+        if (sharedLinks != null) sharedLinks.dismiss();
         generation++;
         loaded = false;
         updateComposer();
@@ -867,6 +879,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     @Override
     protected void onDestroy() {
+        if (sharedLinks != null) sharedLinks.dismiss();
         if (messageAdapter != null) messageAdapter.close();
         if (voice != null) {
             voice.close();
