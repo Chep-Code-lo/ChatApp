@@ -210,7 +210,6 @@ ChatApp/
 ├── backend/                REST API, WebSocket và xử lý nghiệp vụ
 ├── database/               Schema MySQL và các bản nâng cấp
 ├── gradle/                 Gradle Wrapper và phiên bản thư viện
-├── .github/workflows/      Kiểm thử tự động
 ├── docker-compose.yml      MySQL, backend và các volume
 └── .env.example            Cấu hình mẫu cho máy chủ
 ```
@@ -293,7 +292,7 @@ Khi lưu bằng `PUT /api/v1/ai/settings`, gửi `expectedRevision` bằng `revi
 
 <a id="kiem-thu"></a>
 
-## Kiểm thử và CI
+## Kiểm thử trên máy
 
 | Phạm vi | Lệnh PowerShell | Điều kiện |
 | --- | --- | --- |
@@ -302,8 +301,6 @@ Khi lưu bằng `PUT /api/v1/ai/settings`, gửi `expectedRevision` bằng `revi
 | [Backend](backend/src/test) | `mvn -f backend/pom.xml -B -ntp verify` | JDK 21 và Maven |
 
 Một số bài kiểm thử Android đối chiếu trực tiếp tên miền mặc định, ví dụ [LoginApiTest](mobile/app/src/androidTest/java/com/example/chatapp/auth/LoginApiTest.java). Kiểm tra các giá trị kỳ vọng này nếu đã đổi máy chủ.
-
-[GitHub Actions](.github/workflows/ci.yml) chạy khi mở hoặc cập nhật pull request, đẩy lên `main` hoặc kích hoạt thủ công. CI kiểm tra Compose, chạy kiểm thử backend trên MySQL riêng, chạy unit test Android và đóng gói APK ứng dụng cùng APK kiểm thử. Các bài kiểm thử giao diện cần chạy riêng trên thiết bị hoặc giả lập.
 
 <details>
 <summary><strong>Kiểm thử tích hợp với MySQL</strong></summary>
