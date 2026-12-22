@@ -74,10 +74,10 @@ class UserDtoTest {
     @Test
     void limitsCountUnicodeCodePoints() {
         var update = new UserDto.UpdateProfileRequest();
-        update.setDisplayName("🌱".repeat(50));
+        update.setDisplayName("🌱".repeat(100));
         update.setBio("🌱".repeat(200));
         assertTrue(VALIDATOR.validate(update).isEmpty());
-        update.setDisplayName("a".repeat(51));
+        update.setDisplayName("a".repeat(101));
         update.setBio("b".repeat(201));
         assertEquals(2, VALIDATOR.validate(update).size());
     }

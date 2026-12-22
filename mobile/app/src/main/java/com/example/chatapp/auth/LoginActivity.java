@@ -38,6 +38,24 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
 public class LoginActivity extends AppCompatActivity {
+    public static class Registration extends androidx.lifecycle.ViewModel {
+        Intent challenge;
+    }
+
+    private final androidx.activity.result.ActivityResultLauncher<Intent> registration = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(), result -> {
+                Registration state = new androidx.lifecycle.ViewModelProvider(this).get(Registration.class);
+                if (result.getResultCode() == RESULT_OK) {
+                    state.challenge = null;
+                    show(R.string.auth_register_done);
+                } else if (result.getData() != null) {
+                    Intent challenge = result.getData();
+                    if (!challenge.hasExtra("registration.phone") && state.challenge != null)
+                        challenge.putExtra("registration.phone", state.challenge.getStringExtra("registration.phone"));
+                    state.challenge = challenge;
+                }
+            });
+
     private TextInputLayout phoneLayout;
     private TextInputLayout passwordLayout;
     private TextInputEditText phone;
@@ -296,7 +314,7 @@ public class LoginActivity extends AppCompatActivity {
         });
         findViewById(R.id.authRegisterButton).setOnClickListener(view -> {
             try {
-                startActivity(new Intent(this, RegisterActivity.class)
+                registration.launch(new Intent(this, RegisterActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP));
             } catch (ActivityNotFoundException missingRoute) {
                 status.setText(R.string.auth_register_route_missing);
@@ -416,7 +434,19 @@ public class LoginActivity extends AppCompatActivity {
     private void renderError(LoginApi.Result result) {
         switch (result.error) {
             case INVALID_CREDENTIALS: show(R.string.auth_invalid_credentials); break;
-            case INCOMPLETE: show(R.string.auth_login_incomplete); break;
+            case INCOMPLETE:
+                Intent challenge = new androidx.lifecycle.ViewModelProvider(this).get(Registration.class).challenge;
+                String number = phone.getText().toString().strip();
+                boolean resume = challenge != null && number.equals(challenge.getStringExtra("registration.phone"))
+                        && com.example.chatapp.auth.password.OtpActivity.canResume(challenge);
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setMessage(resume ? R.string.auth_login_incomplete : R.string.auth_resume_register)
+                        .setPositiveButton(R.string.auth_continue, (dialog, which) -> {
+                            password.getText().clear();
+                            if (resume) registration.launch(challenge);
+                            else registration.launch(new Intent(this, RegisterActivity.class));
+                        }).setNegativeButton(R.string.common_cancel, null).show();
+                break;
             case VALIDATION: show(R.string.auth_login_validation); break;
             case UNAVAILABLE: show(R.string.auth_login_service); break;
             case NETWORK: show(R.string.auth_login_network); break;

@@ -48,8 +48,8 @@
         <item>ไทย</item>
         <item>Español</item>
     </string-array>
-    <string name="auth_delete_account">Xóa tài khoản</string>
-    <string name="auth_delete_account_title">Xóa tài khoản?</string>
-    <string name="auth_delete_account_body">Tài khoản sẽ bị vô hiệu hóa vĩnh viễn và đăng xuất khỏi mọi thiết bị. Nhập mật khẩu hiện tại để xác nhận.</string>
-    <string name="auth_account_deleted">Đã xóa tài khoản.</string>
+    <string name="auth_delete_account">Vô hiệu hóa tài khoản</string>
+    <string name="auth_delete_account_title">Vô hiệu hóa tài khoản?</string>
+    <string name="auth_delete_account_body">Bạn sẽ đăng xuất khỏi mọi thiết bị và không thể đăng nhập lại. Dữ liệu vẫn được giữ. Nhập mật khẩu hiện tại để xác nhận.</string>
+    <string name="auth_account_deleted">Đã vô hiệu hóa tài khoản.</string>
 </resources>

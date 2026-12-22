@@ -30,7 +30,7 @@ public class DirectChatRepository {
     private static final String CONVERSATIONS = """
             SELECT c.id, c.updated_at, mine.unread_count, other.last_read_message_id,
                 peer.id peer_id, peer.display_name peer_name, peer.avatar_file_id peer_avatar,
-                m.id message_id, m.client_message_id, m.type, m.original_text, m.created_at,
+                m.id message_id, m.client_message_id, m.type, m.original_text, m.created_at, m.reply_to_id, m.forwarded_from_message_id,
                 sender.id sender_id, sender.display_name sender_name, sender.avatar_file_id sender_avatar,
                 a.id attachment_id, a.file_id, f.duration_ms, f.size_bytes, f.mime_type
             """ + DIRECT_ACCESS + """
@@ -45,7 +45,7 @@ public class DirectChatRepository {
 
     private static final String MESSAGES = """
             SELECT m.id message_id, m.conversation_id, m.client_message_id, m.type,
-                m.original_text, m.created_at, sender.id sender_id,
+                m.original_text, m.created_at, m.reply_to_id, m.forwarded_from_message_id, sender.id sender_id,
                 sender.display_name sender_name, sender.avatar_file_id sender_avatar,
                 a.id attachment_id, a.file_id, f.duration_ms, f.size_bytes, f.mime_type
             FROM messages m JOIN users sender ON sender.id = m.sender_id
@@ -245,7 +245,8 @@ public class DirectChatRepository {
                 rs.getInt("duration_ms"), rs.getLong("size_bytes"), rs.getString("mime_type"), rs.getString("file_id"));
         return new Message(rs.getLong("message_id"), conversationId, person(rs, "sender"),
                 rs.getString("client_message_id"), rs.getString("type"), rs.getString("original_text"),
-                rs.getObject("created_at", LocalDateTime.class), voice);
+                rs.getObject("created_at", LocalDateTime.class), voice, rs.getObject("reply_to_id", Long.class),
+                rs.getObject("forwarded_from_message_id") != null);
     }
 
     private static Person person(ResultSet rs, String prefix) throws SQLException {

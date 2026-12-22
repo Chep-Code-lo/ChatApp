@@ -19,10 +19,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.chatapp.R;
 import com.example.chatapp.core.utils.FilteredRows;
 import com.example.chatapp.core.utils.QuantityText;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import org.json.JSONObject;
 
@@ -31,12 +29,15 @@ public class GroupListActivity extends GroupActivity {
         return GroupEventRouter.Screen.GROUPS;
     }
 
-    private final List<JSONObject> groups = new ArrayList<>();
+    private final Map<Long, JSONObject> groups = new LinkedHashMap<>();
     private List<JSONObject> visible = List.of();
     private final Cards cards = new Cards();
     private TextView count, empty;
     private EditText search;
-    private boolean loading, loaded;
+    private int queryVersion;
+    private String next;
+    private boolean loading;
+    private final Runnable searchAgain = this::refresh;
     private boolean joining;
     private long joinAfter;
     private AlertDialog joinDialog;
@@ -49,6 +50,11 @@ public class GroupListActivity extends GroupActivity {
         RecyclerView list = findViewById(R.id.groupListRecycler);
         list.setLayoutManager(new LinearLayoutManager(this));
         list.setAdapter(cards);
+        list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView view, int dx, int dy) {
+                if (dy >= 0 && next != null && !loading && !view.canScrollVertically(1)) loadPage(next);
+            }
+        });
         findViewById(R.id.groupJoinButton).setOnClickListener(view -> {
             if (joining || (joinDialog != null && joinDialog.isShowing())) return;
             long wait = joinAfter - SystemClock.elapsedRealtime();
@@ -63,13 +69,19 @@ public class GroupListActivity extends GroupActivity {
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable text) { if (loaded) filter(); }
+            @Override public void afterTextChanged(Editable text) {
+                queryVersion++;
+                next = null;
+                search.removeCallbacks(searchAgain);
+                search.postDelayed(searchAgain, 300);
+            }
         });
     }
 
     @Override protected void onStop() {
         if (joinDialog != null) joinDialog.dismiss();
         joinDialog = null;
+        search.removeCallbacks(searchAgain);
         super.onStop();
     }
 
@@ -112,34 +124,44 @@ public class GroupListActivity extends GroupActivity {
     }
 
     @Override protected void refresh() {
-        if (loading) return;
-        loading = true;
-        loaded = false;
+        search.removeCallbacks(searchAgain);
+        queryVersion++;
+        next = null;
+        groups.clear();
         showRows(List.of());
         count.setText("");
-        empty.setOnClickListener(null);
         empty.setText(R.string.group_ui_loading);
         empty.setVisibility(View.VISIBLE);
-        run(() -> {
-            Map<Long, JSONObject> byId = new LinkedHashMap<>();
-            for (JSONObject row : pages("/conversations")) {
-                if (!"GROUP".equals(row.optString("type"))) continue;
-                long id = row.getLong("conversationId");
-                if (id > 0 && !row.isNull("name") && !row.getString("name").isBlank()) {
-                    byId.put(id, row);
-                }
+        loadPage(null);
+    }
+
+    private void loadPage(String cursor) {
+        int version = queryVersion;
+        loading = true;
+        empty.setOnClickListener(null);
+        String term = search.getText().toString().strip();
+        String path = "/conversations?type=GROUP&limit=50"
+                + (term.isEmpty() ? "" : "&keyword=" + android.net.Uri.encode(term))
+                + (cursor == null ? "" : "&cursor=" + android.net.Uri.encode(cursor));
+        run(() -> get(path), page -> {
+            if (version != queryVersion) return;
+            loading = false;
+            next = page.optString("nextCursor", null);
+            if (next != null && (next.isBlank() || next.equals(cursor))) next = null;
+            org.json.JSONArray items = page.optJSONArray("items");
+            for (int i = 0; items != null && i < items.length(); i++) {
+                JSONObject row = items.optJSONObject(i);
+                if (row != null && "GROUP".equals(row.optString("type")) && row.optLong("conversationId") > 0)
+                    groups.put(row.optLong("conversationId"), row);
             }
-            return byId.values();
-        }, rows -> {
-            loading = false;
-            loaded = true;
-            groups.clear();
-            groups.addAll(rows);
-            filter();
+            renderPage();
         }, () -> {
+            if (version != queryVersion) return;
             loading = false;
+            next = null;
+            empty.setVisibility(View.VISIBLE);
             empty.setText(R.string.group_ui_contacts_failed);
-            empty.setOnClickListener(view -> refresh());
+            empty.setOnClickListener(view -> loadPage(cursor));
         });
     }
 
@@ -149,13 +171,9 @@ public class GroupListActivity extends GroupActivity {
         FilteredRows.dispatch(cards, previous, rows);
     }
 
-    private void filter() {
-        String term = search.getText().toString().strip().toLowerCase(Locale.ROOT);
-        List<JSONObject> matches = new ArrayList<>();
-        for (JSONObject row : groups) {
-            if (row.optString("name").toLowerCase(Locale.ROOT).contains(term)) matches.add(row);
-        }
-        showRows(matches);
+    private void renderPage() {
+        String term = search.getText().toString().strip();
+        showRows(List.copyOf(groups.values()));
         count.setText(QuantityText.format(getResources(), R.plurals.group_ui_group_count, visible.size()));
         empty.setText(term.isEmpty() ? R.string.group_ui_empty_groups : R.string.group_ui_no_results);
         empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);

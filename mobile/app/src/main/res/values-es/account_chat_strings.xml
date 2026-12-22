@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">Los ajustes de IA cambiaron en otro dispositivo. Revísalos antes de guardar.</string>
+    <string name="auth_camera_permission">Permite el acceso a la cámara o elige una foto de la galería.</string>
+    <string name="auth_owner_transfer">Transfiere la propiedad del grupo. Si eres el único miembro, sal para cerrarlo.</string>
+    <string name="auth_continue">Continuar la verificación</string>
+    <string name="auth_resume_register">Regístrate de nuevo con el mismo teléfono, correo y contraseña para recibir otro código.</string>
+    <string name="social_new">Hay notificaciones sin ver</string>
+    <string name="social_seen">Todas las notificaciones vistas</string>
+    <string name="rtc_camera_only">Permite el acceso a la cámara para las videollamadas.</string>
+    <string name="group_people_total">Amigos seleccionados: %1$d · Miembros en total: %2$d</string>
+    <string name="group_people_needed">Selecciona %1$d más</string>
+    <string name="shared_files">Archivos</string>
+    <string name="shared_images">Imágenes</string>
+    <string name="shared_links">Enlaces</string>
+    <string name="shared_older">Ver mensajes anteriores</string>
+    <string name="shared_none">Aún no hay enlaces en esta conversación.</string>
+    <string name="shared_partial">No hay enlaces en los mensajes cargados.</string>
+    <string name="shared_error">No se pudieron cargar los enlaces.</string>
+    <string name="shared_no_browser">No se pueden abrir enlaces en este dispositivo.</string>
+    <string name="links_heading">Enlaces compartidos</string>
+    <string name="links_search">Buscar dominio o ruta</string>
+    <string name="links_count">Enlaces cargados: %1$d</string>
+    <string name="links_filtered">Se encontraron %1$d de %2$d enlaces cargados</string>
+    <string name="links_missing">No hay coincidencias en los enlaces cargados.</string>
+</resources>

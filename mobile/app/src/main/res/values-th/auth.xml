@@ -99,7 +99,7 @@
     <string name="auth_full_name">ชื่อที่แสดง</string>
     <string name="auth_confirm_password">ยืนยันรหัสผ่าน</string>
     <string name="auth_password_hint">ใช้ 8–64 ตัวอักษร โดยมีตัวอักษรและตัวเลขอย่างน้อยอย่างละหนึ่งตัว</string>
-    <string name="auth_register_name_error">กรอกชื่อไม่เกิน 50 ตัวอักษร</string>
+    <string name="auth_register_name_error">กรอกชื่อไม่เกิน 100 ตัวอักษร</string>
     <string name="auth_register_submit">สร้างบัญชี</string>
     <string name="auth_register_wait_minutes">ลองใหม่ใน %1$d นาที %2$02d วินาที</string>
     <string name="auth_profile_title">โปรไฟล์ของฉัน</string>
@@ -127,10 +127,10 @@
     <string name="auth_profile_loading">กำลังโหลดโปรไฟล์…</string>
     <string name="auth_profile_load_failed">โหลดโปรไฟล์ไม่ได้</string>
     <string name="auth_saved">บันทึกโปรไฟล์แล้ว</string>
-    <string name="auth_delete_account">ลบบัญชี</string>
-    <string name="auth_delete_account_title">ลบบัญชีไหม</string>
-    <string name="auth_delete_account_body">บัญชีของคุณจะถูกปิดใช้งานอย่างถาวรและออกจากระบบในทุกอุปกรณ์ โปรดป้อนรหัสผ่านปัจจุบันเพื่อยืนยัน</string>
-    <string name="auth_account_deleted">ลบบัญชีแล้ว</string>
+    <string name="auth_delete_account">ปิดใช้งานบัญชี</string>
+    <string name="auth_delete_account_title">ปิดใช้งานบัญชีหรือไม่</string>
+    <string name="auth_delete_account_body">คุณจะออกจากระบบทุกอุปกรณ์และไม่สามารถเข้าสู่ระบบได้อีก ข้อมูลจะยังคงอยู่ กรอกรหัสผ่านปัจจุบันเพื่อยืนยัน</string>
+    <string name="auth_account_deleted">ปิดใช้งานบัญชีแล้ว</string>
     <string name="auth_photo_options_title">รูปโปรไฟล์</string>
     <string name="auth_take_photo">ถ่ายรูป</string>
     <string name="auth_delete_photo">ลบรูป</string>

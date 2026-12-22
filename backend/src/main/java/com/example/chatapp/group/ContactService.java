@@ -100,7 +100,9 @@ class ContactService {
                 throw conflict("Hai người đã là bạn bè.");
             }
         }
-        events.send(Set.of(sender), "friend.request.updated", new RequestUpdated(requestId, next, person(pair, receiver)));
+        events.send(Set.of(sender), "friend.request.updated", next == Status.REJECTED
+                ? java.util.Map.of("requestId", Long.toString(requestId))
+                : new RequestUpdated(requestId, next, person(pair, receiver)));
         events.send(Set.of(receiver), "friend.request.updated", new RequestUpdated(requestId, next, person(pair, sender)));
         return new Request(requestId, sender, receiver, next, original.createdAt());
     }

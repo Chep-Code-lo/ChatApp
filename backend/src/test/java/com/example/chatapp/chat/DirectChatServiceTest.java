@@ -51,6 +51,12 @@ class DirectChatServiceTest {
         assertThatThrownBy(() -> chat.send(1, 8, new Send(clientId, "Different")))
                 .isInstanceOfSatisfying(ApiException.class,
                         failure -> assertThat(failure.getCode()).isEqualTo("CHAT_CLIENT_ID_CONFLICT"));
+        var reply = new Message(9, 8, stored.sender(), clientId.toString(), "TEXT", "Hello",
+                stored.createdAt(), null, 4L, false);
+        when(repository.sentMessage(1, clientId.toString())).thenReturn(Optional.of(reply));
+        assertThatThrownBy(() -> chat.send(1, 8, new Send(clientId, "Hello")))
+                .isInstanceOfSatisfying(ApiException.class,
+                        failure -> assertThat(failure.getCode()).isEqualTo("CHAT_CLIENT_ID_CONFLICT"));
         verify(repository, never()).onSent(8, 2, 9);
     }
 

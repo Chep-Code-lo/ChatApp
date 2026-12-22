@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
+import com.example.chatapp.R;
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -12,7 +13,7 @@ import org.json.JSONObject;
 
 /** Owns one recording and its send attempt across recreation of the conversation screen. */
 public final class VoiceDraftModel extends ViewModel {
-    enum Phase { IDLE, RECORDING, REVIEW, UPLOADING, RETRY, SENT, RECORD_ERROR }
+    enum Phase { IDLE, RECORDING, REVIEW, UPLOADING, RETRY, BLOCKED, SENT, RECORD_ERROR }
 
     final MutableLiveData<Phase> phase = new MutableLiveData<>(Phase.IDLE);
     final MutableLiveData<Integer> progress = new MutableLiveData<>(0);
@@ -24,6 +25,7 @@ public final class VoiceDraftModel extends ViewModel {
     private boolean shared;
     private volatile VoiceDraft draft;
     private JSONObject receipt;
+    int failureLabel;
 
     void bind(Object identity, String room, boolean sharedMedia) {
         if (identity != owner || !room.equals(path) || sharedMedia != shared) {
@@ -95,7 +97,18 @@ public final class VoiceDraftModel extends ViewModel {
                 }, () -> draft == item && session.isActive());
                 main.post(() -> complete(item, session, saved));
             } catch (Exception failure) {
-                main.post(() -> complete(item, session, null));
+                main.post(() -> {
+                    if (draft != item) return;
+                    if (!session.isActive()) { discard(); return; }
+                    int status = ChatActivity.httpStatus(failure);
+                    boolean retryable = status == 0 || status == 408 || status == 429 || status >= 500
+                            || "VOICE_UPLOAD_MISSING".equals(ChatActivity.apiErrorCode(failure));
+                    failureLabel = "GROUP_CLOSED".equals(ChatActivity.apiErrorCode(failure))
+                            ? R.string.group_members_closed
+                            : status == 403 || status == 404 ? R.string.chat_permission_denied
+                            : R.string.chat_message_failed;
+                    phase.setValue(retryable ? Phase.RETRY : Phase.BLOCKED);
+                });
             }
         });
     }
@@ -104,8 +117,6 @@ public final class VoiceDraftModel extends ViewModel {
         if (draft != item) return;
         if (!session.isActive()) {
             discard();
-        } else if (saved == null) {
-            phase.setValue(Phase.RETRY);
         } else {
             releaseDraft();
             receipt = saved;

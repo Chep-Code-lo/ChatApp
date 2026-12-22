@@ -10,12 +10,12 @@ import java.util.List;
 public final class GroupDtos {
     private GroupDtos() { }
 
-    public record Create(@NotBlank @Size(max = 100) @JsonAlias("title") String name,
+    public record Create(@NotBlank @org.hibernate.validator.constraints.CodePointLength(max = 100) @JsonAlias("title") String name,
                          @NotNull @Size(min = 2) List<@NotNull @Positive Long> memberIds,
                          @Positive Long avatarFileId) { }
     public record AddMembers(@NotNull @Size(min = 1) @JsonAlias("memberIds")
                              List<@NotNull @Positive Long> userIds) { }
-    public record Rename(@NotBlank @Size(max = 100) String name) { }
+    public record Rename(@NotBlank @org.hibernate.validator.constraints.CodePointLength(max = 100) String name) { }
     public record Avatar(@NotNull @Positive Long fileId) { }
     public record ChangeRole(@NotNull Role role) { }
     public record Transfer(@NotNull @Positive Long newOwnerId) { }

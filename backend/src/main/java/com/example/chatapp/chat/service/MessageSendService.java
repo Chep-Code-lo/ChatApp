@@ -54,11 +54,11 @@ public class MessageSendService {
         if (!recipients.contains(user) || ("DIRECT".equals(type) && recipients.size() != 2)) throw missing();
 
         String clientId = request.clientMessageId().toString();
-        var existing = repository.find(user, clientId);
-        if (existing.isPresent()) return replay(existing.get(), conversation, request);
         if ("DIRECT".equals(type)) {
             repository.requireContact(user, recipients.get(0) == user ? recipients.get(1) : recipients.get(0));
         }
+        var existing = repository.find(user, clientId);
+        if (existing.isPresent()) return replay(existing.get(), conversation, request);
         if (request.replyToMessageId() != null && !repository.canReply(conversation, request.replyToMessageId())) {
             throw missing();
         }
@@ -112,10 +112,16 @@ public class MessageSendService {
         });
     }
 
+    static boolean sameSend(long storedChat, String storedType, String storedText, Long storedReply,
+                            boolean forwarded, long chat, String type, String text, Long reply) {
+        return storedChat == chat && !forwarded && type.equals(storedType)
+                && Objects.equals(storedText, text) && Objects.equals(storedReply, reply);
+    }
+
     private Result replay(Stored stored, long conversation, Send request) {
-        if (stored.conversationId() != conversation || stored.forwarded() || stored.type() != request.type()
-                || !Objects.equals(stored.text(), request.text())
-                || !Objects.equals(stored.replyId(), request.replyToMessageId())) throw conflict();
+        if (!sameSend(stored.conversationId(), stored.type().name(), stored.text(), stored.replyId(),
+                stored.forwarded(), conversation, request.type().name(), request.text(), request.replyToMessageId()))
+            throw conflict();
         List<AttachmentDto> files = stored.type() == Type.TEXT ? List.of() : repository.attachments(stored.id());
         if (!fileIds(files).equals(request.attachmentIds())) throw conflict();
         return new Result(repository.response(stored.id(), files, repository.reactions(stored.id())), false);

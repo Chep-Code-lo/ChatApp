@@ -52,7 +52,7 @@ public class AiService {
 
     public Settings save(long user, SettingsChange request) {
         language(request.language(), false);
-        return view(repository.save(user, request.enabled(), request.shareContent(), request.language()));
+        return view(repository.save(user, request.enabled(), request.shareContent(), request.language(), request.expectedRevision()));
     }
 
     private Settings view(Prefs prefs) {
@@ -119,6 +119,7 @@ public class AiService {
 
     public Suggestions replies(long user, long chat, Replies request) {
         positive(chat);
+        positive(request.messageId() == null ? 0 : request.messageId());
         Prefs prefs = permission(user, "SMART_REPLY");
         String language = language(request.language(), true);
         var window = repository.recent(user, chat, request.messageId(), config.smartReplyContextMessages());

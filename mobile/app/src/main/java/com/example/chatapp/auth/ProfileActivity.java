@@ -153,6 +153,10 @@ public final class ProfileActivity extends ChatActivity {
                         || !LoginActivity.appServices.clearDeletedSession(getApplicationContext(), sessionOwner)) {
                     finish();
                 }
+            } else if (result.error == R.string.auth_owner_transfer) {
+                new MaterialAlertDialogBuilder(this).setTitle(R.string.auth_delete_account)
+                        .setMessage(getString(result.error) + "\n\n" + java.util.Objects.toString(result.groups, ""))
+                        .setPositiveButton(android.R.string.ok, null).show();
             } else {
                 Toast.makeText(this, result.error, Toast.LENGTH_LONG).show();
             }

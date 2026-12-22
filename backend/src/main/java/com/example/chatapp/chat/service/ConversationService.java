@@ -65,14 +65,23 @@ public class ConversationService {
         return new Opened(new Detail(own.summary(null), conversations.members(id)), true);
     }
 
+    public enum Kind { GROUP, DIRECT }
+
     public CursorPage<Summary> list(long user, String keyword, String cursor, int limit) {
+        return list(user, keyword, cursor, limit, null);
+    }
+
+    public CursorPage<Summary> list(long user, String keyword, String cursor, int limit, Kind type) {
         int size = limit(limit);
-        String filter = keyword == null ? "" : keyword(keyword);
-        var scope = new Scope(user, 0, Direction.LIST, filter);
+        String filter = keyword == null ? "" : keyword(keyword, type == Kind.GROUP ? 1 : 2);
+        Direction directory = type == null ? Direction.LIST
+                : type == Kind.GROUP ? Direction.GROUP_LIST : Direction.DIRECT_LIST;
+        var scope = new Scope(user, 0, directory, filter);
         var position = cursors.decode(scope, cursor);
         LocalDateTime time = position == null ? null :
                 LocalDateTime.ofInstant(Instant.ofEpochMilli(position.updatedMillis()), ZoneOffset.UTC);
-        var rows = conversations.list(user, filter, time, position == null ? 0 : position.id(), size + 1);
+        var rows = conversations.list(user, filter, time, position == null ? 0 : position.id(),
+                size + 1, type == null ? null : type.name());
         var page = rows.subList(0, Math.min(rows.size(), size));
         String next = null;
         if (rows.size() > size) {
@@ -162,9 +171,13 @@ public class ConversationService {
     }
 
     private static String keyword(String value) {
+        return keyword(value, 2);
+    }
+
+    private static String keyword(String value, int minimum) {
         String term = value == null ? "" : value.strip();
         int length = term.codePointCount(0, term.length());
-        if (length < 2 || length > 100) throw invalid("Từ khóa phải có từ 2 đến 100 ký tự");
+        if (length < minimum || length > 100) throw invalid("Từ khóa phải có từ " + minimum + " đến 100 ký tự");
         return term;
     }
 

@@ -108,6 +108,17 @@ public class ChatAttachmentFlowTest {
         return ActivityScenario.launch(launch);
     }
 
+    private boolean compact() {
+        return context.getResources().getConfiguration().screenWidthDp < 420;
+    }
+
+    private void chooseAttachment(int label) {
+        if (compact()) androidx.test.espresso.Espresso.onView(
+                androidx.test.espresso.matcher.ViewMatchers.withText(label))
+                .inRoot(androidx.test.espresso.matcher.RootMatchers.isPlatformPopup())
+                .perform(androidx.test.espresso.action.ViewActions.click());
+    }
+
     private void beginUpload(ActivityScenario<ChatConversationActivity> screen) throws Exception {
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, "chat-" + System.nanoTime() + ".txt");
@@ -123,9 +134,10 @@ public class ChatAttachmentFlowTest {
             View attach = host.findViewById(R.id.chatAttachButton);
             if (!attach.isShown() || !attach.isEnabled()) return false;
             assertTrue(attach.performClick());
-            attach.performClick();
+            if (!compact()) attach.performClick();
             return true;
         });
+        chooseAttachment(R.string.chat_file);
         await(screen, "document preview", host -> {
             View confirm = host.findViewById(R.id.mediaUploadConfirm);
             if (confirm == null) return false;
@@ -275,13 +287,14 @@ public class ChatAttachmentFlowTest {
         runner.addMonitor(picker);
         try (ActivityScenario<ChatConversationActivity> screen = room()) {
             await(screen, "photo shortcut", host -> {
-                View photo = host.findViewById(R.id.chatPhotoButton);
+                View photo = host.findViewById(compact() ? R.id.chatAttachButton : R.id.chatPhotoButton);
                 if (!photo.isShown() || !photo.isEnabled()) return false;
                 host.<TextView>findViewById(R.id.chatMessageInput).setText("Draft");
                 assertTrue(host.findViewById(R.id.chatRecordButton).isShown());
                 assertTrue(host.findViewById(R.id.chatAttachButton).isShown());
                 return photo.performClick();
             });
+            chooseAttachment(R.string.chat_image);
             await(screen, "inline thumbnail", host -> {
                 ImageView thumbnail = host.findViewById(R.id.mediaUploadImage);
                 return thumbnail != null && thumbnail.isShown() && thumbnail.getDrawable() != null
@@ -384,6 +397,7 @@ public class ChatAttachmentFlowTest {
                 View button = host.findViewById(R.id.chatAttachButton);
                 return button.isShown() && button.isEnabled() && button.performClick();
             });
+            chooseAttachment(R.string.chat_file);
             if (!member) {
                 long deadline = SystemClock.uptimeMillis() + 15_000;
                 while (screen.getState() != Lifecycle.State.DESTROYED && SystemClock.uptimeMillis() < deadline) {

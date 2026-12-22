@@ -92,6 +92,8 @@ public class RoomService {
             case "join" -> {
                 if (self.owns(me)) return snapshot(me,room,before);
                 if (!self.state().equals("INVITED")) throw conflict("INVALID_CALL_STATE");
+                if (rooms.direct(room.conversationId()) && (!calls.lockUsers(me.userId(), room.callerId())
+                        || !calls.friends(me.userId(), room.callerId()))) throw missing();
                 if (joined(before)>=MAX_PEERS) throw conflict("ROOM_FULL");
                 if (rooms.busy(me.userId())) throw conflict("CALLER_BUSY");
                 rooms.join(id,me);

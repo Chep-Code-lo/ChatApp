@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">Die KI-Einstellungen wurden auf einem anderen Gerät geändert. Bitte vor dem Speichern prüfen.</string>
+    <string name="auth_camera_permission">Kamerazugriff erlauben oder ein Foto aus der Galerie auswählen.</string>
+    <string name="auth_owner_transfer">Übertrage zuerst die Gruppenleitung. Als letztes Mitglied kannst du die Gruppe durch Austreten schließen.</string>
+    <string name="auth_continue">Bestätigung fortsetzen</string>
+    <string name="auth_resume_register">Registriere dich mit derselben Telefonnummer, E-Mail und demselben Passwort erneut, um einen neuen Code zu erhalten.</string>
+    <string name="social_new">Neue Benachrichtigungen</string>
+    <string name="social_seen">Alle Benachrichtigungen gesehen</string>
+    <string name="rtc_camera_only">Für Videoanrufe ist Kamerazugriff erforderlich.</string>
+    <string name="group_people_total">Ausgewählt: %1$d · Mitglieder insgesamt: %2$d</string>
+    <string name="group_people_needed">Noch %1$d auswählen</string>
+    <string name="shared_files">Dateien</string>
+    <string name="shared_images">Bilder</string>
+    <string name="shared_links">Links</string>
+    <string name="shared_older">Ältere Nachrichten anzeigen</string>
+    <string name="shared_none">Noch keine Links in diesem Chat.</string>
+    <string name="shared_partial">Keine Links in den geladenen Nachrichten.</string>
+    <string name="shared_error">Links konnten nicht geladen werden.</string>
+    <string name="shared_no_browser">Links lassen sich auf diesem Gerät nicht öffnen.</string>
+    <string name="links_heading">Geteilte Links</string>
+    <string name="links_search">Domain oder Pfad suchen</string>
+    <string name="links_count">Geladene Links: %1$d</string>
+    <string name="links_filtered">%1$d von %2$d geladenen Links gefunden</string>
+    <string name="links_missing">Keine passenden Links gefunden.</string>
+</resources>

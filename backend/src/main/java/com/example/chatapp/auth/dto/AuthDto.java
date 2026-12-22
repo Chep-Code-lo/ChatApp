@@ -23,7 +23,7 @@ public final class AuthDto {
             String password,
 
             @NotBlank(message = "Tên hiển thị không được để trống.")
-            @Size(max = 50, message = "Tên hiển thị không được vượt quá 50 ký tự.")
+            @org.hibernate.validator.constraints.CodePointLength(max = 100, message = "Tên hiển thị không được vượt quá 100 ký tự.")
             String displayName,
 
             @NotBlank(message = "Email không được để trống.")

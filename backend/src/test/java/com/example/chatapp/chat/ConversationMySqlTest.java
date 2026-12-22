@@ -125,6 +125,9 @@ class ConversationMySqlTest {
                 .param(removed).update();
         jdbc.sql("UPDATE conversations SET updated_at='2026-01-01 10:00:00.123' WHERE id IN (?,?)")
                 .params(group, Long.valueOf(direct)).update();
+        var onlyGroups = service.list(a, null, null, 1, ConversationService.Kind.GROUP);
+        assertEquals(Long.toString(group), onlyGroups.items().getFirst().conversationId());
+        assertFalse(onlyGroups.hasMore());
         var page = service.list(a, " Bình ", null, 1);
         assertEquals(Long.toString(group), page.items().getFirst().conversationId());
         assertTrue(page.hasMore());
@@ -194,7 +197,7 @@ class ConversationMySqlTest {
         assertThrows(ApiException.class, () -> service.open(a, a));
         assertThrows(ApiException.class, () -> service.open(a, null));
         assertEquals("UNAUTHORIZED", assertThrows(ApiException.class,
-                () -> controller.list(null, null, null, 20)).getCode());
+                () -> controller.list(null, null, null, null, 20)).getCode());
         jdbc.sql("UPDATE users SET status='DISABLED' WHERE id=?").param(b).update();
         assertEquals("NOT_FOUND", assertThrows(ApiException.class, () -> service.open(a, b)).getCode());
     }
@@ -216,6 +219,85 @@ class ConversationMySqlTest {
         assertEquals(last.attachments(), row.lastMessage().attachments());
         assertEquals(last.replyTo(), row.lastMessage().replyTo());
         assertEquals(2L, row.lastMessage().reactionSummary().get("👍"));
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "CHAT_DIRECTORY_BENCHMARK", matches = "true")
+    void compareDirectoryAndMemberPayloads() throws Exception {
+        var json = new tools.jackson.databind.ObjectMapper();
+        long group = group("Team");
+        jdbc.sql("""
+                INSERT INTO users(display_name,phone_number,email,password_hash,status)
+                WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<999)
+                SELECT CONCAT('Peer ',n),CONCAT('+9',LPAD(?*1000+n,13,'0')),CONCAT(UUID(),'@example.test'),
+                       'fixture','ACTIVE' FROM seq
+                """).param(a).update();
+        for (int total : List.of(10, 100, 1000)) {
+            int previous = total / 10 - 1;
+            int count = total - 1 - previous;
+            jdbc.sql("""
+                    INSERT INTO conversations(type,created_by)
+                    SELECT 'DIRECT',? FROM users WHERE id>? ORDER BY id LIMIT ?
+                    """).params(a, b, count).update();
+            jdbc.sql("""
+                    INSERT INTO conversation_members(conversation_id,user_id)
+                    SELECT id,? FROM conversations WHERE created_by=? AND type='DIRECT' AND NOT EXISTS
+                        (SELECT 1 FROM direct_conversations WHERE conversation_id=conversations.id)
+                    """).params(a,a).update();
+            jdbc.sql("""
+                    INSERT INTO conversation_members(conversation_id,user_id)
+                    SELECT c.id,u.id FROM
+                    (SELECT id,ROW_NUMBER() OVER(ORDER BY id) n FROM conversations WHERE created_by=? AND type='DIRECT') c
+                    JOIN (SELECT id,ROW_NUMBER() OVER(ORDER BY id) n FROM users WHERE id>?) u ON c.n=u.n
+                    WHERE c.n>?
+                    """).params(a,b,previous).update();
+            jdbc.sql("""
+                    INSERT INTO direct_conversations(conversation_id,user_low,user_high)
+                    SELECT c.id,?,m.user_id FROM conversations c JOIN conversation_members m ON m.conversation_id=c.id
+                    WHERE c.created_by=? AND c.type='DIRECT' AND m.user_id<>?
+                    AND NOT EXISTS (SELECT 1 FROM direct_conversations WHERE conversation_id=c.id)
+                    """).params(a,a,a).update();
+            for (boolean filtered : new boolean[]{false,true}) {
+                String cursor = null;
+                int requests = 0, bytes = 0, rows = 0;
+                long start = System.nanoTime();
+                do {
+                    var page = service.list(a, null, cursor, 50, filtered ? ConversationService.Kind.GROUP : null);
+                    requests++;
+                    bytes += json.writeValueAsBytes(page).length;
+                    rows += page.items().size();
+                    cursor = page.nextCursor();
+                } while (cursor != null);
+                assertEquals(filtered ? 1 : total, rows);
+                System.out.printf("DIRECTORY n=%d filtered=%s calls=%d bytes=%d elapsedMs=%d%n",
+                        total, filtered, requests, bytes, (System.nanoTime()-start)/1_000_000);
+            }
+        }
+        jdbc.sql("""
+                INSERT INTO conversation_members(conversation_id,user_id)
+                SELECT ?,id FROM users WHERE id>? ORDER BY id LIMIT 255
+                """).params(group,b).update();
+        String after = null;
+        int details = 0, history = 0;
+        for (int i=0; i<10; i++) {
+            jdbc.sql("""
+                    INSERT INTO messages(conversation_id,sender_id,client_message_id,original_text)
+                    VALUES (?,?,UUID(),'hello')
+                    """).params(group,a).update();
+            jdbc.sql("""
+                    UPDATE conversations SET last_message_id=(SELECT MAX(id) FROM messages WHERE conversation_id=?)
+                    WHERE id=?
+                    """).params(group,group).update();
+            var detail = service.detail(a,group);
+            assertEquals(256, detail.members().size());
+            details += json.writeValueAsBytes(detail).length;
+            var page = service.history(a,group,null,after,30);
+            assertEquals(1, page.items().size());
+            history += json.writeValueAsBytes(page).length;
+            after = page.syncCursor();
+            Thread.sleep(1000);
+        }
+        System.out.printf("SYNC members=256 messages=10 historyBytes=%d detailBytes=%d%n", history, details);
     }
 
     private long group(String title) {

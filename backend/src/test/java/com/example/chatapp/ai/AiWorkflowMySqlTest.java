@@ -92,7 +92,7 @@ class AiWorkflowMySqlTest {
                     .params(chat,me).update();
             String room = "conversations/" + chat, message = "messages/" + mid;
             String settings = "ai/settings";
-            Map<String,Object> optIn = Map.of("enabled",true,"shareContent",true,"language","vi");
+            Map<String,Object> optIn = Map.of("enabled",true,"shareContent",true,"language","vi","expectedRevision",0);
             api(null,"GET",settings,null,401);
             var defaults = api(mine,"GET",settings,null,200);
             assertFalse(defaults.path("enabled").asBoolean());
@@ -114,6 +114,7 @@ class AiWorkflowMySqlTest {
                     {"suggestions":[{"text":"Cảm ơn bạn","tone":"FRIENDLY"},{"text":"Cần hỗ trợ gì không?","tone":"QUESTION"},
                      {"text":"Mình hiểu rồi","tone":"NEUTRAL"}]}
                     """);
+            api(mine, "POST", room + "/ai/replies", Map.of(), 400);
             assertEquals(3,api(mine,"POST",room+"/ai/replies",Map.of("messageId",mid),200).path("suggestions").size());
 
             var detail = api(mine,"GET",room,null,200);
@@ -149,10 +150,11 @@ class AiWorkflowMySqlTest {
             assertEquals("LLM",api(mine,"POST",room+"/ai/ask",focus,200).path("mode").asString());
             api(other,"POST",room+"/ai/ask",focus,403);
             int beforeExclusions = calls.get();
-            api(theirs, "PUT", settings, Map.of("enabled", true, "shareContent", false, "language", "vi"), 200);
+            api(theirs, "PUT", settings, Map.of("enabled", true, "shareContent", false, "language", "vi", "expectedRevision", 1), 200);
             assertEquals("AI_CONTEXT_EMPTY", api(mine, "POST", room + "/ai/replies",
                     Map.of("messageId", mid), 422).path("error").path("code").asString());
-            api(theirs, "PUT", settings, optIn, 200);
+            api(theirs, "PUT", settings, optIn, 409);
+            api(theirs, "PUT", settings, Map.of("enabled",true,"shareContent",true,"language","vi","expectedRevision",2), 200);
             long voice = insert("INSERT INTO messages(conversation_id,sender_id,client_message_id,type) VALUES (?,?,UUID(),'VOICE')",
                     chat, peer);
             assertEquals("AI_CONTEXT_EMPTY", api(mine, "POST", room + "/ai/replies",

@@ -1,0 +1,12 @@
+<resources>
+    <string name="ai_settings_changed">Cài đặt AI đã thay đổi trên thiết bị khác. Hãy kiểm tra lại trước khi lưu.</string>
+    <string name="auth_camera_permission">Cần quyền camera để chụp ảnh. Bạn cũng có thể chọn ảnh từ thư viện.</string>
+    <string name="auth_owner_transfer">Chuyển quyền chủ nhóm trước khi vô hiệu hóa. Nếu chỉ còn mình bạn, hãy rời nhóm để đóng nhóm.</string>
+    <string name="auth_continue">Tiếp tục xác minh</string>
+    <string name="auth_resume_register">Đăng ký lại với cùng số điện thoại, email và mật khẩu để nhận mã xác minh mới.</string>
+    <string name="social_new">Có thông báo chưa xem</string>
+    <string name="social_seen">Đã xem hết thông báo</string>
+    <string name="rtc_camera_only">Cần quyền camera để gọi video.</string>
+    <string name="group_people_total">Đã chọn %1$d bạn · Tổng %2$d thành viên</string>
+    <string name="group_people_needed">Chọn thêm %1$d bạn</string>
+</resources>

@@ -63,6 +63,9 @@ public class EditProfileActivity extends AccountScreen {
         if (!work.active()) { finish(); return; }
         setup(R.layout.auth_activity_edit_profile, R.string.auth_edit_title);
         TextInputLayout nameLayout = findViewById(R.id.authNameLayout);
+        nameLayout.setLengthCounter(value -> Character.codePointCount(value, 0, value.length()));
+        nameLayout.setCounterMaxLength(100);
+        nameLayout.setCounterEnabled(true);
         avatarContainer = findViewById(R.id.authAvatarContainer);
         name = findViewById(R.id.authName);
         bio = findViewById(R.id.authBio);
@@ -164,20 +167,57 @@ public class EditProfileActivity extends AccountScreen {
                 .show();
     }
 
+    private static final String CAMERA = android.Manifest.permission.CAMERA;
+    private final ActivityResultLauncher<String> permission = registerForActivityResult(
+            new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted) capture();
+                else cameraDenied();
+            });
+
+    private void cameraDenied() {
+        MaterialAlertDialogBuilder dialog = new MaterialAlertDialogBuilder(this)
+                .setMessage(R.string.auth_camera_permission)
+                .setNegativeButton(R.string.common_cancel, null)
+                .setPositiveButton(R.string.auth_change_photo, (d, which) ->
+                        picker.launch(new Intent(MediaStore.ACTION_PICK_IMAGES).setType("image/*")));
+        if (!shouldShowRequestPermissionRationale(CAMERA)) {
+            dialog.setNeutralButton(R.string.media_open_settings, (d, which) -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName())));
+                } catch (ActivityNotFoundException | SecurityException unavailable) {
+                    Toast.makeText(this, R.string.auth_camera_unavailable, Toast.LENGTH_LONG).show();
+                }
+            });
+        }
+        dialog.show();
+    }
+
     private void launchCamera() {
+        if (checkSelfPermission(CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            permission.launch(CAMERA);
+            return;
+        }
+        capture();
+    }
+
+    private void capture() {
+        File target = null;
         try {
             File dir = new File(getCacheDir(), "auth_avatars");
             if (!dir.exists() && !dir.mkdirs()) throw new IOException("Cannot create cache dir");
-            File target = File.createTempFile("avatar_", ".jpg", dir);
+            target = File.createTempFile("avatar_", ".jpg", dir);
             Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".auth.fileprovider", target);
             deleteCapture(pendingCapture);
             pendingCapture = uri;
             camera.launch(uri);
-        } catch (ActivityNotFoundException missing) {
-            deleteCapture(pendingCapture);
+        } catch (ActivityNotFoundException | SecurityException missing) {
+            if (target != null) target.delete();
             pendingCapture = null;
             Toast.makeText(this, R.string.auth_camera_unavailable, Toast.LENGTH_LONG).show();
         } catch (IOException | IllegalArgumentException failure) {
+            if (target != null) target.delete();
+            pendingCapture = null;
             Toast.makeText(this, R.string.auth_photo_error, Toast.LENGTH_LONG).show();
         }
     }

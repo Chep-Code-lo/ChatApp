@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">Les réglages IA ont changé sur un autre appareil. Vérifiez-les avant de les enregistrer.</string>
+    <string name="auth_camera_permission">Autorisez la caméra ou choisissez une photo dans la galerie.</string>
+    <string name="auth_owner_transfer">Transférez la propriété du groupe. Si vous êtes le dernier membre, quittez le groupe pour le fermer.</string>
+    <string name="auth_continue">Poursuivre la vérification</string>
+    <string name="auth_resume_register">Réinscrivez-vous avec le même numéro, la même adresse e-mail et le même mot de passe pour recevoir un nouveau code.</string>
+    <string name="social_new">Notifications non consultées</string>
+    <string name="social_seen">Toutes les notifications ont été vues</string>
+    <string name="rtc_camera_only">Autorisez la caméra pour les appels vidéo.</string>
+    <string name="group_people_total">Amis sélectionnés : %1$d · Membres au total : %2$d</string>
+    <string name="group_people_needed">Encore %1$d à sélectionner</string>
+    <string name="shared_files">Fichiers</string>
+    <string name="shared_images">Images</string>
+    <string name="shared_links">Liens</string>
+    <string name="shared_older">Afficher les anciens messages</string>
+    <string name="shared_none">Aucun lien dans cette conversation.</string>
+    <string name="shared_partial">Aucun lien dans les messages chargés.</string>
+    <string name="shared_error">Impossible de charger les liens.</string>
+    <string name="shared_no_browser">Impossible d’ouvrir les liens sur cet appareil.</string>
+    <string name="links_heading">Liens partagés</string>
+    <string name="links_search">Rechercher un domaine ou un chemin</string>
+    <string name="links_count">Liens chargés : %1$d</string>
+    <string name="links_filtered">%1$d résultats sur %2$d liens chargés</string>
+    <string name="links_missing">Aucun résultat parmi les liens chargés.</string>
+</resources>

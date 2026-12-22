@@ -55,14 +55,16 @@ public class ConversationRepository {
         this.jdbc = jdbc;
     }
 
-    public List<View> list(long user, String keyword, LocalDateTime before, long beforeId, int limit) {
+    public List<View> list(long user, String keyword, LocalDateTime before, long beforeId, int limit, String type) {
         String filter = keyword.isEmpty() ? "" : " AND COALESCE(peer.display_name,c.title) LIKE :pattern ESCAPE '!'";
+        if (type != null) filter += " AND c.type=:type";
         String boundary = before == null ? "" :
                 " WHERE updated_at < :time OR (updated_at = :time AND id < :id)";
         var query = jdbc.sql("SELECT * FROM (" + VIEWS + " AND me.user_id=:user" + filter + ") directory" + boundary
                 + " ORDER BY updated_at DESC,id DESC LIMIT :limit")
                 .param("user", user).param("limit", limit);
         if (!keyword.isEmpty()) query.param("pattern", pattern(keyword));
+        if (type != null) query.param("type", type);
         if (before != null) query.param("time", before).param("id", beforeId);
         return query.query(this::view).list();
     }

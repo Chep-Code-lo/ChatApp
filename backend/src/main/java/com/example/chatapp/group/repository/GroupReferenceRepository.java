@@ -20,6 +20,11 @@ public class GroupReferenceRepository {
                 .param("id", userId).query(Long.class).optional().isPresent();
     }
 
+    public boolean lockActiveUser(long userId) {
+        return db.sql("SELECT id FROM users WHERE id=? AND status='ACTIVE' FOR UPDATE")
+                .param(userId).query(Long.class).optional().isPresent();
+    }
+
     // All friend-request transitions and removals lock the same pair in primary-key order.
     public List<Person> lockActivePair(long first, long second) {
         return db.sql("""

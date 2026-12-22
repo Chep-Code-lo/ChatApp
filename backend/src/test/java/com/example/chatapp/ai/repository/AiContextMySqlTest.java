@@ -58,8 +58,21 @@ class AiContextMySqlTest {
         chat = group();
         other = group();
         assertFalse(repo.preferences(viewer).enabled());
-        revision = repo.save(viewer, true, true, "vi").revision();
-        repo.save(author, true, true, "en");
+        revision = repo.save(viewer, true, true, "vi", repo.preferences(viewer).revision()).revision();
+        repo.save(author, true, true, "en", repo.preferences(author).revision());
+    }
+
+    @Test
+    void staleDeviceCannotRestoreSharingAndAuthorCanShareWithoutUsingAi() {
+        var initial = repo.preferences(author);
+        assertEquals("AI_SETTINGS_CHANGED", error(() -> repo.save(author, true, true, "vi", 0)));
+        var disabled = repo.save(author, true, false, "vi", initial.revision());
+        assertEquals("AI_SETTINGS_CHANGED", error(() -> repo.save(author, true, true, "en", initial.revision())));
+        assertFalse(repo.preferences(author).shareContent());
+        repo.save(author, false, true, "vi", disabled.revision());
+        long id = message(chat, author, "Shared");
+        assertEquals(id, repo.message(viewer, id, true).id());
+        assertFalse(repo.preferences(author).enabled());
     }
 
     @Test
@@ -72,19 +85,19 @@ class AiContextMySqlTest {
         assertEquals("AI_ACCESS_DENIED", error(() -> repo.recent(viewer, other, id, 8)));
         assertEquals("AI_ACCESS_DENIED", error(() -> repo.message(outsider, id, false)));
         repo.recheck(viewer, chat, original, revision);
-        repo.save(author, false, true, "vi");
+        repo.save(author, false, false, "vi", repo.preferences(author).revision());
         assertEquals("AI_CONSENT_REQUIRED", error(() -> repo.message(viewer, id, true)));
         assertEquals(id, repo.message(viewer, id, false).id());
         assertTrue(repo.recent(viewer, chat, null, 8).lines().isEmpty());
-        repo.save(author, true, true, "vi");
+        repo.save(author, true, true, "vi", repo.preferences(author).revision());
         assertEquals("AI_SOURCE_CHANGED", error(() -> repo.recheck(viewer, chat, original, revision)));
         var restored = repo.recent(viewer, chat, id, 8).lines();
         jdbc.sql("UPDATE messages SET original_text='changed' WHERE id=?").param(id).update();
         assertEquals("AI_SOURCE_CHANGED", error(() -> repo.recheck(viewer, chat, restored, revision)));
         var updated = repo.recent(viewer, chat, id, 8).lines();
-        repo.save(viewer, false, false, "vi");
+        repo.save(viewer, false, false, "vi", repo.preferences(viewer).revision());
         assertEquals("AI_CONSENT_REQUIRED", error(() -> repo.recheck(viewer, chat, updated, revision)));
-        repo.save(viewer, true, true, "vi");
+        repo.save(viewer, true, true, "vi", repo.preferences(viewer).revision());
         jdbc.sql("""
                 UPDATE conversation_members SET left_at=UTC_TIMESTAMP(3),left_reason='LEFT'
                 WHERE conversation_id=? AND user_id=?
@@ -111,10 +124,10 @@ class AiContextMySqlTest {
         assertTrue(repo.recent(viewer, chat, forwarded, 8).lines().isEmpty());
         long mine = message(chat, viewer, "Still eligible");
         long unshared = message(chat, author, "Private");
-        repo.save(author, true, false, "vi");
+        repo.save(author, true, false, "vi", repo.preferences(author).revision());
         assertEquals(List.of(mine), ids(repo.recent(viewer, chat, mine, 8)));
         assertTrue(repo.recent(viewer, chat, unshared, 8).lines().isEmpty());
-        repo.save(viewer, false, false, "vi");
+        repo.save(viewer, false, false, "vi", repo.preferences(viewer).revision());
         assertEquals("AI_CONSENT_REQUIRED", error(() -> repo.recent(viewer, chat, unshared, 8)));
     }
 

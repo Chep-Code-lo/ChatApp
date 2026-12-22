@@ -41,9 +41,11 @@ public class ConversationController {
     @GetMapping("/conversations")
     public CursorPage<Summary> list(@AuthenticatedUser CurrentUser user,
                                     @RequestParam(required = false) String keyword,
+                                    @RequestParam(required = false) ConversationService.Kind type,
                                     @RequestParam(required = false) String cursor,
                                     @RequestParam(defaultValue = "20") int limit) {
-        return service.list(requireUser(user), keyword, cursor, limit);
+        return type == null ? service.list(requireUser(user), keyword, cursor, limit)
+                : service.list(requireUser(user), keyword, cursor, limit, type);
     }
 
     @GetMapping("/conversations/{conversationId}")

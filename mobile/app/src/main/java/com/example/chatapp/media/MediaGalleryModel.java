@@ -53,7 +53,7 @@ public final class MediaGalleryModel extends ViewModel {
         if (loader != null) {
             // The existing standalone gallery may use a host-managed JSON queue.
             loader.get(request.path, page -> complete(request, source, page, 0),
-                    () -> complete(request, source, null, 0));
+                    status -> complete(request, source, null, status));
         } else {
             PageLoad job = new PageLoad();
             pending = job;

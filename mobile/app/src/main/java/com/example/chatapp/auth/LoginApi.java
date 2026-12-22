@@ -11,13 +11,14 @@ import okhttp3.Call;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import com.example.chatapp.core.utils.Constants;
 import okhttp3.RequestBody;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
 
 final class LoginApi {
-    static final String URL = "https://api.hackerlo.online/api/v1/auth/login";
-    static final String LOGOUT_URL = "https://api.hackerlo.online/api/v1/auth/logout";
+    static final String URL = Constants.BACKEND_ORIGIN.resolve("/api/v1/auth/login").toString();
+    static final String LOGOUT_URL = Constants.BACKEND_ORIGIN.resolve("/api/v1/auth/logout").toString();
 
     // Public authentication requests must never inherit a signed-in Bearer interceptor.
     interface Transport {

@@ -69,6 +69,11 @@ public final class ChatAiSettings {
         sheet.loading(title);
         requests.send(path, method, body, (json, error) -> {
             if (error == null) { done.accept(json); return; }
+            if ("PUT".equals(method) && ChatActivity.httpStatus(error) == 409) {
+                Toast.makeText(host, R.string.ai_settings_changed, Toast.LENGTH_LONG).show();
+                open();
+                return;
+            }
             sheet.page(title);
             sheet.text(host.getString(ChatAiRequests.message(error)));
             sheet.action(R.string.chat_retry, retry);
@@ -134,7 +139,7 @@ public final class ChatAiSettings {
             }
             local.apply();
             fetch(R.string.ai_settings, PATH, "PUT", Map.of("enabled", use, "shareContent", share.isChecked(),
-                    "language", language[0]), this::open, saved -> {
+                    "language", language[0], "expectedRevision", data.optLong("revision", -1)), this::open, saved -> {
                 boolean active = room && saved.optBoolean("enabled");
                 SharedPreferences.Editor updatePrefs = prefs.edit();
                 if (prefix != null) updatePrefs.putBoolean(prefix + "context", active);

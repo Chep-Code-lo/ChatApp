@@ -14,6 +14,25 @@ final class ChatHistoryState {
     private long requestedRead;
     private long inFlight;
 
+    private boolean detailNeeded = true;
+    private int failures;
+
+    void invalidateDetail() { detailNeeded = true; }
+
+    boolean takeDetail(boolean older) {
+        if (older || !detailNeeded) return false;
+        detailNeeded = false;
+        return true;
+    }
+
+    long syncFailed(boolean withDetail) {
+        detailNeeded |= withDetail;
+        failures = Math.min(6, failures + 1);
+        return Math.min(30_000L, 1000L << (failures - 1));
+    }
+
+    boolean needsRetry() { return failures > 0; }
+
     void seek(long messageId) {
         target = Math.max(0, messageId);
         searched = 0;
@@ -54,6 +73,7 @@ final class ChatHistoryState {
             before = pageNewest == 0 || next == null || next.equals(before) ? null : next;
             return false;
         }
+        failures = 0;
         String previous = after();
         if (previous == null) {
             before = next;

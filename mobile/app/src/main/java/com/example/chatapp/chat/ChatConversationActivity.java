@@ -36,7 +36,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class ChatConversationActivity extends ChatActivity {
-    private final ChatHistoryState history = new ChatHistoryState();
+    private ChatHistoryState history = new ChatHistoryState();
     private long conversation;
     private long directPeer;
     private ConversationExtras extras;
@@ -119,6 +119,9 @@ public class ChatConversationActivity extends ChatActivity {
 
     protected final void showConversation(long id, long anchor, boolean group) {
         this.group = group;
+        main.removeCallbacks(reconcileMessages);
+        if (conversation != 0) history = new ChatHistoryState();
+        loaded = searchPaused = refreshPending = olderPending = groupClosed = false;
         generation++;
         fetching = false;
         conversation = id;
@@ -142,7 +145,7 @@ public class ChatConversationActivity extends ChatActivity {
         findViewById(R.id.chatCallButton).setEnabled(false);
         findViewById(R.id.chatVideoButton).setEnabled(false);
         MediaGalleryDialog.bind(this, findViewById(R.id.chatMenuButton), session.user, id,
-                (path, success, failure) -> run(() -> get(path), success, failure), session.files, this::showSharedLinks);
+                (path, success, failure) -> runWithError(() -> get(path), success, e -> failure.accept(httpStatus(e))), session.files, this::showSharedLinks);
         list = findViewById(R.id.chatMessagesList);
         list.setLayoutManager(new LinearLayoutManager(this));
         messageAdapter = new MessageAdapter(session.user,
@@ -179,6 +182,20 @@ public class ChatConversationActivity extends ChatActivity {
                 session.files, this::onUploaded);
         attachButton.setOnClickListener(v -> openPicker(() -> attachmentPicker.open(false)));
         photoButton.setOnClickListener(v -> openPicker(() -> attachmentPicker.open(true)));
+        if (getResources().getConfiguration().screenWidthDp < 420) {
+            photoButton.setVisibility(View.GONE);
+            findViewById(R.id.chatAiWrite).setVisibility(View.GONE);
+            attachButton.setContentDescription(getString(R.string.chat_file) + ", " + getString(R.string.chat_image));
+            attachButton.setOnClickListener(v -> {
+                android.widget.PopupMenu menu = new android.widget.PopupMenu(this, v);
+                menu.getMenu().add(R.string.chat_file).setOnMenuItemClickListener(item -> {
+                    openPicker(() -> attachmentPicker.open(false));
+                    return true;
+                });
+                menu.getMenu().add(R.string.chat_image).setOnMenuItemClickListener(item -> photoButton.performClick());
+                menu.show();
+            });
+        }
         recordButton.setOnClickListener(v -> {
             if (voiceAvailable()) openPicker(voice::record);
         });
@@ -190,6 +207,7 @@ public class ChatConversationActivity extends ChatActivity {
                 if (dy < 0 && history.target() == 0 && !view.canScrollVertically(-1) && history.before() != null) {
                     loadMessages(true);
                 }
+                reactions.visible(view);
                 markVisible();
             }
         });
@@ -204,7 +222,8 @@ public class ChatConversationActivity extends ChatActivity {
             updateComposer();
         }
         // REST must also work while the shared socket is offline or still upgrading.
-        if (foreground && !fetching && !searchPaused) loadMessages(false);
+        history.invalidateDetail();
+        if (foreground && !searchPaused) loadMessages(false);
         if (foreground && loaded) reactions.reconnect(list);
         if (foreground && extras != null) {
             extras.checkRequest();
@@ -213,6 +232,7 @@ public class ChatConversationActivity extends ChatActivity {
     }
 
     @Override void onChatConnected() {
+        history.invalidateDetail();
         super.onChatConnected();
         if (loaded) {
             reactions.reconnect(list);
@@ -248,6 +268,7 @@ public class ChatConversationActivity extends ChatActivity {
 
     private void unavailable() {
         if (sharedLinks != null) sharedLinks.dismiss();
+        main.removeCallbacks(reconcileMessages);
         generation++;
         loaded = false;
         updateComposer();
@@ -315,12 +336,14 @@ public class ChatConversationActivity extends ChatActivity {
         String after = older ? null : history.after();
         long reactionVersion = messageAdapter.nextReactionVersion();
         boolean initial = !loaded;
+        boolean withDetail = history.takeDetail(older);
+        if (!older) main.removeCallbacks(reconcileMessages);
         fetching = true;
         if (initial || history.target() != 0) {
             showHistoryStatus(R.string.chat_loading, false);
         }
         runConversation(() -> {
-            ChatHistoryPage.Detail detail = older ? null : getDetail();
+            ChatHistoryPage.Detail detail = withDetail ? getDetail() : null;
             JSONObject page = session.data.getMessages(conversation, before, after);
             return new ChatHistoryPage(detail, conversation, page, after != null);
         }, page -> {
@@ -359,7 +382,8 @@ public class ChatConversationActivity extends ChatActivity {
                 list.scrollToPosition(messageAdapter.getItemCount() - 1);
             }
             list.setVisibility(View.VISIBLE);
-            if (group) showGroupStatus();
+            if (group && !history.needsRetry()) showGroupStatus();
+            else if (!older) findViewById(R.id.toolbarSubtitle).setVisibility(View.GONE);
             showHistoryStatus(R.string.chat_empty_conversation, false);
             OneShotPreDrawListener.add(list, this::markVisible);
             boolean atTop = olderPending && history.before() != null && !list.canScrollVertically(-1);
@@ -374,7 +398,8 @@ public class ChatConversationActivity extends ChatActivity {
             }
         }, () -> {
             fetching = false;
-            boolean missedSync = refreshPending && foreground && history.target() == 0;
+            long delay = older ? 0 : history.syncFailed(withDetail);
+            boolean missedSync = older && refreshPending && foreground && history.target() == 0;
             refreshPending = false;
             olderPending = false;
             if (missedSync) {
@@ -384,12 +409,16 @@ public class ChatConversationActivity extends ChatActivity {
             if (history.target() != 0) {
                 searchPaused = true;
                 showHistoryStatus(R.string.chat_load_failed, true);
-            } else if (initial) {
-                if (group) findViewById(R.id.toolbarSubtitle).setVisibility(View.GONE);
-                showHistoryStatus(R.string.chat_load_failed, true);
-            } else if (group && !older) {
-                ((TextView) findViewById(R.id.toolbarSubtitle)).setText(R.string.group_ui_load_messages_failed);
-            } else if (older) {
+            } else if (!older) {
+                if (initial) showHistoryStatus(R.string.chat_load_failed, true);
+                else {
+                    TextView status = findViewById(R.id.toolbarSubtitle);
+                    status.setVisibility(View.VISIBLE);
+                    status.setText(R.string.chat_load_failed);
+                    status.setOnClickListener(v -> refresh());
+                }
+                if (foreground) main.postDelayed(reconcileMessages, delay);
+            } else {
                 loadError();
             }
         });
@@ -789,6 +818,7 @@ public class ChatConversationActivity extends ChatActivity {
                             || ("group.updated".equals(type) && "CLOSED".equals(data.optString("status")))) {
                         unavailable();
                     } else {
+                        history.invalidateDetail();
                         scheduleSync();
                     }
                 }

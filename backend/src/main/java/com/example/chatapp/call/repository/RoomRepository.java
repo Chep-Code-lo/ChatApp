@@ -48,6 +48,11 @@ public class RoomRepository {
                 .param(id).query(Room.class).optional();
     }
 
+    public boolean direct(long conversation) {
+        return db.sql("SELECT type FROM conversations WHERE id=?").param(conversation)
+                .query(String.class).single().equals("DIRECT");
+    }
+
     public Optional<Long> replay(long user, UUID clientId) {
         return db.sql("SELECT id FROM call_rooms WHERE caller_id=? AND client_id=?")
                 .params(user, clientId.toString()).query(Long.class).optional();

@@ -244,6 +244,22 @@ final class DirectVoicePeer implements AutoCloseable {
         }
     }
 
+    void recoverRoomMedia(boolean initiator) {
+        if (connection == null || closed) return;
+        signals = new CallSignalPolicy(initiator);
+        remoteReady = false;
+        pendingIce.clear();
+        if (initiator) {
+            MediaConstraints constraints = new MediaConstraints();
+            constraints.mandatory.add(new MediaConstraints.KeyValuePair("IceRestart", "true"));
+            try {
+                connection.createOffer(created("OFFER"), constraints);
+            } catch (RuntimeException failed) {
+                events.media(false);
+            }
+        }
+    }
+
     void receive(String kind, String payload) {
         if (connection == null || !signals.accept(kind, payload)) {
             return;

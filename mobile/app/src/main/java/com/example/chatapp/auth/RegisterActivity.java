@@ -37,6 +37,8 @@ public class RegisterActivity extends AppCompatActivity {
                     Toast.makeText(this, R.string.auth_register_done, Toast.LENGTH_LONG).show();
                     setResult(RESULT_OK);
                     finish();
+                } else if (result.getData() != null) {
+                    resumeVerification(result.getData());
                 }
             });
 
@@ -55,6 +57,9 @@ public class RegisterActivity extends AppCompatActivity {
         findViewById(R.id.backButton).setOnClickListener(v -> finish());
         status = findViewById(R.id.authRegisterStatus);
         name = findViewById(R.id.authNameLayout);
+        name.setLengthCounter(value -> Character.codePointCount(value, 0, value.length()));
+        name.setCounterMaxLength(100);
+        name.setCounterEnabled(true);
         phone = findViewById(R.id.authPhoneLayout);
         email = findViewById(R.id.authEmailLayout);
         password = findViewById(R.id.authPasswordLayout);
@@ -86,6 +91,24 @@ public class RegisterActivity extends AppCompatActivity {
             submit();
             return true;
         });
+    }
+
+    private android.content.Intent pendingVerification;
+
+    @Override protected void onRestoreInstanceState(Bundle state) {
+        super.onRestoreInstanceState(state);
+        android.content.Intent pending = state.getParcelable("registration.pending", android.content.Intent.class);
+        if (pending != null) resumeVerification(pending);
+    }
+
+    private void resumeVerification(android.content.Intent challenge) {
+        pendingVerification = challenge;
+        if (!challenge.hasExtra("registration.phone"))
+            challenge.putExtra("registration.phone", input(phone).getText().toString().strip());
+        setResult(RESULT_CANCELED, challenge);
+        status.setText(R.string.auth_continue);
+        status.setOnClickListener(v -> otp.launch(challenge));
+        status.setVisibility(View.VISIBLE);
     }
 
     private static EditText input(TextInputLayout field) {
@@ -126,6 +149,9 @@ public class RegisterActivity extends AppCompatActivity {
                 return;
             }
         }
+        pendingVerification = null;
+        setResult(RESULT_CANCELED);
+        status.setOnClickListener(null);
         status.setVisibility(View.GONE);
         flow.register(input(name).getText().toString(), number, address, secret.toString());
         render();
@@ -164,6 +190,7 @@ public class RegisterActivity extends AppCompatActivity {
 
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putLong("register.retry", retryAt);
+        state.putParcelable("registration.pending", pendingVerification);
         super.onSaveInstanceState(state);
     }
 }

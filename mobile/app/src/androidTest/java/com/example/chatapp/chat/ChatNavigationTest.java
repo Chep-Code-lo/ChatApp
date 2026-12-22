@@ -59,6 +59,8 @@ public class ChatNavigationTest {
     private final AtomicInteger documents = new AtomicInteger();
     private final AtomicInteger photos = new AtomicInteger();
     private volatile boolean removed;
+    private volatile boolean failNextSync;
+    private volatile int galleryStatus;
     private volatile String callBody;
     private final Instrumentation.ActivityMonitor picker = new Instrumentation.ActivityMonitor() {
         @Override public Instrumentation.ActivityResult onStartActivity(Intent intent) {
@@ -112,6 +114,16 @@ public class ChatNavigationTest {
     }
 
     private void clickWhenReady(ActivityScenario<ChatConversationActivity> screen, int button) {
+        if (app.getResources().getConfiguration().screenWidthDp < 420
+                && (button == R.id.chatPhotoButton || button == R.id.chatAttachButton)) {
+            clickCompactPicker(screen, button);
+            return;
+        }
+        if (button == R.id.chatCallButton && app.getResources().getConfiguration().screenWidthDp < 355) {
+            clickWhenReady(screen, R.id.chatMenuButton);
+            onView(withText(R.string.chat_call)).inRoot(isPlatformPopup()).perform(click());
+            return;
+        }
         await(() -> {
             boolean[] clicked = {false};
             screen.onActivity(host -> {
@@ -120,6 +132,19 @@ public class ChatNavigationTest {
             });
             return clicked[0];
         });
+    }
+
+    private void clickCompactPicker(ActivityScenario<ChatConversationActivity> screen, int button) {
+        await(() -> {
+            boolean[] clicked = {false};
+            screen.onActivity(host -> {
+                View attach = host.findViewById(R.id.chatAttachButton);
+                clicked[0] = attach.isEnabled() && attach.performClick();
+            });
+            return clicked[0];
+        });
+        onView(withText(button == R.id.chatPhotoButton ? R.string.chat_image : R.string.chat_file))
+                .inRoot(isPlatformPopup()).perform(click());
     }
 
     @Test public void notificationPreviewSwitchPersistsLocallyAcrossRecreation() {
@@ -229,6 +254,10 @@ public class ChatNavigationTest {
         try (ActivityScenario<ChatConversationActivity> screen = room(group)) {
             await(() -> count("/conversations/" + id + "/messages") >= 1);
             clickWhenReady(screen, R.id.chatMenuButton);
+            assertEquals(0, count("/conversations/" + id + "/attachments"));
+            onView(withText(R.string.shared_images)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+            onView(withText(R.string.shared_links)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+            onView(withText(R.string.shared_files)).inRoot(isPlatformPopup()).perform(click());
             await(() -> count("/conversations/" + id + "/attachments") == 1);
             screen.onActivity(host -> {
                 assertEquals(group, host instanceof GroupConversationActivity);
@@ -238,6 +267,39 @@ public class ChatNavigationTest {
                 assertNotNull(gallery.requireView().findViewById(R.id.mediaFileContainer));
             });
             assertEquals(0, count("/conversations/" + (group ? 17 : 24) + "/attachments"));
+        }
+    }
+
+    @Test public void failedForwardSyncRetriesWithoutAnotherEventOrMemberReload() {
+        try (ActivityScenario<ChatConversationActivity> screen = room(false)) {
+            await(() -> count("/conversations/17/messages") == 1);
+            failNextSync = true;
+            screen.onActivity(ChatConversationActivity::refresh);
+            await(() -> count("/conversations/17/messages") == 3);
+            assertEquals(1, count("/conversations/17"));
+        }
+    }
+
+    @Test public void galleryAccessLossHidesRetryButServiceFailureAllowsIt() {
+        for (int status : new int[]{403, 503}) {
+            galleryStatus = status;
+            try (ActivityScenario<ChatConversationActivity> screen = room(true)) {
+                clickWhenReady(screen, R.id.chatMenuButton);
+                onView(withText(R.string.shared_files)).inRoot(isPlatformPopup()).perform(click());
+                await(() -> {
+                    boolean[] rendered = {false};
+                    screen.onActivity(host -> {
+                        var gallery = host.getSupportFragmentManager().findFragmentByTag("media.gallery");
+                        if (gallery == null || gallery.getView() == null) return;
+                        View root = gallery.requireView();
+                        android.widget.TextView empty = root.findViewById(R.id.mediaFileEmpty);
+                        rendered[0] = empty.isShown() && empty.getText().toString().equals(host.getString(
+                                status == 403 ? R.string.media_gallery_denied : R.string.media_file_load_failed))
+                                && root.findViewById(R.id.mediaFileMore).isShown() == (status == 503);
+                    });
+                    return rendered[0];
+                });
+            }
         }
     }
 
@@ -343,6 +405,11 @@ public class ChatNavigationTest {
             body = "{\"conversationId\":\"" + (group ? "24" : "17") + "\",\"name\":\""
                     + (group ? "Team" : "Linh") + "\",\"type\":\"" + (group ? "GROUP" : "DIRECT")
                     + "\",\"members\":[{\"userId\":\"2\"},{\"userId\":\"3\"}]}";
+        } else if (path.endsWith("/messages") && failNextSync) {
+            failNextSync = false;
+            code = 503;
+        } else if (path.endsWith("/attachments") && galleryStatus != 0) {
+            code = galleryStatus;
         } else if (!path.endsWith("/messages") && !path.endsWith("/attachments")) {
             throw new IOException("Unexpected endpoint");
         }

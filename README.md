@@ -196,8 +196,7 @@ Mở **thư mục gốc ChatApp** trong Android Studio. [settings.gradle.kts](se
 
 1. Dùng reverse proxy có chứng chỉ HTTPS được Android tin cậy. Chuyển tiếp `/api/v1/*` và WebSocket Upgrade tại `/ws` tới `127.0.0.1:8080`, giữ header `Authorization` và chặn `/internal/*`. [ChatData](mobile/app/src/main/java/com/example/chatapp/chat/ChatData.java) yêu cầu HTTPS.
 2. Đặt `BACKEND_ORIGIN` trong [Constants.java](mobile/app/src/main/java/com/example/chatapp/core/utils/Constants.java) thành địa chỉ mới, ví dụ `https://chat.example.org`, không kèm `/api/v1`.
-3. Trong [LoginApi.java](mobile/app/src/main/java/com/example/chatapp/auth/LoginApi.java), đổi cùng tên miền cho `URL` và `LOGOUT_URL`, giữ nguyên các đường dẫn `/api/v1/auth/login` và `/api/v1/auth/logout`.
-4. Đồng bộ Gradle, chọn thiết bị rồi bấm **Run** hoặc dùng lệnh sau khi đã kết nối một thiết bị qua ADB.
+3. Đồng bộ Gradle, chọn thiết bị rồi bấm **Run** hoặc dùng lệnh sau khi đã kết nối một thiết bị qua ADB.
 
 ```powershell
 .\gradlew.bat :app:installDebug
@@ -206,6 +205,10 @@ Mở **thư mục gốc ChatApp** trong Android Studio. [settings.gradle.kts](se
 Chỉ cần tạo APK thì chạy `.\gradlew.bat :app:assembleDebug`. Tệp kết quả nằm ở `mobile/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### 4. Kiểm tra bằng hai tài khoản
+
+- Tên hiển thị và tên nhóm giới hạn 100 điểm mã Unicode. Khi vô hiệu hóa, người dùng phải chuyển quyền các nhóm đang sở hữu hoặc rời nhóm chỉ còn mình để đóng nhóm. Máy chủ thu hồi mọi phiên, xóa tiểu sử và gỡ liên kết ảnh hồ sơ, vẫn giữ bản ghi tài khoản và lịch sử tin nhắn.
+- Tab Nhóm gọi `GET /api/v1/conversations?type=GROUP&limit=50`. Con trỏ chỉ dùng lại với cùng bộ lọc. Khi mở hội thoại, kết nối lại hoặc thay đổi thành viên, ứng dụng tải thông tin thành viên. Các lần đồng bộ tin khác chỉ cần trang lịch sử đã kiểm tra quyền.
+- Gửi lại tin cá nhân phải còn quyền liên lạc và khớp nội dung, loại, tin được trả lời và trạng thái chuyển tiếp. Chỉ tải lại tệp ghi âm khi máy chủ báo `VOICE_UPLOAD_MISSING`. Nếu chưa rõ kết quả, giữ cả mã tệp và mã tin khi thử lại.
 
 | Thao tác | Kết quả cần thấy |
 | --- | --- |
@@ -231,11 +234,13 @@ Compose chạy MySQL và backend. Các dịch vụ dưới đây cần cấu hì
 <summary><strong>AI · Quyền riêng tư và cách thử gợi ý trả lời</strong></summary>
 
 1. Gọi `GET /api/v1/ai/settings` với Bearer token để xem cấu hình. Thử viết lại một bản nháp không chứa dữ liệu riêng tư để kiểm tra kết nối với nhà cung cấp.
-2. Người yêu cầu bật AI. Người gửi tin cần bật AI và cho phép chia sẻ nội dung của mình. [AiContextRepository](backend/src/main/java/com/example/chatapp/ai/repository/AiContextRepository.java) kiểm tra tư cách thành viên và quyền chia sẻ trước khi chọn ngữ cảnh.
+2. Người yêu cầu bật AI. Tác giả phải cho phép chia sẻ nội dung của mình. Hai lựa chọn độc lập và mặc định đều tắt. [AiContextRepository](backend/src/main/java/com/example/chatapp/ai/repository/AiContextRepository.java) kiểm tra tư cách thành viên và quyền chia sẻ trước khi chọn ngữ cảnh.
 3. Gửi một câu hỏi bằng văn bản, chọn **Gợi ý trả lời** rồi chọn một câu. Gợi ý nằm trong bản nháp tới khi người dùng bấm gửi.
 4. Thử lại với ảnh, ghi âm, tin chuyển tiếp hoặc tin chưa được phép chia sẻ. Hệ thống không tự thay bằng một tin cũ hơn.
 
-`POST /api/v1/conversations/{id}/ai/replies` có thể trả `AI_CONTEXT_EMPTY` khi tin đích không đủ điều kiện, `AI_CONSENT_REQUIRED` khi thiếu sự đồng ý hoặc `AI_ACCESS_DENIED` khi không được đọc nội dung. Tóm tắt theo ngày dùng giờ Việt Nam (UTC+7), từ 00:00 ngày đầu đến trước 00:00 ngày sau ngày cuối.
+`POST /api/v1/conversations/{id}/ai/replies` yêu cầu `messageId` và có thể trả `AI_CONTEXT_EMPTY` khi tin đích không đủ điều kiện, `AI_CONSENT_REQUIRED` khi thiếu sự đồng ý hoặc `AI_ACCESS_DENIED` khi không được đọc nội dung. Tóm tắt theo ngày dùng giờ Việt Nam (UTC+7), từ 00:00 ngày đầu đến trước 00:00 ngày sau ngày cuối.
+
+Khi lưu bằng `PUT /api/v1/ai/settings`, gửi `expectedRevision` bằng `revision` vừa đọc, dùng 0 nếu chưa có bản ghi. Khi nhận 409 `AI_SETTINGS_CHANGED`, tải lại cài đặt và chờ người dùng xác nhận. Các bản Android cũ thiếu trường này cần được cập nhật cùng backend.
 
 Để tắt riêng gợi ý, đặt `AI_SMART_REPLY_ENABLED=false`. Để tắt toàn bộ AI, đặt `AI_ENABLED=false` rồi áp dụng lại cấu hình. Có thể giữ nguyên bảng tùy chọn.
 
@@ -244,6 +249,7 @@ Compose chạy MySQL và backend. Các dịch vụ dưới đây cần cấu hì
 <details>
 <summary><strong>Cuộc gọi và thông báo · Các trường hợp cần thử trên thiết bị</strong></summary>
 
+- Với cuộc gọi thoại trực tiếp, chỉ phiên khởi tạo được hủy khi đang đổ chuông. Sau khi nhận, chỉ phiên khởi tạo và phiên nhận được gác máy. Video cá nhân kiểm tra lại quan hệ bạn bè khi nhận lời mời. Hủy kết bạn không tự ngắt cuộc gọi đã kết nối.
 - Thoại 1–1 dùng `/api/v1/calls`. Video 1–1 giữa bạn bè và cuộc gọi nhóm dùng `/api/v1/call-rooms`. Mỗi máy kết nối WebRTC tới từng người còn lại trong phòng.
 - WebSocket chuyển các sự kiện `room.incoming`, `room.changed` và `room.signal`. Khi FCM được bật, [IncomingPush](backend/src/main/java/com/example/chatapp/call/service/IncomingPush.java) cũng gửi thông báo mời vào phòng và tắt chuông. Lời mời có hiệu lực 30 giây.
 - Thử thêm người thứ ba, chuyển camera, tắt mic, từ chối, mất mạng và để người khởi tạo rời trước. Với phòng gọi, xoay màn hình giữ phiên, đưa ứng dụng xuống nền sẽ rời phòng và giải phóng camera, mic.
@@ -274,6 +280,7 @@ Một số bài kiểm thử Android đối chiếu trực tiếp tên miền m�
 | Bộ test | Cấu hình |
 | --- | --- |
 | Chat, Media, Call, WebSocket và dịch | `CHAT_SEND_TEST_DB_URL`, `CHAT_SEND_TEST_DB_USER`, `CHAT_SEND_TEST_DB_PASSWORD`. Thêm `MEDIA_TOOLS_TEST=true` để chạy ca dùng FFmpeg thật. |
+| Danh sách nhóm và đồng bộ tin | Thêm `CHAT_DIRECTORY_BENCHMARK=true` cho `ConversationMySqlTest` trên MySQL thử nghiệm riêng. Ca đo tạo 999 hội thoại cá nhân và một nhóm, so sánh số lần gọi service cùng số byte JSON, sau đó đo phần lịch sử và thông tin thành viên trong nhóm 256 người. |
 | AI | `AI_TEST_DB_URL=jdbc:mysql://127.0.0.1:3306/chat_app?connectionTimeZone=UTC`, `AI_TEST_DB_USER`, `AI_TEST_DB_PASSWORD`. Dùng tiến trình MySQL riêng trên máy thử vì tên schema trùng với tên mặc định. Bật `AI_TEST_BENCHMARK=true` để chạy thêm benchmark. Bộ test dùng provider cục bộ, không cần khóa thật. |
 | DIRECT cũ | `DIRECT_CHAT_TEST_DB_URL`, `DIRECT_CHAT_TEST_DB_USER`, `DIRECT_CHAT_TEST_DB_PASSWORD` với schema riêng. |
 | Nhóm và bạn bè | `GROUP_TEST_PORT`, `GROUP_TEST_USER`, `GROUP_TEST_PASSWORD` với `chat_group_test` trên 127.0.0.1. |
@@ -281,6 +288,16 @@ Một số bài kiểm thử Android đối chiếu trực tiếp tên miền m�
 | Tải demo | Chạy riêng `mvn -Dtest=BackendDemoLoadIT test` với `CHAT_LOAD_TEST_DB_URL=jdbc:mysql://127.0.0.1:3306/chat_load_test?connectionTimeZone=UTC`. Cần schema thử nghiệm mới, trống, và `DB_USER`, `DB_PASSWORD` của MySQL thử nghiệm. |
 
 Đặt `OTP_SMTP_HOST=false`, để trống `FCM_SERVICE_ACCOUNT` và `TRANSLATION_URL` khi chạy bộ test cục bộ. Các ca mô phỏng không kiểm chứng khả năng giao thư, giao push hay kết nối TURN ngoài mạng.
+
+Một lượt đo `ConversationMySqlTest` với MySQL 8.4 cục bộ, mỗi tài khoản thử có một nhóm, các hội thoại còn lại là cá nhân. Hai cách đọc dùng cùng dữ liệu, mỗi trang tối đa 50 dòng. Thời gian gồm gọi service và chuyển kết quả thành JSON, chưa tính mạng hoặc hiển thị trên Android.
+
+| Tổng hội thoại | Lượt gọi, tải hết → lọc nhóm | Byte JSON, tải hết → lọc nhóm | Thời gian, tải hết → lọc nhóm |
+| ---: | ---: | ---: | ---: |
+| 10 | 1 → 1 | 1.712 → 209 | 33 → 25 ms |
+| 100 | 2 → 1 | 16.938 → 209 | 88 → 31 ms |
+| 1.000 | 20 → 1 | 171.343 → 209 | 1.183 → 33 ms |
+
+Trong nhóm 256 người, 10 lần đồng bộ sau khi mỗi lần có một tin mới trả tổng cộng 4.150 byte lịch sử. Khi thành viên không đổi và kết nối ổn định, bỏ 10 lượt đọc chi tiết nhóm giúp tránh tải thêm 226.400 byte JSON.
 
 `BackendDemoLoadIT` tạo 500 người dùng, mỗi người một phiên và một WebSocket, chia vào hai nhóm, mỗi nhóm 30 tin văn bản. Sau 30 lượt đọc làm nóng, test lên lịch 50 lượt đọc mỗi giây trong 30 giây, xen kẽ danh sách hội thoại với lịch sử 30 tin. Các dòng `DEMO` ghi số kết nối còn mở, số lượt đọc, số lỗi server và p95 đo phía client qua HTTP loopback. Cần đo riêng HTTPS qua mạng, dữ liệu lớn, upload, số liệu JVM, Hikari, I/O và các dịch vụ ngoài trên máy triển khai.
 
@@ -293,7 +310,7 @@ Một số bài kiểm thử Android đối chiếu trực tiếp tên miền m�
 | Hiện tượng | Kiểm tra trước |
 | --- | --- |
 | Backend không chuyển sang `healthy` | Xem `docker compose logs --tail=100 mysql backend`. Kiểm tra mật khẩu, khóa Base64, schema và quyền ghi `uploads`. |
-| Đăng nhập được nhưng không tải được hội thoại | So sánh tên miền trong `LoginApi` và `Constants`, kiểm tra chứng chỉ HTTPS và header `Authorization`. |
+| Đăng nhập được nhưng không tải được hội thoại | Kiểm tra BACKEND_ORIGIN, chứng chỉ HTTPS và header `Authorization`. |
 | Chỉ thấy tin mới sau khi mở lại hội thoại | Kiểm tra proxy có chuyển tiếp WebSocket Upgrade ở `/ws` và giữ Bearer token khi bắt tay. |
 | Không nhận OTP hoặc không gọi được | Kiểm tra SMTP cho OTP và `/api/v1/webrtc/ice-servers` cho cuộc gọi. Trạng thái `healthy` chỉ kiểm tra MySQL và kho tệp. |
 

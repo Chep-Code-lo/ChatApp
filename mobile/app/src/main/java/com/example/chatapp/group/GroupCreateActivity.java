@@ -39,6 +39,7 @@ public class GroupCreateActivity extends GroupActivity {
         screen(R.layout.group_activity_create, R.string.group_ui_create);
         nameInput = findViewById(R.id.groupNameInput);
         nameLayout = findViewById(R.id.groupNameLayout);
+        nameLayout.setLengthCounter(value -> Character.codePointCount(value, 0, value.length()));
         search = findViewById(R.id.groupCreateSearchInput);
         search.setHint(R.string.group_ui_find_friend_name);
         chips = findViewById(R.id.groupSelectedChips);
@@ -56,7 +57,7 @@ public class GroupCreateActivity extends GroupActivity {
         });
         nameInput.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { nameLayout.setError(null); }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { nameLayout.setError(null); updateSubmit(); }
             @Override public void afterTextChanged(Editable s) { }
         });
         submit.setEnabled(false);
@@ -110,11 +111,19 @@ public class GroupCreateActivity extends GroupActivity {
         empty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
+    private void updateSubmit() {
+        submit.setEnabled(ready && !creating && adapter.selection().size() >= 2
+                && GroupNameEditor.valid(nameInput.getText().toString().strip()));
+    }
+
     private void renderSelection() {
         List<Long> selected = adapter.selection();
-        ((TextView) findViewById(R.id.groupSelectedCount)).setText(getString(R.string.group_ui_selected_count, selected.size()));
-        submit.setText(getString(R.string.group_ui_create_count, selected.size() + 1));
-        submit.setEnabled(ready && !creating);
+        int friends = selected.size();
+        String summary = getString(R.string.group_people_total, friends, friends + 1);
+        if (friends < 2) summary += "\n" + getString(R.string.group_people_needed, 2 - friends);
+        ((TextView) findViewById(R.id.groupSelectedCount)).setText(summary);
+        submit.setText(R.string.group_ui_create);
+        updateSubmit();
         chips.removeAllViews();
         for (long id : selected) {
             String name = adapter.name(id);

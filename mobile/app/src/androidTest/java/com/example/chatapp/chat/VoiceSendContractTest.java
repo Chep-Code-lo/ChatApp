@@ -77,6 +77,22 @@ public class VoiceSendContractTest {
         }
     }
 
+    @Test public void confirmedMissingUploadCanBeReplacedWithoutChangingClientId() throws Exception {
+        String saved = sharedAck().toString();
+        ChatData data = offline(chain -> {
+            Request request = chain.request();
+            if (FILES.equals(request.url().encodedPath())) return reply(request, 201, VOICE);
+            return paths.size() == 2
+                    ? reply(request, 404, "{\"error\":{\"code\":\"VOICE_UPLOAD_MISSING\"}}")
+                    : reply(request, 200, saved);
+        });
+        assertEquals(404, assertThrows(ChatData.ApiError.class, () -> send(data, true)).status);
+        assertEquals("61", send(data, true).getString("messageId"));
+        assertEquals(List.of(FILES, MESSAGES, FILES, MESSAGES), paths);
+        assertEquals(new JSONObject(bodies.get(1)).getString("clientMessageId"),
+                new JSONObject(bodies.get(3)).getString("clientMessageId"));
+    }
+
     @Test public void sessionChangeDuringUploadStopsBeforeMessagePost() {
         ChatData data = offline(chain -> {
             active = false;

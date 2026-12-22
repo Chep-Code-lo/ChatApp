@@ -184,4 +184,22 @@ public class ChatHistoryStateTest {
         state.finishRead(true);
         assertEquals(0, state.beginRead(60));
     }
+
+    @Test public void retryKeepsCursorAndDetailUntilForwardSyncSucceeds() {
+        ChatHistoryState state = new ChatHistoryState();
+        assertTrue(state.takeDetail(false));
+        state.applyPage(false, 40, null, "40");
+        assertFalse(state.takeDetail(false));
+        state.invalidateDetail();
+        assertEquals(1000, state.syncFailed(state.takeDetail(false)));
+        state.applyPage(true, 20, null, null);
+        assertTrue(state.needsRetry());
+        assertEquals("40", state.after());
+        assertEquals(40, state.beginRead(90));
+        assertTrue(state.takeDetail(false));
+        assertEquals(2000, state.syncFailed(false));
+        state.applyPage(false, 90, null, "90");
+        assertFalse(state.needsRetry());
+        assertEquals("90", state.after());
+    }
 }

@@ -13,14 +13,14 @@ public final class AiDto {
     public enum Scope { UNREAD, LAST_N, TODAY, DATE_RANGE, RELATED_TO_ME }
 
     public record SettingsChange(@NotNull Boolean enabled, @NotNull Boolean shareContent,
-                                 @NotBlank @Size(max = 35) String language) {}
+                                 @NotBlank @Size(max = 35) String language, @NotNull @PositiveOrZero Long expectedRevision) {}
     public record Settings(boolean enabled, boolean shareContent, String language, long revision,
                            boolean available, List<String> languages, List<String> features) {}
     @com.fasterxml.jackson.annotation.JsonIgnoreProperties("targetLanguage") // Older clients sent AUTO for every edit.
     public record Rewrite(@NotBlank @Size(max = 4000) String text, @NotNull Mode mode,
                           Boolean refresh) {}
     public record Written(String result, Mode mode, boolean cached) {}
-    public record Replies(@Positive Long messageId, @Size(max = 35) String language, Boolean refresh) {}
+    public record Replies(@NotNull @Positive Long messageId, @Size(max = 35) String language, Boolean refresh) {}
     public record Suggestion(String text, String tone) {}
     public record Suggestions(List<Suggestion> suggestions, boolean cached) {}
     public record Summarize(Scope scope, @Min(1) @Max(10000) Integer limit, @Size(max = 35) String language,

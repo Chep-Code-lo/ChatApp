@@ -152,6 +152,8 @@ final class ChatReactions {
     // Remember the exact opaque cursor pair used to obtain each visible history page.
     private static final class Page {
         final String before, after;
+        boolean dirty, loading;
+        final Set<Long> ids = new HashSet<>();
         Page(String before, String after) {
             this.before = before;
             this.after = after;
@@ -161,30 +163,39 @@ final class ChatReactions {
     void remember(List<JSONObject> messages, String before, String after, long version) {
         Page page = new Page(before, after);
         for (JSONObject item : messages) {
-            pages.put(ChatData.id(item, "messageId"), page);
+            long id = ChatData.id(item, "messageId");
+            page.ids.add(id);
+            pages.put(id, page);
             adapter.updateReactions(item, version);
         }
     }
 
     void reconnect(RecyclerView list) {
+        for (Page page : pages.values()) page.dirty = true;
+        visible(list);
+        if (people != null) people.invalidate();
+    }
+
+    void visible(RecyclerView list) {
         LinearLayoutManager layout = (LinearLayoutManager) list.getLayoutManager();
         if (!active() || layout == null) return;
-        Map<Page, Set<Long>> visible = new HashMap<>();
+        Set<Page> visible = new HashSet<>();
         int last = layout.findLastVisibleItemPosition();
         for (int i = layout.findFirstVisibleItemPosition(); i >= 0 && i <= last; i++) {
             long id = adapter.messageIdAt(i);
-            if (id > 0) visible.computeIfAbsent(pages.get(id), key -> new HashSet<>()).add(id);
+            Page page = pages.get(id);
+            if (page != null && page.dirty && !page.loading) visible.add(page);
         }
+        if (visible.isEmpty()) return;
         long version = adapter.nextReactionVersion();
-        visible.forEach((page, missing) -> {
-            if (page == null) {
-                // Created over the socket before the first REST receipt.
-                for (long id : missing) reload(id, version, false);
-                return;
-            }
+        visible.forEach(page -> {
+            page.dirty = false;
+            page.loading = true;
+            Set<Long> missing = new HashSet<>(page.ids);
             host.run(() -> new ChatHistoryPage(null, conversation,
                     host.session.data.getMessages(conversation, page.before, page.after), page.after != null),
                     result -> {
+                        page.loading = false;
                         for (JSONObject item : result.messages) {
                             long id = ChatData.id(item, "messageId");
                             missing.remove(id);
@@ -192,9 +203,12 @@ final class ChatReactions {
                         }
                         // New arrivals can push the oldest visible rows out of the first page.
                         if (active()) for (long id : missing) reload(id, version, false);
-                    }, () -> { /* Leave the last good snapshot intact until the next sync. */ });
+                        if (page.dirty) visible(list);
+                    }, () -> {
+                        page.loading = false;
+                        page.dirty = true;
+                    });
         });
-        if (people != null) people.invalidate();
     }
 
     void inspect(long id) {

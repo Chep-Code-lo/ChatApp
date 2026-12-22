@@ -36,6 +36,7 @@ class GroupMySqlTest {
     @Autowired com.example.chatapp.call.service.RoomService rooms;
     @Autowired com.example.chatapp.call.service.CallService voiceCalls;
     @Autowired GroupService groups;
+    @Autowired com.example.chatapp.auth.service.PasswordService passwords;
     @Autowired ContactService contacts;
     @Autowired JdbcTemplate db;
     @Autowired TransactionTemplate tx;
@@ -56,9 +57,9 @@ class GroupMySqlTest {
     void directVoiceAndVideoShareHistoryAndSignalsStayInTheSelectedSession() {
         var ids = users(3);
         long a = ids.getFirst(), b = ids.get(1);
-        var caller = new com.example.chatapp.common.security.CurrentUser(a, java.util.UUID.randomUUID());
-        var peer = new com.example.chatapp.common.security.CurrentUser(b, java.util.UUID.randomUUID());
-        var secondDevice = new com.example.chatapp.common.security.CurrentUser(b, java.util.UUID.randomUUID());
+        var caller = session(a);
+        var peer = session(b);
+        var secondDevice = session(b);
         db.update("INSERT INTO conversations(type,created_by) VALUES ('DIRECT',?)",a);
         long chat = db.queryForObject("SELECT id FROM conversations WHERE created_by=?", Long.class,a);
         db.update("INSERT INTO conversation_members(conversation_id,user_id) VALUES (?,?),(?,?)",chat,a,chat,b);
@@ -66,12 +67,22 @@ class GroupMySqlTest {
         assertStatus(HttpStatus.NOT_FOUND, () -> rooms.start(caller,chat,"VIDEO",java.util.UUID.randomUUID()));
         contacts.respond(b,contacts.request(a,b).requestId(),Status.ACCEPTED);
         var audio = voiceCalls.create(caller,b,java.util.UUID.randomUUID());
-        voiceCalls.change(peer,audio.call().id(),com.example.chatapp.call.service.CallService.Action.REJECT);
+        var otherCaller = session(a);
+        assertStatus(HttpStatus.CONFLICT, () -> voiceCalls.change(otherCaller, audio.call().id(),
+                com.example.chatapp.call.service.CallService.Action.CANCEL));
+        voiceCalls.change(peer, audio.call().id(), com.example.chatapp.call.service.CallService.Action.ACCEPT);
+        assertStatus(HttpStatus.CONFLICT, () -> voiceCalls.change(secondDevice, audio.call().id(),
+                com.example.chatapp.call.service.CallService.Action.END));
+        voiceCalls.change(peer, audio.call().id(), com.example.chatapp.call.service.CallService.Action.END);
         var first = rooms.start(caller,chat,"VIDEO",java.util.UUID.randomUUID());
         long id = Long.parseLong(first.roomId());
         assertStatus(HttpStatus.CONFLICT, () -> voiceCalls.create(caller,b,java.util.UUID.randomUUID()));
         var offer = new com.example.chatapp.call.service.RoomService.Signal(b,"OFFER","test-sdp");
         assertStatus(HttpStatus.NOT_FOUND, () -> rooms.signal(caller,id,offer));
+        contacts.unfriend(a, b);
+        assertStatus(HttpStatus.NOT_FOUND, () -> rooms.change(peer, id, "join"));
+        assertStatus(HttpStatus.NOT_FOUND, () -> rooms.start(peer, chat, "VIDEO", java.util.UUID.randomUUID()));
+        contacts.respond(b, contacts.request(a,b).requestId(), Status.ACCEPTED);
         rooms.change(peer,id,"join");
         assertThat(rooms.detail(secondDevice,id).selected()).isFalse();
         assertStatus(HttpStatus.CONFLICT, () -> rooms.change(secondDevice,id,"leave"));
@@ -171,6 +182,9 @@ class GroupMySqlTest {
         long sender = ids.getFirst(), receiver = ids.getLast();
         long first = contacts.request(sender, receiver).requestId();
         assertThat(contacts.respond(receiver, first, Status.REJECTED).status()).isEqualTo(Status.REJECTED);
+        assertThat(events.stream(Delivery.class).filter(d -> d.recipients().contains(sender))
+                .map(d -> (Object) d.event().data())).containsExactly(java.util.Map.of("requestId", Long.toString(first)));
+        assertThat(contacts.activity(sender, "all", 0, null, 10).items()).isEmpty();
         assertStatus(HttpStatus.CONFLICT, () -> contacts.respond(sender, first, Status.CANCELLED));
         long second = contacts.request(sender, receiver).requestId();
         assertThat(contacts.respond(sender, second, Status.CANCELLED).status()).isEqualTo(Status.CANCELLED);
@@ -241,6 +255,39 @@ class GroupMySqlTest {
         assertThat(groups.detail(c, group).group().role()).isEqualTo(Role.OWNER);
         for (long id : List.of(a, b, e, c)) groups.leave(id, group);
         assertThat(db.queryForObject("SELECT status FROM conversations WHERE id=?", String.class, group)).isEqualTo("CLOSED");
+    }
+
+    @Test
+    void transferAndDeactivationSerializeOnRecipient() throws Exception {
+        var ids = users(3);
+        long owner = ids.getFirst(), target = ids.get(1);
+        for (long id : ids.subList(1, 3))
+            contacts.respond(id, contacts.request(owner, id).requestId(), Status.ACCEPTED);
+        long group = groups.create(owner, "Transfer", ids.subList(1, 3), null).conversationId();
+        var encoder = new org.springframework.security.crypto.argon2.Argon2PasswordEncoder(16, 32, 1, 65536, 3);
+        String password = "DemoPass123";
+        db.update("UPDATE users SET password_hash=? WHERE id IN (?,?)", encoder.encode(password), owner, target);
+        var first = session(owner);
+        var second = session(target);
+        assertStatus(HttpStatus.CONFLICT, () -> passwords.deactivate(first, password));
+        var outcome = race(() -> groups.transferOwnership(owner, group, target), () -> {
+            passwords.deactivate(second, password);
+            return null;
+        });
+        assertThat(outcome).containsOnlyOnce("OK").containsAnyOf("OWNER_MUST_TRANSFER", "VALIDATION_ERROR");
+        assertThat(db.queryForObject("""
+                SELECT COUNT(*) FROM conversation_members m JOIN users u ON u.id=m.user_id
+                WHERE m.conversation_id=? AND m.role='OWNER' AND m.left_at IS NULL AND u.status='ACTIVE'
+                """, Integer.class, group)).isEqualTo(1);
+    }
+
+    private com.example.chatapp.common.security.CurrentUser session(long user) {
+        var id = java.util.UUID.randomUUID();
+        db.update("""
+                INSERT INTO auth_sessions(id,user_id,refresh_token_hash,expires_at)
+                VALUES (?,?,SHA2(?,256),UTC_TIMESTAMP(3) + INTERVAL 1 DAY)
+                """, id.toString(), user, id.toString());
+        return new com.example.chatapp.common.security.CurrentUser(user, id);
     }
 
     @Test

@@ -19,6 +19,14 @@ import jakarta.persistence.LockModeType;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
 
+    // Creation, transfer and deactivation all lock the account before the group.
+    @Query(value = """
+            SELECT c.title FROM conversation_members m JOIN conversations c ON c.id=m.conversation_id
+            WHERE m.user_id=:userId AND m.role='OWNER' AND m.left_at IS NULL
+              AND c.type='GROUP' AND c.status='ACTIVE' ORDER BY c.id FOR UPDATE
+            """, nativeQuery = true)
+    List<String> lockOwnedGroupNames(long userId);
+
     interface PublicProfileView {
         Long getId();
         String getDisplayName();

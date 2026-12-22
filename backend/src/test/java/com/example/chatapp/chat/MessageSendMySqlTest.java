@@ -142,9 +142,9 @@ class MessageSendMySqlTest {
         var voice = new Send(UUID.randomUUID(), Type.VOICE, null, null, List.of(Long.toString(file)));
         var image = new Send(UUID.randomUUID(), Type.IMAGE, null, null, List.of(Long.toString(file)));
         var missing = new Send(UUID.randomUUID(), Type.VOICE, null, null, List.of(Long.toString(Long.MAX_VALUE)));
-        assertEquals("NOT_FOUND", assertThrows(ApiException.class,
+        assertEquals("VOICE_UPLOAD_MISSING", assertThrows(ApiException.class,
                 () -> service.send(peer, conversation, voice)).getCode());
-        assertEquals("NOT_FOUND", assertThrows(ApiException.class,
+        assertEquals("VOICE_UPLOAD_MISSING", assertThrows(ApiException.class,
                 () -> service.send(sender, conversation, missing)).getCode());
         assertEquals("VALIDATION_ERROR", assertThrows(ApiException.class,
                 () -> service.send(sender, conversation, image)).getCode());

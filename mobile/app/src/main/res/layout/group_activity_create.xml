@@ -75,7 +75,6 @@
                     android:layout_height="wrap_content"
                     android:imeOptions="actionNext"
                     android:inputType="textCapSentences"
-                    android:maxLength="100"
                     android:minHeight="56dp"
                     android:singleLine="true"
                     android:textAppearance="@style/Text.Luma.Body15" />

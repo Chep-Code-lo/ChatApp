@@ -99,7 +99,7 @@
     <string name="auth_full_name">顯示名稱</string>
     <string name="auth_confirm_password">確認密碼</string>
     <string name="auth_password_hint">密碼需為8到64個字元，至少包含一個字母和一個數字。</string>
-    <string name="auth_register_name_error">顯示名稱不能超過50個字元。</string>
+    <string name="auth_register_name_error">顯示名稱不能超過100個字元。</string>
     <string name="auth_register_submit">建立帳號</string>
     <string name="auth_register_wait_minutes">%1$d分%2$02d秒後重試。</string>
     <string name="auth_profile_title">我的資料</string>
@@ -127,10 +127,10 @@
     <string name="auth_profile_loading">正在載入資料…</string>
     <string name="auth_profile_load_failed">無法載入個人資料。</string>
     <string name="auth_saved">個人資料已儲存。</string>
-    <string name="auth_delete_account">刪除帳號</string>
-    <string name="auth_delete_account_title">要刪除帳號嗎？</string>
-    <string name="auth_delete_account_body">帳號將永久停用，所有裝置都會登出。請輸入目前的密碼以確認。</string>
-    <string name="auth_account_deleted">帳號已刪除。</string>
+    <string name="auth_delete_account">停用帳號</string>
+    <string name="auth_delete_account_title">停用帳號？</string>
+    <string name="auth_delete_account_body">所有裝置將登出，且無法再次登入。資料將保留。請輸入目前密碼以確認。</string>
+    <string name="auth_account_deleted">帳號已停用。</string>
     <string name="auth_photo_options_title">個人頭像</string>
     <string name="auth_take_photo">拍照</string>
     <string name="auth_delete_photo">刪除相片</string>

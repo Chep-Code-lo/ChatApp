@@ -51,7 +51,7 @@ public class AiContextRepository {
     private static final String EXTERNAL = """
              JOIN ai_user_preferences actor ON actor.user_id=:user AND actor.enabled=1
              JOIN ai_user_preferences author ON author.user_id=m.sender_id
-                     AND author.enabled=1 AND author.share_content=1
+                     AND author.share_content=1
              JOIN conversation_members author_member ON author_member.conversation_id=c.id
                      AND author_member.user_id=m.sender_id AND author_member.left_at IS NULL
             """;
@@ -90,17 +90,30 @@ public class AiContextRepository {
     }
 
     @Transactional
-    public Prefs save(long user, boolean enabled, boolean shareContent, String language) {
-        int updated = jdbc.sql("""
-                INSERT INTO ai_user_preferences(user_id,enabled,share_content,language)
-                SELECT :user,:enabled,:share,code FROM languages WHERE code=:language
-                ON DUPLICATE KEY UPDATE enabled=:enabled,share_content=:share,language=:language,revision=revision+1
-                """).param("user", user).param("enabled", enabled).param("share", enabled && shareContent)
-                .param("language", language).update();
-        if (updated == 0) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "AI_UNSUPPORTED_LANGUAGE", "Ngôn ngữ không được hỗ trợ.");
+    public Prefs save(long user, boolean enabled, boolean shareContent, String language, long expectedRevision) {
+        if (expectedRevision == 0) {
+            try {
+                int inserted = jdbc.sql("""
+                        INSERT INTO ai_user_preferences(user_id,enabled,share_content,language)
+                        SELECT ?,?,?,code FROM languages WHERE code=?
+                        """).params(user, enabled, shareContent, language).update();
+                if (inserted == 0) throw new ApiException(HttpStatus.BAD_REQUEST, "AI_UNSUPPORTED_LANGUAGE",
+                        "Ngôn ngữ không được hỗ trợ.");
+            } catch (org.springframework.dao.DuplicateKeyException concurrentInsert) {
+                throw staleSettings();
+            }
+        } else {
+            int updated = jdbc.sql("""
+                    UPDATE ai_user_preferences SET enabled=?,share_content=?,language=?,revision=revision+1
+                    WHERE user_id=? AND revision=?
+                    """).params(enabled, shareContent, language, user, expectedRevision).update();
+            if (updated != 1) throw staleSettings();
         }
         return preferences(user);
+    }
+
+    private static ApiException staleSettings() {
+        return new ApiException(HttpStatus.CONFLICT, "AI_SETTINGS_CHANGED", "Cài đặt đã thay đổi. Hãy tải lại.");
     }
 
     public Window recent(long user, long chat, Long anchor, int limit) {

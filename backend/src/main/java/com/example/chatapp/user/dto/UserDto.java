@@ -35,7 +35,7 @@ public final class UserDto {
     }
 
     public static final class UpdateProfileRequest {
-        @CodePointLength(min = 1, max = 50)
+        @CodePointLength(min = 1, max = 100)
         private String displayName;
 
         @CodePointLength(max = 200)

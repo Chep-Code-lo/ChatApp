@@ -99,7 +99,7 @@ public class User {
     }
 
     public void rename(String name) {
-        if (name == null || name.isBlank() || name.codePointCount(0, name.length()) > 50) {
+        if (name == null || name.isBlank() || name.codePointCount(0, name.length()) > 100) {
             throw new IllegalArgumentException("Tên hiển thị không hợp lệ.");
         }
         displayName = name;

@@ -34,7 +34,13 @@ public class OtpActivity extends AppCompatActivity {
     private RegistrationFlow flow;
     private long verifyAt;
     private boolean locked;
+    private int resendError;
     private final Runnable tick = this::renderTime;
+
+    public static boolean canResume(Intent intent) {
+        return intent != null && OtpChallenge.Purpose.REGISTER.name().equals(intent.getStringExtra(PURPOSE))
+                && intent.getLongExtra(EXPIRY, 0) > System.currentTimeMillis();
+    }
 
     public static Intent intent(Context context, OtpChallenge challenge) {
         return new Intent(context, OtpActivity.class)
@@ -69,11 +75,13 @@ public class OtpActivity extends AppCompatActivity {
                     source.getLong(EXPIRY, -1), source.getLong(RESEND, -1));
             verifyAt = source.getLong("otp.verifyAt");
             locked = source.getBoolean("otp.locked");
+            resendError = source.getInt("otp.resendError");
         } catch (IllegalArgumentException invalid) {
             disable(R.string.auth_otp_missing);
             return;
         }
         boolean register = challenge.purpose == OtpChallenge.Purpose.REGISTER;
+        if (register) setResult(RESULT_CANCELED, intent(this, challenge));
         ((TextView) findViewById(R.id.authOtpTitle)).setText(register
                 ? R.string.auth_otp_register : R.string.auth_otp_reset);
         ((TextView) findViewById(R.id.authOtpHint)).setText(register
@@ -97,6 +105,7 @@ public class OtpActivity extends AppCompatActivity {
         resend.setOnClickListener(v -> {
             renderTime();
             if (!resend.isEnabled()) return;
+            resendError = 0;
             flow.otp(challenge, null);
             show(R.string.auth_otp_sending);
             renderTime();
@@ -111,6 +120,7 @@ public class OtpActivity extends AppCompatActivity {
             state.putLong(RESEND, challenge.resendAt);
             state.putLong("otp.verifyAt", verifyAt);
             state.putBoolean("otp.locked", locked);
+            state.putInt("otp.resendError", resendError);
         }
         super.onSaveInstanceState(state);
     }
@@ -119,6 +129,7 @@ public class OtpActivity extends AppCompatActivity {
         if (reply == null || isFinishing()) return;
         flow.consume();
         long now = System.currentTimeMillis();
+        resendError = reply.action == RegistrationFlow.Action.RESEND ? reply.message : 0;
         if (reply.message != 0) {
             if (reply.message == R.string.auth_otp_locked) locked = true;
             if (reply.message == R.string.auth_otp_expired)
@@ -136,6 +147,7 @@ public class OtpActivity extends AppCompatActivity {
         code.getText().clear();
         if (reply.action == RegistrationFlow.Action.RESEND) {
             challenge = reply.challenge;
+            if (challenge.purpose == OtpChallenge.Purpose.REGISTER) setResult(RESULT_CANCELED, intent(this, challenge));
             verifyAt = 0;
             show(R.string.auth_otp_sent);
             renderTime();
@@ -173,7 +185,9 @@ public class OtpActivity extends AppCompatActivity {
         resend.setText(seconds == 0 ? getString(R.string.auth_otp_resend)
                 : QuantityText.format(getResources(), R.plurals.auth_otp_wait, seconds));
         if (busy) return;
-        if (expired) {
+        if (resendError != 0) {
+            show(resendError);
+        } else if (expired) {
             show(R.string.auth_otp_expired);
         } else if (verifyAt > now) {
             status.setText(QuantityText.format(getResources(), R.plurals.auth_request_wait, (verifyAt - now + 999) / 1000));

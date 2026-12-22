@@ -43,10 +43,9 @@ final class ChatAi {
         host.findViewById(R.id.chatAiMenu).setOnClickListener(v -> menu());
         host.findViewById(R.id.chatAiWrite).setOnClickListener(v -> writing.menu());
         // Reserve room for the title on compact displays. Keep every toolbar action reachable.
-        View actions = host.findViewById(R.id.chatToolbarActions);
-        int touch = host.getResources().getDimensionPixelSize(R.dimen.luma_touch_target);
         int width = host.getResources().getConfiguration().screenWidthDp;
-        if (width < 420) actions.getLayoutParams().width = width < 355 ? 3 * touch : 4 * touch;
+        if (width < 420) host.findViewById(R.id.chatVideoButton).setVisibility(View.GONE);
+        if (width < 355) host.findViewById(R.id.chatCallButton).setVisibility(View.GONE);
     }
 
     void page(int title) {

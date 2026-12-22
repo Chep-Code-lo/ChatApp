@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">การตั้งค่า AI เปลี่ยนไปในอุปกรณ์อื่น โปรดตรวจสอบก่อนบันทึก</string>
+    <string name="auth_camera_permission">อนุญาตให้ใช้กล้องหรือเลือกรูปจากแกลเลอรี</string>
+    <string name="auth_owner_transfer">โอนสิทธิ์เจ้าของกลุ่มก่อน หากเหลือคุณคนเดียว ให้ออกจากกลุ่มเพื่อปิดกลุ่ม</string>
+    <string name="auth_continue">ยืนยันต่อ</string>
+    <string name="auth_resume_register">ลงทะเบียนอีกครั้งด้วยเบอร์โทร อีเมล และรหัสผ่านเดิมเพื่อรับรหัสใหม่</string>
+    <string name="social_new">มีการแจ้งเตือนที่ยังไม่ได้อ่าน</string>
+    <string name="social_seen">อ่านการแจ้งเตือนทั้งหมดแล้ว</string>
+    <string name="rtc_camera_only">อนุญาตให้ใช้กล้องเพื่อวิดีโอคอล</string>
+    <string name="group_people_total">เลือกเพื่อน %1$d คน · สมาชิกทั้งหมด %2$d คน</string>
+    <string name="group_people_needed">เลือกเพื่อนอีก %1$d คน</string>
+    <string name="shared_files">ไฟล์</string>
+    <string name="shared_images">รูปภาพ</string>
+    <string name="shared_links">ลิงก์</string>
+    <string name="shared_older">ดูข้อความก่อนหน้า</string>
+    <string name="shared_none">ยังไม่มีลิงก์ในแชทนี้</string>
+    <string name="shared_partial">ไม่พบลิงก์ในข้อความที่โหลด</string>
+    <string name="shared_error">ไม่สามารถโหลดลิงก์ได้</string>
+    <string name="shared_no_browser">ไม่สามารถเปิดลิงก์ในอุปกรณ์นี้ได้</string>
+    <string name="links_heading">ลิงก์ที่แชร์</string>
+    <string name="links_search">ค้นหาโดเมนหรือเส้นทาง</string>
+    <string name="links_count">โหลดแล้ว %1$d ลิงก์</string>
+    <string name="links_filtered">พบ %1$d จาก %2$d ลิงก์ที่โหลด</string>
+    <string name="links_missing">ไม่พบลิงก์ที่ตรงกัน</string>
+</resources>

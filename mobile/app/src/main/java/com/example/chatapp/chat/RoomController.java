@@ -22,7 +22,7 @@ public final class RoomController extends ViewModel {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Map<Long,DirectVoicePeer> peers = new HashMap<>();
     private final Map<Long,VideoTrack> remote = new HashMap<>();
-    private final Set<Long> ready = new HashSet<>();
+    private final RoomMediaState links = new RoomMediaState();
     private final List<JSONObject> pending = new ArrayList<>();
     private final RoomTiles tiles = new RoomTiles();
     private ChatActivity host() {
@@ -38,6 +38,15 @@ public final class RoomController extends ViewModel {
     private volatile long epoch;
     private long id, connectedSince, lastResponse;
     private boolean joining, consent, video, reported;
+    private final Runnable mediaLost = () -> {
+        if (consent && links.lostAll()) fail(R.string.chat_call_failed);
+    };
+
+    private void checkMedia() {
+        if (!links.lostAll()) main.removeCallbacks(mediaLost);
+        else if (!main.hasCallbacks(mediaLost)) main.postDelayed(mediaLost, 15_000);
+    }
+
     private final Runnable heartbeat = this::ping;
     private final Runnable timeout = () -> finish(false);
     private final Runnable abandoned = () -> finish(true);
@@ -240,7 +249,7 @@ public final class RoomController extends ViewModel {
         if (!consent || !login.isActive()) { finish(false); return; }
         if (SystemClock.elapsedRealtime()-lastResponse > 32_000) { fail(R.string.chat_call_failed); return; }
         main.postDelayed(heartbeat,10_000);
-        change(!ready.isEmpty() && !reported ? "connected" : "heartbeat");
+        change(links.connected() && !reported ? "connected" : "heartbeat");
     }
 
     private void change(String action) {
@@ -296,7 +305,7 @@ public final class RoomController extends ViewModel {
         for (long old : new ArrayList<>(peers.keySet())) {
             if (others.contains(old)) continue;
             remote.remove(old);
-            ready.remove(old);
+            links.remove(old);
             peers.remove(old).close();
         }
         if (host() == null) return;
@@ -308,6 +317,7 @@ public final class RoomController extends ViewModel {
                 peer.open(login.user < user,media.factory,media.microphone,media.video);
             }
             pending.removeIf(this::deliver);
+            checkMedia();
         } catch (RuntimeException error) { fail(R.string.chat_call_failed); }
     }
 
@@ -331,20 +341,24 @@ public final class RoomController extends ViewModel {
             execute(() -> login.data.postShared(ROOT+"/"+room+"/signal",
                     ChatData.object("target",user,"kind",kind,"payload",payload)), ignored -> {}, error -> {
                 if (room == id && peers.containsKey(user) && !"ICE".equals(kind)) {
-                    if (ready.isEmpty()) fail(R.string.chat_call_failed);
+                    if (!links.connected()) media(false);
                     else detail(room);
                 }
             },false);
         }
 
         @Override public void media(boolean connected) {
+            if (!peers.containsKey(user)) return;
             if (connected) {
-                ready.add(user);
+                links.connected(user);
+                checkMedia();
                 if (!reported) change("connected");
             } else {
-                ready.remove(user);
-                if (ready.isEmpty() && peers.size() == 1) fail(R.string.chat_call_failed);
-                else if (host() != null) Toast.makeText(host(),R.string.chat_call_failed,Toast.LENGTH_SHORT).show();
+                if (links.failed(user)) {
+                    DirectVoicePeer peer = peers.get(user);
+                    if (peer != null) peer.recoverRoomMedia(login.user < user);
+                }
+                checkMedia();
             }
         }
 
@@ -443,6 +457,7 @@ public final class RoomController extends ViewModel {
     private void finish(boolean notify) {
         epoch++;
         main.removeCallbacks(heartbeat);
+        main.removeCallbacks(mediaLost);
         main.removeCallbacks(timeout);
         main.removeCallbacks(abandoned);
         if (notify && consent) leave(login,id,"leave");
@@ -453,7 +468,7 @@ public final class RoomController extends ViewModel {
         peers.clear();
         remote.clear();
         pending.clear();
-        ready.clear();
+        links.clear();
         if (media != null) media.close();
         media = null;
         servers = null;

@@ -52,6 +52,7 @@ public final class ChatListActivity extends ChatDirectoryActivity {
         run(() -> get("/friend-activity?limit=1").getJSONArray("items").optJSONObject(0), item -> {
             String seen = getSharedPreferences("social.seen", MODE_PRIVATE).getString(Long.toString(accountId()), "");
             boolean unread = item != null && !seen.equals(GroupFriendRequestsActivity.marker(item));
+            findViewById(R.id.socialBell).setStateDescription(getString(unread ? R.string.social_new : R.string.social_seen));
             findViewById(R.id.socialDot).setVisibility(unread ? View.VISIBLE : View.GONE);
         }, () -> { });
     }

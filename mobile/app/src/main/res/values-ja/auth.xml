@@ -99,7 +99,7 @@
     <string name="auth_full_name">表示名</string>
     <string name="auth_confirm_password">パスワードを確認</string>
     <string name="auth_password_hint">英字などの文字と数字を含む8～64文字。</string>
-    <string name="auth_register_name_error">表示名は50文字以内です。</string>
+    <string name="auth_register_name_error">表示名は100文字以内です。</string>
     <string name="auth_register_submit">アカウントを作成</string>
     <string name="auth_register_wait_minutes">%1$d分%2$02d秒後にお試しください。</string>
     <string name="auth_profile_title">マイプロフィール</string>
@@ -127,10 +127,10 @@
     <string name="auth_profile_loading">プロフィールを読込中…</string>
     <string name="auth_profile_load_failed">プロフィールを読み込めません。</string>
     <string name="auth_saved">保存しました。</string>
-    <string name="auth_delete_account">アカウントを削除</string>
-    <string name="auth_delete_account_title">アカウントを削除しますか？</string>
-    <string name="auth_delete_account_body">アカウントは永久に無効になり、すべての端末からログアウトします。確認のため、現在のパスワードを入力してください。</string>
-    <string name="auth_account_deleted">アカウントを削除しました。</string>
+    <string name="auth_delete_account">アカウントを無効化</string>
+    <string name="auth_delete_account_title">アカウントを無効にしますか？</string>
+    <string name="auth_delete_account_body">すべての端末からログアウトされ、再ログインできなくなります。データは保持されます。現在のパスワードを入力してください。</string>
+    <string name="auth_account_deleted">アカウントを無効にしました。</string>
     <string name="auth_photo_options_title">プロフィール写真</string>
     <string name="auth_take_photo">写真を撮る</string>
     <string name="auth_delete_photo">写真を削除</string>

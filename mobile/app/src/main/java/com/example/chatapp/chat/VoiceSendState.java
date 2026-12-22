@@ -24,7 +24,13 @@ final class VoiceSendState {
             String id = uploadedFile(() -> data.uploadVoiceFile(audio, progress));
             // The room can close or the session can change while POST /files is in flight.
             if (!active.getAsBoolean()) throw new IOException("Inactive voice draft");
-            saved = data.sendVoiceMessage(path, clientId, id);
+            try {
+                saved = data.sendVoiceMessage(path, clientId, id);
+            } catch (ChatData.ApiError failure) {
+                // This response is emitted only after the server has ruled out a committed replay.
+                if ("VOICE_UPLOAD_MISSING".equals(failure.code)) fileId = null;
+                throw failure;
+            }
             JSONArray files = saved == null ? null : saved.optJSONArray("attachments");
             JSONObject voice = files != null && files.length() == 1 ? files.optJSONObject(0) : null;
             if (voice == null || !"VOICE".equals(voice.optString("kind")) || !id.equals(voice.optString("fileId"))) {

@@ -22,8 +22,13 @@ public final class AccountWork extends AndroidViewModel {
     public static final class Result {
         public final JSONObject data;
         public final int error;
+        public final String groups;
         public final long retryAt;
         Result(JSONObject data, int error, int seconds) {
+            this(data, error, seconds, null);
+        }
+        Result(JSONObject data, int error, int seconds, String groups) {
+            this.groups = groups;
             this.data = data;
             this.error = error;
             retryAt = seconds > 0 ? SystemClock.elapsedRealtime() + seconds * 1000L : 0;
@@ -61,7 +66,7 @@ public final class AccountWork extends AndroidViewModel {
             try {
                 reply = new Result(task.run(api), 0, 0);
             } catch (AccountApi.Failure failure) {
-                reply = new Result(null, error(failure), failure.retry);
+                reply = new Result(null, error(failure), failure.retry, failure.groups);
             } catch (Exception failure) {
                 reply = new Result(null, R.string.auth_account_network, 0);
             }
@@ -70,6 +75,7 @@ public final class AccountWork extends AndroidViewModel {
     }
 
     private static int error(AccountApi.Failure failure) {
+        if ("OWNER_MUST_TRANSFER".equals(failure.code)) return R.string.auth_owner_transfer;
         if ("AVATAR_AFTER_PROFILE".equals(failure.code)) return R.string.auth_avatar_partial;
         if ("INVALID_CURRENT_PASSWORD".equals(failure.code)) return R.string.auth_wrong_current;
         switch (failure.status) {

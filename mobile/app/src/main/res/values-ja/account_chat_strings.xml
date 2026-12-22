@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">別の端末でAI設定が変更されました。保存前に確認してください。</string>
+    <string name="auth_camera_permission">カメラを許可するか、ギャラリーから写真を選んでください。</string>
+    <string name="auth_owner_transfer">グループの所有権を移してください。自分だけの場合は退出してグループを閉じてください。</string>
+    <string name="auth_continue">認証を続ける</string>
+    <string name="auth_resume_register">同じ電話番号、メールアドレス、パスワードで再登録して新しいコードを取得してください。</string>
+    <string name="social_new">未読の通知あり</string>
+    <string name="social_seen">すべての通知を確認済み</string>
+    <string name="rtc_camera_only">ビデオ通話にはカメラの許可が必要です。</string>
+    <string name="group_people_total">選択した友だち %1$d人 · 合計 %2$d人</string>
+    <string name="group_people_needed">あと%1$d人選んでください</string>
+    <string name="shared_files">ファイル</string>
+    <string name="shared_images">画像</string>
+    <string name="shared_links">リンク</string>
+    <string name="shared_older">以前のメッセージを表示</string>
+    <string name="shared_none">この会話にはまだリンクがありません。</string>
+    <string name="shared_partial">読み込んだメッセージにリンクはありません。</string>
+    <string name="shared_error">リンクを読み込めませんでした。</string>
+    <string name="shared_no_browser">この端末ではリンクを開けません。</string>
+    <string name="links_heading">共有リンク</string>
+    <string name="links_search">ドメインまたはパスを検索</string>
+    <string name="links_count">リンクを%1$d件読み込みました</string>
+    <string name="links_filtered">読み込み済み%2$d件のうち%1$d件が一致</string>
+    <string name="links_missing">一致するリンクはありません。</string>
+</resources>

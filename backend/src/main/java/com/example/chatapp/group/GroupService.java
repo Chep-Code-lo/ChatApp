@@ -65,6 +65,7 @@ public class GroupService {
         List<Long> memberIds = requestedIds.stream().distinct().filter(id -> id != userId).toList();
         if (memberIds.size() < 2) throw bad("Chọn ít nhất hai thành viên khác.");
         if (memberIds.size() + 1 > MAX_MEMBERS) throw conflict("GROUP_FULL", "Nhóm đã đủ thành viên.");
+        if (!references.lockActiveUser(userId)) throw missingGroup();
         requireFriends(userId, memberIds);
 
         GroupConversation group = conversations.saveAndFlush(new GroupConversation(title, userId));
@@ -232,6 +233,8 @@ public class GroupService {
 
     @Transactional
     public Detail transferOwnership(long userId, long groupId, long newOwnerId) {
+        if (references.lockActivePair(userId, newOwnerId).size() != 2)
+            throw bad("Chủ mới phải có tài khoản đang hoạt động.");
         lockGroup(groupId, userId);
         GroupMember owner = activeMember(groupId, userId);
         if (owner.getRole() != GroupMember.Role.OWNER)
@@ -351,7 +354,7 @@ public class GroupService {
 
     private String normalizedName(String name) {
         String normalized = name == null ? "" : name.strip();
-        if (normalized.isEmpty() || normalized.length() > 100)
+        if (normalized.isEmpty() || normalized.codePointCount(0, normalized.length()) > 100)
             throw bad("Tên nhóm phải có từ 1 đến 100 ký tự.");
         return normalized;
     }

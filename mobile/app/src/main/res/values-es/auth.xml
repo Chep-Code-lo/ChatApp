@@ -105,7 +105,7 @@
     <string name="auth_full_name">Nombre visible</string>
     <string name="auth_confirm_password">Confirmar contraseña</string>
     <string name="auth_password_hint">De 8 a 64 caracteres, con al menos una letra y un número.</string>
-    <string name="auth_register_name_error">El nombre puede tener hasta 50 caracteres.</string>
+    <string name="auth_register_name_error">El nombre puede tener hasta 100 caracteres.</string>
     <string name="auth_register_submit">Crear cuenta</string>
     <string name="auth_register_wait_minutes">Inténtalo en %1$d min %2$02d s.</string>
     <string name="auth_profile_title">Mi perfil</string>
@@ -133,10 +133,10 @@
     <string name="auth_profile_loading">Cargando perfil…</string>
     <string name="auth_profile_load_failed">No se pudo cargar el perfil.</string>
     <string name="auth_saved">Perfil guardado.</string>
-    <string name="auth_delete_account">Eliminar cuenta</string>
-    <string name="auth_delete_account_title">¿Eliminar la cuenta?</string>
-    <string name="auth_delete_account_body">Tu cuenta se desactivará de forma permanente y se cerrará la sesión en todos los dispositivos. Introduce tu contraseña actual para confirmar.</string>
-    <string name="auth_account_deleted">Cuenta eliminada.</string>
+    <string name="auth_delete_account">Desactivar cuenta</string>
+    <string name="auth_delete_account_title">¿Desactivar la cuenta?</string>
+    <string name="auth_delete_account_body">Se cerrará la sesión en todos los dispositivos y no podrás volver a entrar. Tus datos se conservarán. Introduce tu contraseña actual para confirmar.</string>
+    <string name="auth_account_deleted">Cuenta desactivada.</string>
     <string name="auth_photo_options_title">Foto de perfil</string>
     <string name="auth_take_photo">Hacer una foto</string>
     <string name="auth_delete_photo">Eliminar foto</string>

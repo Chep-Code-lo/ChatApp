@@ -36,7 +36,7 @@ public final class AuthValidator {
     private static final Pattern LABEL = Pattern.compile("[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?");
 
     public static boolean validName(String name) {
-        return name != null && !name.isBlank() && name.length() <= 50;
+        return name != null && !name.isBlank() && name.codePointCount(0, name.length()) <= 100;
     }
 
     // Preliminary check for common ASCII addresses. The server verifies delivery by OTP.

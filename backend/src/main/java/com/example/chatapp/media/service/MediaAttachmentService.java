@@ -70,7 +70,7 @@ public class MediaAttachmentService {
         if (rows.size() != ids.size()) {
             throw new ApiException(
                     HttpStatus.NOT_FOUND,
-                    "NOT_FOUND",
+                    kind == AttachmentDto.Kind.VOICE ? "VOICE_UPLOAD_MISSING" : "NOT_FOUND",
                     "Không tìm thấy tệp.");
         }
 

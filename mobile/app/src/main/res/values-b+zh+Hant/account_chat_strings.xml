@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">AI 設定已在其他裝置上變更，請確認後再儲存。</string>
+    <string name="auth_camera_permission">請允許使用相機或從相簿選擇照片。</string>
+    <string name="auth_owner_transfer">請先移轉群組擁有權。若只剩你一人，退出即可關閉群組。</string>
+    <string name="auth_continue">繼續驗證</string>
+    <string name="auth_resume_register">請使用相同的手機號碼、電子郵件和密碼重新註冊以取得新驗證碼。</string>
+    <string name="social_new">有未讀通知</string>
+    <string name="social_seen">已查看所有通知</string>
+    <string name="rtc_camera_only">視訊通話需要相機權限。</string>
+    <string name="group_people_total">已選 %1$d 位好友 · 共 %2$d 人</string>
+    <string name="group_people_needed">請再選 %1$d 位好友</string>
+    <string name="shared_files">檔案</string>
+    <string name="shared_images">圖片</string>
+    <string name="shared_links">連結</string>
+    <string name="shared_older">查看較早的訊息</string>
+    <string name="shared_none">此對話中尚無連結。</string>
+    <string name="shared_partial">已載入的訊息中沒有連結。</string>
+    <string name="shared_error">無法載入連結。</string>
+    <string name="shared_no_browser">此裝置無法開啟連結。</string>
+    <string name="links_heading">分享的連結</string>
+    <string name="links_search">搜尋網域或路徑</string>
+    <string name="links_count">已載入 %1$d 個連結</string>
+    <string name="links_filtered">找到 %1$d 個，共載入 %2$d 個連結</string>
+    <string name="links_missing">已載入的連結中沒有相符項目。</string>
+</resources>

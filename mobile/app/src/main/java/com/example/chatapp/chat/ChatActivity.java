@@ -304,8 +304,31 @@ public abstract class ChatActivity extends AppCompatActivity {
                 videoAction = null;
                 if (!canPrompt() || action == null) return;
                 if (hasVideoPermissions()) action.run();
-                else android.widget.Toast.makeText(this,R.string.rtc_permission,android.widget.Toast.LENGTH_LONG).show();
+                else explainVideo();
             });
+
+    private final ActivityResultLauncher<Intent> videoSettings = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (canPrompt() && !hasVideoPermissions()) explainVideo();
+            });
+
+    private void explainVideo() {
+        boolean camera = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        int message = camera ? R.string.chat_voice_permission : mic ? R.string.rtc_camera_only : R.string.rtc_permission;
+        if (microphoneDialog != null) return;
+        microphoneDialog = new AlertDialog.Builder(this).setMessage(message)
+                .setNegativeButton(R.string.media_cancel, null)
+                .setPositiveButton(R.string.media_open_settings, (dialog, which) -> {
+                    try {
+                        videoSettings.launch(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                Uri.fromParts("package", getPackageName(), null)));
+                    } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+                        android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setOnDismissListener(dialog -> microphoneDialog = null).show();
+    }
 
     private boolean hasVideoPermissions() {
         return checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED

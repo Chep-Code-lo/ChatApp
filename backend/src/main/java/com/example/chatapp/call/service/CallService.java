@@ -92,7 +92,7 @@ public class CallService {
             }
             case REJECT, CANCEL -> {
                 boolean reject = action == Action.REJECT;
-                require(caller != reject);
+                require(caller != reject && (reject || c.selected(user)));
                 String result = reject ? "REJECTED" : "CANCELLED";
                 if (result.equals(c.status())) return c;
                 require(ringing);
@@ -100,6 +100,7 @@ public class CallService {
                 broadcast(c, reject ? "call.rejected" : "call.cancelled", Map.of("callId", Long.toString(id)));
             }
             case END -> {
+                require(c.selected(user));
                 if ("ENDED".equals(c.status()) && "HANGUP".equals(c.endReason())) return c;
                 require(c.live());
                 end(c, "ENDED", "HANGUP");

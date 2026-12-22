@@ -1,5 +1,12 @@
 package com.example.chatapp.chat;
 
+import static androidx.test.espresso.Espresso.onView;
+import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -58,12 +65,20 @@ public class ChatGalleryFlowTest {
                 View menu = host.findViewById(R.id.chatMenuButton);
                 assertTrue(menu.isShown() && menu.isEnabled());
                 assertTrue(menu.performClick());
-                menu.performClick();
             });
+            assertEquals(0, galleryRequests());
+            onView(withText(R.string.shared_images)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+            onView(withText(R.string.shared_links)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+            onView(withText(R.string.shared_files)).inRoot(isPlatformPopup()).perform(click());
             await(screen, ChatGalleryFlowTest::fileVisible);
             assertEquals(1, galleryRequests());
             screen.recreate();
             await(screen, ChatGalleryFlowTest::fileVisible);
+            androidx.test.espresso.Espresso.pressBack();
+            await(screen, host -> host.getSupportFragmentManager().findFragmentByTag("media.gallery") == null);
+            screen.onActivity(host -> host.findViewById(R.id.chatMenuButton).performClick());
+            onView(withText(R.string.shared_links)).inRoot(isPlatformPopup()).perform(click());
+            onView(withText(R.string.links_heading)).check(matches(isDisplayed()));
         }
         // A standalone gallery may refresh its first page when it rechecks the session.
         assertTrue(galleryRequests() <= 2);

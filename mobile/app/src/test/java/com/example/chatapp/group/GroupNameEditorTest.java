@@ -11,10 +11,10 @@ public class GroupNameEditorTest {
         assertTrue(GroupNameEditor.valid("Nhóm học tập"));
     }
 
-    @Test public void usesBackendStringLengthLimit() {
+    @Test public void usesBackendCodePointLimit() {
         assertTrue(GroupNameEditor.valid("a".repeat(100)));
         assertFalse(GroupNameEditor.valid("a".repeat(101)));
-        assertTrue(GroupNameEditor.valid("a".repeat(98) + "🌱"));
-        assertFalse(GroupNameEditor.valid("a".repeat(99) + "🌱"));
+        assertTrue(GroupNameEditor.valid("a".repeat(99) + "🌱"));
+        assertFalse(GroupNameEditor.valid("a".repeat(100) + "🌱"));
     }
 }

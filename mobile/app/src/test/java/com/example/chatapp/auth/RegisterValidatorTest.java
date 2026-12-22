@@ -7,7 +7,10 @@ public class RegisterValidatorTest {
     @Test public void displayNameUsesDtoLimit() {
         assertTrue(AuthValidator.validName("Đ"));
         assertTrue(AuthValidator.validName("a".repeat(50)));
-        assertFalse(AuthValidator.validName("a".repeat(51)));
+        assertTrue(AuthValidator.validName("a".repeat(51)));
+        assertTrue(AuthValidator.validName("🌱".repeat(100)));
+        assertFalse(AuthValidator.validName("🌱".repeat(101)));
+        assertFalse(AuthValidator.validName("a".repeat(101)));
         assertFalse(AuthValidator.validName("  "));
     }
 

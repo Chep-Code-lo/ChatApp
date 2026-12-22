@@ -15,7 +15,7 @@
     <string name="auth_full_name">Tên hiển thị</string>
     <string name="auth_confirm_password">Nhập lại mật khẩu</string>
     <string name="auth_password_hint">Mật khẩu cần từ 8 đến 64 ký tự, có ít nhất một chữ cái và một chữ số.</string>
-    <string name="auth_register_name_error">Nhập tên hiển thị tối đa 50 ký tự.</string>
+    <string name="auth_register_name_error">Nhập tên hiển thị tối đa 100 ký tự.</string>
     <string name="auth_register_route_missing">Màn hình đăng ký chưa được kích hoạt trong bản này.</string>
     <string name="auth_register_submit">Tạo tài khoản</string>
     <string name="auth_profile_title">Hồ sơ của tôi</string>

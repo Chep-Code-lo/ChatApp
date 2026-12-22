@@ -28,10 +28,10 @@
     <string name="auth_theme_system">System default</string>
     <string name="auth_theme_light">Light</string>
     <string name="auth_theme_dark">Dark</string>
-    <string name="auth_delete_account">Delete account</string>
-    <string name="auth_delete_account_title">Delete account?</string>
-    <string name="auth_delete_account_body">Your account will be permanently disabled and signed out on all devices. Enter your current password to confirm.</string>
-    <string name="auth_account_deleted">Account deleted.</string>
+    <string name="auth_delete_account">Deactivate account</string>
+    <string name="auth_delete_account_title">Deactivate account?</string>
+    <string name="auth_delete_account_body">You will be signed out everywhere and cannot sign in again. Your data will be retained. Enter your current password to confirm.</string>
+    <string name="auth_account_deleted">Account deactivated.</string>
     <string name="auth_session_unavailable">Cannot save this session securely. Please sign in again.</string>
     <string name="auth_login_incomplete">Finish signing up before signing in.</string>
     <string name="auth_login_limited">Too many attempts. Please try again later.</string>
@@ -106,7 +106,7 @@
     <string name="auth_full_name">Display name</string>
     <string name="auth_confirm_password">Confirm password</string>
     <string name="auth_password_hint">Use 8–64 characters including at least one letter and one number.</string>
-    <string name="auth_register_name_error">Enter a display name up to 50 characters.</string>
+    <string name="auth_register_name_error">Enter a display name up to 100 characters.</string>
     <string name="auth_register_submit">Create account</string>
     <string name="auth_register_wait_minutes">Try again in %1$d min %2$02d s.</string>
     <string name="auth_profile_title">My profile</string>

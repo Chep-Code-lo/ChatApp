@@ -111,11 +111,11 @@ public class DirectChatService {
         long peer = repository.lockPeer(me, id).orElseThrow(DirectChatService::missingConversation);
         String clientId = input.clientMessageId().toString();
         String content = input.originalText();
+        repository.requireContact(me, peer);
         var existing = repository.sentMessage(me, clientId);
         if (existing.isPresent()) {
             return matchingReplay(existing.get(), id, content);
         }
-        repository.requireContact(me, peer);
         limit.acquire(me, 1);
         try {
             repository.insertMessage(id, me, clientId, content);
@@ -139,7 +139,8 @@ public class DirectChatService {
     }
 
     private static Message matchingReplay(Message stored, long id, String content) {
-        if (stored.conversationId() != id || !"TEXT".equals(stored.type()) || !content.equals(stored.originalText())) {
+        if (!MessageSendService.sameSend(stored.conversationId(), stored.type(), stored.originalText(),
+                stored.replyId(), stored.forwarded(), id, "TEXT", content, null)) {
             throw new ApiException(HttpStatus.CONFLICT, "CHAT_CLIENT_ID_CONFLICT",
                     "Mã tin nhắn đã được sử dụng cho yêu cầu khác");
         }

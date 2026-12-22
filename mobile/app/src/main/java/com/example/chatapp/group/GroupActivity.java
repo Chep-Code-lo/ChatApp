@@ -107,7 +107,7 @@ abstract class GroupActivity extends ChatActivity {
         }
     }
 
-    // All pages must use the same query. A page of direct chats can precede the first group.
+    // Keep the original filter for each cursor.
     final List<JSONObject> pages(String path) throws Exception {
         String query = path + (path.contains("?") ? "&" : "?") + "limit=50";
         List<JSONObject> rows = new ArrayList<>();

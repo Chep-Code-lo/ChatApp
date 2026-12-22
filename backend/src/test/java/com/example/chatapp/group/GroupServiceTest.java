@@ -106,6 +106,9 @@ class GroupServiceTest {
 
         when(members.activeIds(10L)).thenReturn(Set.of(1L, 2L));
         stubDetail(current);
+        when(references.lockActivePair(1L, 2L)).thenReturn(List.of(
+                new com.example.chatapp.group.dto.ContactDtos.Person(1, "A", null),
+                new com.example.chatapp.group.dto.ContactDtos.Person(2, "B", null)));
         service.transferOwnership(1L, 10L, 2L);
         verify(events).send(Set.of(1L, 2L), "group.member.role.updated",
                 new GroupEventDtos.RoleUpdated(10L, 1L, GroupMember.Role.ADMIN));

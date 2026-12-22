@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 /** Keyset positions are valid only for the account, conversation, direction and filter that issued them. */
 @Component
 public class ChatCursor {
-    enum Direction { LIST, BEFORE, AFTER, SEARCH, REACTIONS, UNREAD }
+    enum Direction { LIST, GROUP_LIST, DIRECT_LIST, BEFORE, AFTER, SEARCH, REACTIONS, UNREAD }
     record Scope(long user, long conversation, Direction direction, String keyword) {}
     record Position(long id, long updatedMillis) {}
 

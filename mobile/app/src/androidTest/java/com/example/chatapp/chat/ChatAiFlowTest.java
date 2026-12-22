@@ -42,7 +42,7 @@ public class ChatAiFlowTest {
     private final Instrumentation runner = InstrumentationRegistry.getInstrumentation();
     private final List<String> log = new CopyOnWriteArrayList<>();
     private ActivityScenario<ChatConversationActivity> screen;
-    private volatile boolean timeout, failSettings, excluded;
+    private volatile boolean timeout, failSettings, staleSettings, excluded;
     private volatile CountDownLatch pendingRewrite;
     private final Context context = new ContextWrapper(runner.getTargetContext().getApplicationContext()) {
         @Override public void startActivity(Intent intent) {}
@@ -146,6 +146,17 @@ public class ChatAiFlowTest {
         assertFalse(log.stream().anyMatch(r -> r.contains("/ai/replies")));
     }
 
+    @Test public void conflictReloadsSettingsAndNeverRetriesTheStaleConsent() {
+        staleSettings = true;
+        button(R.id.chatAiMenu);
+        text(context.getString(R.string.ai_settings), true);
+        text(context.getString(R.string.ai_save), true);
+        await(host -> log.stream().filter(r -> r.startsWith("GET /ai/settings")).count() == 2);
+        text(context.getString(R.string.ai_save), false);
+        assertEquals(1, log.stream().filter(r -> r.startsWith("PUT /ai/settings")).count());
+        assertTrue(log.stream().anyMatch(r -> r.contains("\"expectedRevision\":1")));
+    }
+
     @Test public void failedSavePreservesExistingOptInButFailedOptOutStillStopsRequests() {
         failSettings = true;
         for (boolean revoke : new boolean[]{false, true}) {
@@ -222,6 +233,11 @@ public class ChatAiFlowTest {
     private static EditText draft(ChatConversationActivity host) { return host.findViewById(R.id.chatMessageInput); }
 
     private void button(int id) {
+        if (id == R.id.chatAiWrite && context.getResources().getConfiguration().screenWidthDp < 420) {
+            button(R.id.chatAiMenu);
+            text(context.getString(R.string.ai_write), true);
+            return;
+        }
         await(host -> {
             View v = host.findViewById(id);
             return v != null && v.isShown() && v.isEnabled() && v.performClick();
@@ -322,10 +338,13 @@ public class ChatAiFlowTest {
                 json = "{\"riskLevel\":\"HIGH\",\"analysisMode\":\"LOCAL\",\"explanation\":\"Local fixture\"}";
                 break;
             case "/ai/settings":
-                if (failSettings && request.method().equals("PUT")) {
+                if (staleSettings && request.method().equals("PUT")) {
+                    status = 409;
+                    json = "{\"error\":{\"code\":\"AI_SETTINGS_CHANGED\"}}";
+                } else if (failSettings && request.method().equals("PUT")) {
                     status = 503;
                     json = "{\"error\":{\"code\":\"AI_PROVIDER_UNAVAILABLE\"}}";
-                } else json = "{\"languages\":[\"en\"],\"enabled\":true}";
+                } else json = "{\"languages\":[\"en\"],\"enabled\":true,\"revision\":1}";
                 break;
             default: status = 404; json = "{}";
         }

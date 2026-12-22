@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">AI 设置已在其他设备上更改，请确认后再保存。</string>
+    <string name="auth_camera_permission">请允许使用相机或从相册选择照片。</string>
+    <string name="auth_owner_transfer">请先转让群主权限。如果群里只剩你一人，退出即可关闭群聊。</string>
+    <string name="auth_continue">继续验证</string>
+    <string name="auth_resume_register">请使用相同的手机号、邮箱和密码重新注册以获取新验证码。</string>
+    <string name="social_new">有未读通知</string>
+    <string name="social_seen">通知已全部查看</string>
+    <string name="rtc_camera_only">视频通话需要相机权限。</string>
+    <string name="group_people_total">已选 %1$d 位好友 · 共 %2$d 人</string>
+    <string name="group_people_needed">请再选 %1$d 位好友</string>
+    <string name="shared_files">文件</string>
+    <string name="shared_images">图片</string>
+    <string name="shared_links">链接</string>
+    <string name="shared_older">查看更早的消息</string>
+    <string name="shared_none">此对话中暂无链接。</string>
+    <string name="shared_partial">已加载的消息中没有链接。</string>
+    <string name="shared_error">无法加载链接。</string>
+    <string name="shared_no_browser">此设备无法打开链接。</string>
+    <string name="links_heading">分享的链接</string>
+    <string name="links_search">搜索域名或路径</string>
+    <string name="links_count">已加载 %1$d 个链接</string>
+    <string name="links_filtered">找到 %1$d 个，共加载 %2$d 个链接</string>
+    <string name="links_missing">已加载的链接中没有匹配项。</string>
+</resources>

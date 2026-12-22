@@ -73,7 +73,6 @@
         android:textColor="@color/luma_text"
         android:textSize="15sp"
         android:padding="16dp"
-        android:maxLength="50"
         android:autofillHints="name"
         android:maxLines="1"/>
 </com.google.android.material.textfield.TextInputLayout>

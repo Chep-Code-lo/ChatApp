@@ -36,7 +36,7 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
 
     /** The host runs GET on its session queue and delivers callbacks on the main thread. */
     public interface Loader {
-        void get(String path, Consumer<JSONObject> success, Runnable failure);
+        void get(String path, Consumer<JSONObject> success, java.util.function.IntConsumer failure);
     }
 
     private Loader loader;
@@ -104,6 +104,11 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
             menu.getMenu().add(R.string.shared_files).setOnMenuItemClickListener(i -> { open.accept(Kind.FILE); return true; });
             menu.getMenu().add(R.string.shared_images).setOnMenuItemClickListener(i -> { open.accept(Kind.IMAGE); return true; });
             menu.getMenu().add(R.string.shared_links).setOnMenuItemClickListener(i -> { links.run(); return true; });
+            int width = host.getResources().getConfiguration().screenWidthDp;
+            if (width < 420) menu.getMenu().add(R.string.chat_video_call).setOnMenuItemClickListener(i ->
+                    host.findViewById(R.id.chatVideoButton).performClick());
+            if (width < 355) menu.getMenu().add(R.string.chat_call).setOnMenuItemClickListener(i ->
+                    host.findViewById(R.id.chatCallButton).performClick());
             menu.show();
         } : null);
     }
@@ -256,7 +261,9 @@ public final class MediaGalleryDialog extends AppCompatDialogFragment {
         } else if (failed) empty.setText(R.string.media_file_load_failed);
         else if (gallery.count() == 0) empty.setText(R.string.media_file_empty_kind);
         else empty.setText(gallery.hasMore() ? R.string.media_file_no_loaded_match : R.string.media_no_file_match);
-        more.setVisibility(failed || gallery.hasMore() ? View.VISIBLE : View.GONE);
+        int status = model.failureStatus();
+        boolean retryable = status == 0 || status == 408 || status == 429 || status >= 500;
+        more.setVisibility((failed ? retryable : gallery.hasMore()) ? View.VISIBLE : View.GONE);
         more.setEnabled(!loading);
         more.setText(failed ? R.string.media_file_retry : R.string.media_file_load_more);
     }

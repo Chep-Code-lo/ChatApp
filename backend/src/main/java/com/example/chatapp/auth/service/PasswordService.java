@@ -110,6 +110,10 @@ public class PasswordService {
             authSessions.findWithLockById(owner.sessionId())
                     .filter(s -> owner.userId().equals(s.getUserId()) && s.isActive(now()))
                     .orElseThrow(PasswordService::unauthorized);
+            var owned = users.lockOwnedGroupNames(owner.userId());
+            if (!owned.isEmpty()) {
+                throw new ApiException(HttpStatus.CONFLICT, "OWNER_MUST_TRANSFER", String.join("\n", owned));
+            }
             user.disable();
             sessions.revokeAll(owner.userId());
         });

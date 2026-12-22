@@ -76,6 +76,7 @@ public final class AccountApi {
     static final class Failure extends IOException {
         final int status;
         final String code;
+        final String groups;
         final int retry;
         /** The token was renewed, but a one-shot body could not be replayed by this client. */
         final boolean renewed;
@@ -83,6 +84,10 @@ public final class AccountApi {
             this(status, code, retry, false);
         }
         Failure(int status, String code, int retry, boolean renewed) {
+            this(status, code, retry, renewed, null);
+        }
+        Failure(int status, String code, int retry, boolean renewed, String groups) {
+            this.groups = groups;
             this.status = status;
             this.code = code;
             this.retry = retry;
@@ -125,13 +130,17 @@ public final class AccountApi {
         try (Response failed = response) {
             int retry = 0;
             String code = "";
+            String groups = null;
             try { retry = Math.max(0, Integer.parseInt(failed.header("Retry-After", "0"))); }
             catch (NumberFormatException ignored) { }
             try {
                 JSONObject error = new JSONObject(failed.peekBody(8192).string()).optJSONObject("error");
-                if (error != null) code = error.optString("code", "");
+                if (error != null) {
+                    code = error.optString("code", "");
+                    if ("OWNER_MUST_TRANSFER".equals(code)) groups = error.optString("message");
+                }
             } catch (JSONException ignored) { }
-            throw new Failure(failed.code(), code, retry);
+            throw new Failure(failed.code(), code, retry, false, groups);
         }
     }
 

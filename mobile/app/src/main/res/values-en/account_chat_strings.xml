@@ -1,0 +1,25 @@
+<resources>
+    <string name="ai_settings_changed">AI settings changed on another device. Review them before saving.</string>
+    <string name="auth_camera_permission">Allow camera access to take a photo or choose one from your gallery.</string>
+    <string name="auth_owner_transfer">Transfer ownership first. If you are the only member, leave the group to close it.</string>
+    <string name="auth_continue">Continue verification</string>
+    <string name="auth_resume_register">Register again with the same phone number, email and password to get a new code.</string>
+    <string name="social_new">Unseen notifications</string>
+    <string name="social_seen">All notifications seen</string>
+    <string name="rtc_camera_only">Allow camera access for video calls.</string>
+    <string name="group_people_total">Friends selected: %1$d · Total members: %2$d</string>
+    <string name="group_people_needed">Select %1$d more</string>
+    <string name="shared_files">Files</string>
+    <string name="shared_images">Images</string>
+    <string name="shared_links">Links</string>
+    <string name="shared_older">Show older messages</string>
+    <string name="shared_none">No links in this conversation yet.</string>
+    <string name="shared_partial">No links in the loaded messages.</string>
+    <string name="shared_error">Could not load links.</string>
+    <string name="shared_no_browser">Cannot open links on this device.</string>
+    <string name="links_heading">Shared links</string>
+    <string name="links_search">Search by domain or path</string>
+    <string name="links_count">Links loaded: %1$d</string>
+    <string name="links_filtered">Found %1$d of %2$d loaded links</string>
+    <string name="links_missing">No matching loaded links.</string>
+</resources>

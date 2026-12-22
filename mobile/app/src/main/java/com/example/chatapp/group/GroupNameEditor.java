@@ -11,7 +11,7 @@ final class GroupNameEditor {
     private GroupNameEditor() {}
 
     static boolean valid(String name) {
-        return !name.isBlank() && name.length() <= 100;
+        return !name.isBlank() && name.codePointCount(0, name.length()) <= 100;
     }
 
     static AlertDialog show(Context context, String current, String draft, Consumer<String> save) {

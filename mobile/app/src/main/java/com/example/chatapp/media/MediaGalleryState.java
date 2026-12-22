@@ -125,7 +125,7 @@ final class MediaGalleryState {
 
     void fail(Request request) {
         if (!current(request)) return;
-        // The shared error callback does not distinguish a connection error from lost membership.
+        // Clear previous rows before the UI reports a possible loss of access.
         reset(kind);
         failed = true;
     }
