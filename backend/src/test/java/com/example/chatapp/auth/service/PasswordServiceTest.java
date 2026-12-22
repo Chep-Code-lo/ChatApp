@@ -32,7 +32,7 @@ class PasswordServiceTest {
     private final PlatformTransactionManager tx = mock(PlatformTransactionManager.class);
     private final SessionService sessions = mock(SessionService.class);
     private final OtpService otp = mock(OtpService.class);
-    private final PasswordService service = new PasswordService(users, challenges, auth, otp, sessions, tx);
+    private final PasswordService service = new PasswordService(users, challenges, auth, otp, sessions, tx, event -> {});
     private final CurrentUser owner = new CurrentUser(1L, UUID.randomUUID());
     private final LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
     private final String digest = "a".repeat(64);

@@ -121,9 +121,12 @@ public final class MediaFileSource {
 
     static final class HttpFailure extends IOException {
         final int status;
-        HttpFailure(int status) {
+        final String code;
+        HttpFailure(int status) { this(status, ""); }
+        HttpFailure(int status, String code) {
             super("Media HTTP " + status);
             this.status = status;
+            this.code = code;
         }
     }
 

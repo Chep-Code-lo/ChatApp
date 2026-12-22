@@ -112,7 +112,8 @@ public class GroupCreateActivity extends GroupActivity {
     }
 
     private void updateSubmit() {
-        submit.setEnabled(ready && !creating && adapter.selection().size() >= 2
+        int friends = adapter.selection().size();
+        submit.setEnabled(ready && !creating && friends >= 2 && friends < GroupPersonAdapter.MAX_MEMBERS
                 && GroupNameEditor.valid(nameInput.getText().toString().strip()));
     }
 
@@ -120,6 +121,7 @@ public class GroupCreateActivity extends GroupActivity {
         List<Long> selected = adapter.selection();
         int friends = selected.size();
         String summary = getString(R.string.group_people_total, friends, friends + 1);
+        if (adapter.full()) summary += "\n" + getString(R.string.group_ui_member_limit_reached);
         if (friends < 2) summary += "\n" + getString(R.string.group_people_needed, 2 - friends);
         ((TextView) findViewById(R.id.groupSelectedCount)).setText(summary);
         submit.setText(R.string.group_ui_create);
@@ -151,6 +153,10 @@ public class GroupCreateActivity extends GroupActivity {
             return;
         }
         List<Long> selected = adapter.selection();
+        if (selected.size() >= GroupPersonAdapter.MAX_MEMBERS) {
+            Toast.makeText(this, R.string.group_ui_member_limit_reached, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (selected.size() < 2) {
             Toast.makeText(this, R.string.group_ui_pick_two, Toast.LENGTH_SHORT).show();
             return;

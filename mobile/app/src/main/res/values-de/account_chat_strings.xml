@@ -22,4 +22,6 @@
     <string name="links_count">Geladene Links: %1$d</string>
     <string name="links_filtered">%1$d von %2$d geladenen Links gefunden</string>
     <string name="links_missing">Keine passenden Links gefunden.</string>
+    <string name="storage_account_full">Dein Speicherplatz ist aufgebraucht.</string>
+    <string name="storage_server_full">Der Serverspeicher ist fast voll. Versuche es später erneut.</string>
 </resources>

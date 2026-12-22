@@ -22,4 +22,6 @@
     <string name="links_count">リンクを%1$d件読み込みました</string>
     <string name="links_filtered">読み込み済み%2$d件のうち%1$d件が一致</string>
     <string name="links_missing">一致するリンクはありません。</string>
+    <string name="storage_account_full">アカウントの保存容量が上限に達しました。</string>
+    <string name="storage_server_full">サーバーの空き容量が不足しています。後でもう一度お試しください。</string>
 </resources>

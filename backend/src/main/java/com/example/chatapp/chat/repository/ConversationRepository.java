@@ -88,7 +88,9 @@ public class ConversationRepository {
         return jdbc.sql("""
                 SELECT cm.user_id,u.display_name,u.avatar_file_id,cm.last_read_message_id
                 FROM conversation_members cm JOIN users u ON u.id=cm.user_id
-                WHERE cm.conversation_id=:id AND cm.left_at IS NULL ORDER BY cm.user_id
+                WHERE cm.conversation_id=:id AND cm.left_at IS NULL
+                  AND (u.status='ACTIVE' OR EXISTS (SELECT 1 FROM direct_conversations d WHERE d.conversation_id=cm.conversation_id))
+                ORDER BY cm.user_id
                 """).param("id", conversation).query((rs, row) -> new Member(rs.getString("user_id"),
                 rs.getString("display_name"), rs.getString("avatar_file_id"), rs.getString("last_read_message_id"))).list();
     }

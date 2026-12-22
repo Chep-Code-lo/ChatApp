@@ -52,7 +52,10 @@ public class RoomVideoTest {
     @Test public void loopbackExchangesAndDecodesVideoInBothDirections() throws Exception {
         var instrumentation = InstrumentationRegistry.getInstrumentation();
         DirectVoicePeer.initialize(instrumentation.getTargetContext());
-        PeerConnectionFactory factory = PeerConnectionFactory.builder()
+        PeerConnectionFactory.Options options = new PeerConnectionFactory.Options();
+        options.disableNetworkMonitor = true;
+        options.networkIgnoreMask = 0;
+        PeerConnectionFactory factory = PeerConnectionFactory.builder().setOptions(options)
                 .setVideoEncoderFactory(new SoftwareVideoEncoderFactory())
                 .setVideoDecoderFactory(new SoftwareVideoDecoderFactory()).createPeerConnectionFactory();
         VideoSource source = factory.createVideoSource(false);

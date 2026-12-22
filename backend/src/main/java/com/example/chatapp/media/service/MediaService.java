@@ -32,6 +32,8 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class MediaService {
     private final LocalFileStorage storage;
+    private final MediaDeletionJournal deletions;
+    private final StorageQuota quota;
     private final MediaInspector inspector;
     private final MediaTools tools;
     private final MediaFileRepository files;
@@ -45,6 +47,7 @@ public class MediaService {
     public AttachmentDto upload(long user, MultipartFile file, MediaFile.Kind kind, Long durationMs) {
         MediaSizeValidator.validateMaxSize(kind == null ? MediaFile.Kind.VIDEO : kind, file.getSize());
         String originalName = name(file.getOriginalFilename());
+        quota.check(user, file.getSize());
         String key = storage.store(file);
         boolean persisted = false;
         try {
@@ -52,8 +55,10 @@ public class MediaService {
             var metadata = inspector.inspect(path, kind, durationMs);
             MediaFile pending = MediaFile.pending(user, metadata.kind(), originalName, metadata.mime(),
                     Files.size(path), metadata.width(), metadata.height(), metadata.duration(), key);
-            // saveAndFlush opens and commits its own short transaction.
-            MediaFile saved = files.saveAndFlush(pending);
+            MediaFile saved = transactions.execute(tx -> {
+                quota.lockAndCheck(user, pending.getSizeBytes());
+                return files.saveAndFlush(pending);
+            });
             persisted = true;
             if (metadata.width() != null && !enqueue(saved.getId(), key, metadata.format())) {
                 log.warn("Thumbnail deferred for file {}", saved.getId());
@@ -133,28 +138,33 @@ public class MediaService {
             if (file.getStatus() != MediaFile.Status.PENDING) {
                 throw new ApiException(HttpStatus.CONFLICT, "CONFLICT", "Tệp đã được sử dụng.");
             }
+            var ticket = deletions.prepare(java.util.List.of(file));
             files.delete(file);
-            return file;
+            return ticket;
         });
-        removeBytes(deleted);
+        deletions.committed(deleted);
     }
 
     @Scheduled(fixedDelay = 3600000, initialDelay = 60000)
     public void cleanExpired() {
-        for (int i = 0; i < 100; i++) {
-            var deleted = transactions.execute(status -> {
-                var batch = files.expired();
-                if (!batch.isEmpty()) files.deleteAllInBatch(batch);
-                return batch;
-            });
-            deleted.forEach(this::removeBytes);
-            if (deleted.size() < 100) break;
-        }
+        cleanBatch(files::expired);
+        // Recover images detached before reference-aware deletion was introduced.
+        cleanBatch(files::unusedImages);
     }
 
-    private void removeBytes(MediaFile file) {
-        storage.deleteIfExists(file.getStorageKey());
-        storage.deleteIfExists(file.getThumbnailKey());
+    private void cleanBatch(java.util.function.Supplier<java.util.List<MediaFile>> candidates) {
+        for (int i = 0; i < 100; i++) {
+            var deleted = transactions.execute(status -> {
+                var batch = candidates.get();
+                if (batch.isEmpty()) return null;
+                var ticket = deletions.prepare(batch);
+                files.deleteAllInBatch(batch);
+                return ticket;
+            });
+            if (deleted == null) break;
+            deletions.committed(deleted);
+            if (deleted.entries().size() < 100) break;
+        }
     }
 
     private static String name(String supplied) {

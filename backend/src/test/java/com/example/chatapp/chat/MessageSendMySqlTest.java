@@ -14,6 +14,7 @@ import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.media.entity.MediaFile;
 import com.example.chatapp.media.repository.MediaFileRepository;
 import com.example.chatapp.media.service.MediaAttachmentService;
+import com.example.chatapp.media.service.MediaDeletionJournal;
 import jakarta.persistence.EntityManagerFactory;
 import java.util.List;
 import java.util.UUID;
@@ -53,6 +54,11 @@ class MessageSendMySqlTest {
     @EnableJpaRepositories(basePackageClasses = {MediaFileRepository.class, DirectConversationRepository.class})
     @Import({MessageSendService.class, MessageSendRepository.class, MediaAttachmentService.class, MessageRateLimit.class})
     static class Config {
+        @Bean
+        MediaDeletionJournal deletionJournal() {
+            return org.mockito.Mockito.mock(MediaDeletionJournal.class);
+        }
+
         @Bean
         DataSource dataSource() {
             return new DriverManagerDataSource(System.getenv("CHAT_SEND_TEST_DB_URL"),

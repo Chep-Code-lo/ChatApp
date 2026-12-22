@@ -15,9 +15,12 @@ public class GroupReferenceRepository {
         this.db = db;
     }
 
-    public boolean isActiveUser(long userId) {
-        return db.sql("SELECT id FROM users WHERE id = :id AND status = 'ACTIVE'")
-                .param("id", userId).query(Long.class).optional().isPresent();
+    public List<Long> lockJoinedGroups(long userId) {
+        return db.sql("""
+                SELECT c.id FROM conversations c JOIN conversation_members m ON m.conversation_id=c.id
+                WHERE m.user_id=? AND m.left_at IS NULL AND c.type='GROUP' AND c.status='ACTIVE'
+                ORDER BY c.id FOR UPDATE OF c, m
+                """).param(userId).query(Long.class).list();
     }
 
     public boolean lockActiveUser(long userId) {

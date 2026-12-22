@@ -65,7 +65,18 @@ final class MediaUpload {
             checkActive();
             try (Response response = call.execute()) {
                 checkActive();
-                if (response.code() != 201) throw new MediaFileSource.HttpFailure(response.code());
+                if (response.code() != 201) {
+                    String code = "";
+                    if (response.code() == 413) {
+                        try {
+                            var error = new JSONObject(response.peekBody(8192).string()).optJSONObject("error");
+                            if (error != null) code = error.optString("code");
+                        } catch (JSONException | IOException ignored) {
+                            // A reverse proxy can also return a plain HTTP 413.
+                        }
+                    }
+                    throw new MediaFileSource.HttpFailure(response.code(), code);
+                }
                 String id = fileId(response.body(), kind, size);
                 checkActive();
                 progress.accept(100);

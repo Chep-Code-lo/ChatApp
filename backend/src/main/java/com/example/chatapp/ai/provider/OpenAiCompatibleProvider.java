@@ -49,11 +49,11 @@ public class OpenAiCompatibleProvider implements AiProvider, AutoCloseable {
     private final long ttl;
     private final Circuit circuit = new Circuit();
 
-    public OpenAiCompatibleProvider(AiProperties settings, JsonMapper json) {
+    public OpenAiCompatibleProvider(AiProperties settings, JsonMapper json, AiQuota quota) {
         this.settings = settings;
         this.json = json;
         this.http = new AiHttpClient(settings, json);
-        this.quota = new AiQuota(settings);
+        this.quota = quota;
         admission = new Semaphore(settings.maxConcurrentRequests() + settings.maxQueueSize());
         active = new Semaphore(settings.maxConcurrentRequests(), true);
         int entries = settings.cacheMaxEntries();

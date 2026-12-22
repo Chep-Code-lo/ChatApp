@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.example.chatapp.common.dto.AttachmentDto;
 import com.example.chatapp.common.exception.ApiException;
@@ -23,6 +25,20 @@ import lombok.RequiredArgsConstructor;
 @Transactional(propagation = Propagation.MANDATORY)
 public class MediaAttachmentService {
     private final MediaFileRepository repository;
+    private final MediaDeletionJournal deletions;
+
+    /** Flush the new reference first. A shared file must survive until its last reference is gone. */
+    public void releaseImage(Long id) {
+        if (id == null) return;
+        repository.flush();
+        repository.lockUnusedImage(id).ifPresent(file -> {
+            var ticket = deletions.prepare(List.of(file));
+            repository.delete(file);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { deletions.committed(ticket); }
+            });
+        });
+    }
 
     public long attachOwnedImage(long ownerId, long fileId) {
         var locked = lockForMessage(ownerId, AttachmentDto.Kind.IMAGE, List.of(fileId));

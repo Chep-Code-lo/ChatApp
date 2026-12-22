@@ -119,7 +119,10 @@ final class AiHttpClient implements AutoCloseable {
             for (int attempt = 0; attempt <= 1; attempt++) {
                 var buffer = new ByteArrayOutputStream();
                 long remaining = deadline - System.nanoTime();
-                if (remaining <= 0) throw timeout();
+                if (remaining <= 0) {
+                    reservation.rejected(); // No HTTP request was started for this attempt.
+                    throw timeout();
+                }
                 var request = HttpRequest.newBuilder(endpoint)
                         .header("Content-Type", "application/json")
                         .header("Authorization", "Bearer " + settings.apiKey())
@@ -138,15 +141,26 @@ final class AiHttpClient implements AutoCloseable {
                 }
                 int status = response.statusCode();
                 if (status == 200) return parse(buffer.toByteArray(), reservation);
+                // Only an explicit rejection releases tokens. Attempts still count towards rate limits.
+                boolean fallback = status == 404 && attempt == 0 && !settings.fallbackModel().isBlank()
+                        && !settings.model().equals(settings.fallbackModel());
+                if (!fallback && switch (status) {
+                    case 400, 401, 403, 404, 413, 422, 429 -> true;
+                    default -> false;
+                }) reservation.rejected();
                 if (status == 401 || status == 403) throw unconfigured();
                 if (status == 408 || status == 504) throw timeout();
                 if (status == 429) throw new AiProvider.RateLimited(
                         retryAfter(response.headers().firstValue("Retry-After").orElse("60")));
-                if (status != 404 || attempt != 0 || settings.fallbackModel().isBlank()
-                        || settings.model().equals(settings.fallbackModel())) throw unavailable();
-                // A missing model produces no completion. Only try the explicitly configured alias.
-                beforeFallback.run();
-                payload = payload(settings.fallbackModel(), instructions, content);
+                if (!fallback) throw unavailable();
+                // Carry the same reservation across a model fallback, unless it never starts.
+                try {
+                    beforeFallback.run();
+                    payload = payload(settings.fallbackModel(), instructions, content);
+                } catch (RuntimeException stopped) {
+                    reservation.rejected();
+                    throw stopped;
+                }
             }
             throw unavailable();
         } catch (InterruptedException interrupted) {

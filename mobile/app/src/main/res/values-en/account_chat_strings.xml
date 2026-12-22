@@ -22,4 +22,6 @@
     <string name="links_count">Links loaded: %1$d</string>
     <string name="links_filtered">Found %1$d of %2$d loaded links</string>
     <string name="links_missing">No matching loaded links.</string>
+    <string name="storage_account_full">Your account has reached its storage limit.</string>
+    <string name="storage_server_full">Server storage is low. Try again later.</string>
 </resources>

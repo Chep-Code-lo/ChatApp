@@ -19,6 +19,33 @@ import org.json.JSONObject;
 
 /** Blocking requests for one signed-in session. Push data never supplies the server origin. */
 final class PushApi {
+    static final class HttpFailure extends IOException {
+        final int status;
+        final long retryAfterMillis;
+
+        HttpFailure(int status, String retryAfter) {
+            super("Push HTTP " + status);
+            this.status = status;
+            long seconds = 0;
+            if (retryAfter != null) {
+                try {
+                    seconds = Math.max(0, Long.parseLong(retryAfter.trim()));
+                } catch (NumberFormatException malformed) {
+                    try {
+                        seconds = Math.max(0, java.time.ZonedDateTime.parse(retryAfter,
+                                java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond()
+                                - java.time.Instant.now().getEpochSecond());
+                    } catch (java.time.format.DateTimeParseException ignored) {
+                        // Fall back to the local delay.
+                    }
+                }
+            }
+            retryAfterMillis = TimeUnit.SECONDS.toMillis(seconds);
+        }
+
+        boolean retryable() { return status == 408 || status == 429 || status >= 500 && status < 600; }
+    }
+
     interface Renewal {
         boolean refresh(AuthSessionManager sessions, AuthSessionManager.Handle owner, String rejected)
                 throws IOException;
@@ -41,7 +68,7 @@ final class PushApi {
     }
 
     void register(AuthSessionManager.Handle owner, UUID deviceId, String token) throws IOException, JSONException {
-        if (deviceId == null || token == null || !token.matches("[!-~]{1,512}")) throw new IOException();
+        if (deviceId == null || token == null || !token.matches("[!-~]{1,512}")) throw new java.net.ProtocolException("Invalid registration");
         String payload = new JSONObject().put("platform", "ANDROID").put("fcmToken", token).toString();
         execute(owner, "/users/me/devices/" + deviceId, RequestBody.create(payload, JSON));
     }
@@ -121,11 +148,13 @@ final class PushApi {
                     access(owner);
                     return result;
                 }
-                if (attempt != 0 || response.code() != 401 || !expired(response)) throw new IOException();
+                if (attempt != 0 || response.code() != 401 || !expired(response)) {
+                    throw new HttpFailure(response.code(), response.header("Retry-After"));
+                }
             }
             // Close the rejected response before joining Auth's per-session refresh.
             access(owner);
-            if (!renewal.refresh(sessions, owner, token)) throw new IOException();
+            if (!renewal.refresh(sessions, owner, token)) throw new HttpFailure(401, null);
         }
         throw new IOException();
     }

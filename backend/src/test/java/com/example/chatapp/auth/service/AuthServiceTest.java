@@ -170,6 +170,19 @@ class AuthServiceTest {
     }
 
     @Test
+    void failedLoginsShareAnAccountWindowAcrossAddresses() {
+        existing(UserStatus.ACTIVE);
+        for (int i = 1; i <= 10; i++) {
+            String address = "192.0.2." + i;
+            var failure = assertThrows(ApiException.class,
+                    () -> service.login(new LoginRequest(PHONE, "wrong"), address));
+            assertEquals(401, failure.getStatus().value());
+        }
+        assertThrows(AuthService.RateLimited.class, () -> service.login(login, "192.0.2.11"));
+        verifyNoInteractions(sessions);
+    }
+
+    @Test
     void concurrentPasswordChangePreventsSessionCreation() {
         var user = existing(UserStatus.ACTIVE);
         when(users.findWithLockById(1L)).thenAnswer(call -> {

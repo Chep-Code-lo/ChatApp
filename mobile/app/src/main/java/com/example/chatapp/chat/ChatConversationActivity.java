@@ -358,7 +358,8 @@ public class ChatConversationActivity extends ChatActivity {
             reactions.remember(page.messages, before, after, reactionVersion);
             messageAdapter.merge(this, page.messages, history.peerRead());
             if (!older) ai.received(page.messages);
-            boolean more = history.applyPage(older, page.newest, page.next, page.sync);
+            history.applyPage(older, page.newest, page.next, page.sync);
+            boolean more = history.hasContinuation();
             loaded = true;
             long target = history.target();
             if (target != 0) {
@@ -399,7 +400,8 @@ public class ChatConversationActivity extends ChatActivity {
         }, () -> {
             fetching = false;
             long delay = older ? 0 : history.syncFailed(withDetail);
-            boolean missedSync = older && refreshPending && foreground && history.target() == 0;
+            boolean missedSync = older && (refreshPending || history.hasContinuation())
+                    && foreground && history.target() == 0;
             refreshPending = false;
             olderPending = false;
             if (missedSync) {

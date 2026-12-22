@@ -202,4 +202,23 @@ public class ChatHistoryStateTest {
         assertFalse(state.needsRetry());
         assertEquals("90", state.after());
     }
+
+    @Test public void reconnectSurvivesAnOlderSearchPageAndASecondNetworkFailure() {
+        state.applyPage(false, 40, "before-40", "sync-40");
+        state.applyPage(false, 70, "after-70", "sync-70");
+        state.seek(10);
+        state.applyPage(true, 11, "before-10", "old");
+        assertEquals(ChatHistoryState.SearchStep.FOUND, state.locate(true, 1));
+        assertTrue(state.hasContinuation());
+        assertEquals("after-70", state.after());
+        state.syncFailed(false);
+        state.invalidateDetail();
+        assertTrue(state.takeDetail(false));
+        assertEquals("after-70", state.after());
+        state.applyPage(false, 75, null, "sync-75");
+        assertEquals("before-10", state.before());
+        assertEquals("sync-75", state.after());
+        assertFalse(state.hasContinuation());
+        assertFalse(state.needsRetry());
+    }
 }

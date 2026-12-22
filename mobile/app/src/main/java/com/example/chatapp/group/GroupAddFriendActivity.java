@@ -290,10 +290,16 @@ public class GroupAddFriendActivity extends GroupActivity {
         if (chatId > 0) adapter.filter(search.getText().toString());
         int size = adapter.getItemCount();
         showStatus(size == 0 ? R.string.group_ui_no_user_results : 0);
-        count.setText(QuantityText.format(getResources(), R.plurals.group_ui_contact_count, size));
+        renderCount();
+    }
+
+    private void renderCount() {
+        if (adapter.full()) count.setText(R.string.group_ui_member_limit_reached);
+        else count.setText(QuantityText.format(getResources(), R.plurals.group_ui_contact_count, adapter.getItemCount()));
     }
 
     private void renderAction() {
+        if (ready && chatId > 0) renderCount();
         int size = ready ? adapter.selection().size() : 0;
         more.setVisibility(ready && query.hasMore() ? View.VISIBLE : View.GONE);
         more.setEnabled(!loading && !sending);

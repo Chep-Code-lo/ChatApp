@@ -28,7 +28,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupM
         join conversations g on g.id = m.conversation_id
         join users u on u.id = m.user_id
         where m.conversation_id = :groupId and m.left_at is null
-          and g.type = 'GROUP' and g.status = 'ACTIVE'
+          and g.type = 'GROUP' and g.status = 'ACTIVE' and u.status = 'ACTIVE'
         """;
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -65,6 +65,9 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, GroupM
         """, nativeQuery = true)
     List<MemberView> findMemberPage(long groupId, long afterId, Pageable pageable);
 
-    @Query("select m.id.userId from GroupMember m where m.id.conversationId = :groupId and m.leftAt is null")
+    @Query(value = """
+            SELECT m.user_id FROM conversation_members m JOIN users u ON u.id=m.user_id
+            WHERE m.conversation_id=:groupId AND m.left_at IS NULL AND u.status='ACTIVE'
+            """, nativeQuery = true)
     Set<Long> activeIds(long groupId);
 }

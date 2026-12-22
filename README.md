@@ -204,6 +204,27 @@ Mở **thư mục gốc ChatApp** trong Android Studio. [settings.gradle.kts](se
 
 Chỉ cần tạo APK thì chạy `.\gradlew.bat :app:assembleDebug`. Tệp kết quả nằm ở `mobile/app/build/outputs/apk/debug/app-debug.apk`.
 
+### Chính sách vận hành và nâng cấp
+
+- **MySQL hiện có** cần chạy [20261222_ai_daily_usage.sql](database/migrations/20261222_ai_daily_usage.sql) trên đúng schema trước khi triển khai backend. Script tạo bảng mới và có thể chạy lại. Bản cài mới đã có bảng trong `database/schema.sql`. Giữ bảng nếu quay lại bản backend cũ.
+- **AI** dùng ngày UTC và khóa bộ đếm toàn hệ thống trước bộ đếm cá nhân trong cùng giao dịch. `AI_GLOBAL_DAILY_TOKEN_BUDGET` mặc định 3.000.000 token/ngày, `AI_DAILY_TOKEN_BUDGET` mặc định 300.000 mỗi người. Trừ trước chi phí ước tính, đối soát theo số token nhà cung cấp trả về. Khi nhà cung cấp từ chối rõ ràng yêu cầu và không còn lần thử với mô hình dự phòng, hệ thống hoàn token cho cả hai hạn mức và vẫn tính lượt gọi. Khi không rõ kết quả, giữ số đã đặt trước. Hạn mức token không thay thế giới hạn tiền trên tài khoản nhà cung cấp.
+- **Tệp** có hạn mức `STORAGE_PER_USER=1GB` tính cả tệp chờ và tệp đã gắn theo dung lượng bản gốc. `STORAGE_MIN_FREE=2GB` giữ khoảng trống trên ổ lưu tệp. Hệ thống từ chối tải thêm khi quá hạn mức, giữ nguyên dữ liệu cũ. Tệp chờ quá 24 giờ được dọn theo giờ. Khi gỡ hoặc thay ảnh đại diện, ảnh bìa hay ảnh nhóm, hệ thống chỉ xóa ảnh gốc và ảnh thu nhỏ sau khi giao dịch thành công và không còn hồ sơ, nhóm hoặc tin nhắn nào tham chiếu. Tác vụ theo giờ cũng dọn ảnh cũ đã mất mọi tham chiếu. Ảnh đại diện và ảnh bìa cá nhân bị ẩn khi một trong hai bên đã chặn bên kia. Tệp chia sẻ trong hội thoại vẫn theo quyền thành viên.
+- **Nhóm** có tối đa 256 người tính cả chủ nhóm. Chủ nhóm cần chuyển quyền hoặc đóng nhóm trước khi vô hiệu hóa tài khoản. Thành viên vô hiệu hóa tài khoản sẽ rời các nhóm đang hoạt động và các liên kết mời họ đã tạo bị thu hồi. Lịch sử tin nhắn vẫn được giữ.
+- **Đăng nhập** giới hạn 10 lần sai trong 15 phút cho mỗi số điện thoại đã chuẩn hóa, 5 lần sai cho mỗi cặp số điện thoại và IP. Đăng nhập đúng xóa số lần sai của tài khoản. Bộ đếm đăng nhập nằm trong tiến trình. Cả hai WebSocket giới hạn 40 khung văn bản/giây/kết nối. API nhắn tin trực tiếp cũ chuyển yêu cầu văn bản sang cùng dịch vụ gửi tin với API mới và giữ định dạng phản hồi cũ.
+- **Reverse proxy** dùng `SERVER_FORWARD_HEADERS_STRATEGY=native` trong Compose. Đặt `TRUSTED_PROXY_REGEX` khớp chính xác địa chỉ proxy mà Tomcat nhìn thấy. Với Docker, xem gateway bằng `docker inspect --format '{{range .NetworkSettings.Networks}}{{println .Gateway}}{{end}}' chatapp-backend-1`. Nếu Caddy trên máy chủ đi qua gateway `172.18.0.1`, ví dụ dùng `127[.]0[.]0[.]1|::1|172[.]18[.]0[.]1`. Kiểm tra lại khi tạo mạng mới. Không tin cậy toàn bộ dải mạng nội bộ. Với Caddy nhận kết nối trực tiếp, dùng cấu hình dưới đây. Nếu có CDN, chỉ chuyển IP từ header do CDN cấp khi địa chỉ kết nối thuộc dải CDN đã xác minh. Giữ quy tắc Cloudflare hiện có trên Oracle.
+
+```caddyfile
+@chat path /api/v1/* /ws
+reverse_proxy @chat 127.0.0.1:8080 {
+    header_up -Forwarded
+    header_up X-Forwarded-For {remote_host}
+    header_up X-Real-IP {remote_host}
+}
+```
+
+- **Firebase Android** dùng tệp riêng `mobile/app/google-services.local.json` tải từ dự án Firebase. Gradle cũng nhận tên chuẩn `google-services.json`. Cả hai được bỏ qua trong Git. Khi thiếu tệp, ứng dụng vẫn build và bỏ qua đăng ký push. Trước khi phát hành, vào Google Cloud Console → APIs & Services → Credentials, chọn khóa Android tương ứng, giới hạn theo ứng dụng Android `com.example.chatapp` và SHA-1 của từng chứng chỉ ký hợp lệ. Dùng `gradlew.bat :app:signingReport` cho bản cục bộ, lấy chứng chỉ ký ứng dụng trên Play Console nếu dùng Play App Signing. Kiểm tra Firebase sau khi áp dụng. Xóa tệp khỏi bản mới không xóa lịch sử Git hoặc thay đổi giới hạn trên Cloud.
+- **CI** trong [ci.yml](.github/workflows/ci.yml) chạy kiểm thử backend với MySQL riêng, kiểm thử Android và build APK khi có pull request hoặc khi đẩy lên main. Không dùng tài khoản dịch vụ thật hay tự triển khai.
+
 ### 4. Kiểm tra bằng hai tài khoản
 
 - Tên hiển thị và tên nhóm giới hạn 100 điểm mã Unicode. Khi vô hiệu hóa, người dùng phải chuyển quyền các nhóm đang sở hữu hoặc rời nhóm chỉ còn mình để đóng nhóm. Máy chủ thu hồi mọi phiên, xóa tiểu sử và gỡ liên kết ảnh hồ sơ, vẫn giữ bản ghi tài khoản và lịch sử tin nhắn.
@@ -230,6 +251,14 @@ Compose chạy MySQL và backend. Các dịch vụ dưới đây cần cấu hì
 | **LibreTranslate** | Đặt `TRANSLATION_URL` là URL POST đầy đủ, thêm `TRANSLATION_API_KEY` nếu cần. Chỉ dùng dịch vụ được phép xử lý nội dung chat. Khi chưa cấu hình, vẫn đọc được bản dịch đã lưu, yêu cầu dịch mới trả 503. |
 | **AI** | Mặc định `AI_ENABLED=false`. Đặt `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, chọn `AI_API_MODE=CHAT_COMPLETIONS` hoặc `RESPONSES`, rồi bật `AI_ENABLED=true`. Dịch tin nhắn có cấu hình độc lập. |
 
+#### Phục hồi thông báo và xóa tệp
+
+- Android đọc `mobile/app/google-services.local.json` hoặc `google-services.json`. Backend dùng Google Auth để cấp và làm mới access token. Xem [.env.example](.env.example) để đặt timeout, số luồng, giới hạn hàng đợi và số lần gửi.
+- Giữ nguyên volume `UPLOAD_DIR` khi khởi động lại. Mỗi thư mục `.push` chỉ có một tiến trình gửi. Tác vụ được ghi sau commit và chứa mã định danh cùng dấu vân tay của token cần thử lại. Mỗi lần thử đều truy vấn lại người nhận. Thông báo hết hạn sau 30 giây với cuộc gọi và 1 giờ với các loại khác.
+- Nếu tiến trình dừng giữa lúc Firebase nhận yêu cầu và lúc xóa tác vụ, có thể gửi trùng. Nếu dừng sau commit nhưng trước khi ghi tác vụ, thông báo có thể bị mất. Android vẫn đồng bộ tin nhắn qua REST khi kết nối lại.
+- Theo dõi log `Push pending` theo chu kỳ `FCM_METRICS_MS`. Khi hàng đợi xử lý đầy, tác vụ chờ trên đĩa. Nếu chạm `FCM_MAX_PENDING`, backend ghi nhận `rejected` và bỏ thông báo mới. Nếu đĩa lỗi, chỉ có thể thử lại trong bộ nhớ.
+- Thư mục `.deletes` lưu danh sách tệp trước khi xóa bản ghi. Khi phục hồi, backend kiểm tra lại các ID trong MySQL và giữ tệp của những bản ghi còn tồn tại. Thư mục `.retry` lưu các lần xóa tệp tạm bị lỗi. Không xóa các thư mục này khi triển khai.
+
 <details>
 <summary><strong>AI · Quyền riêng tư và cách thử gợi ý trả lời</strong></summary>
 
@@ -251,7 +280,7 @@ Khi lưu bằng `PUT /api/v1/ai/settings`, gửi `expectedRevision` bằng `revi
 
 - Với cuộc gọi thoại trực tiếp, chỉ phiên khởi tạo được hủy khi đang đổ chuông. Sau khi nhận, chỉ phiên khởi tạo và phiên nhận được gác máy. Video cá nhân kiểm tra lại quan hệ bạn bè khi nhận lời mời. Hủy kết bạn không tự ngắt cuộc gọi đã kết nối.
 - Thoại 1–1 dùng `/api/v1/calls`. Video 1–1 giữa bạn bè và cuộc gọi nhóm dùng `/api/v1/call-rooms`. Mỗi máy kết nối WebRTC tới từng người còn lại trong phòng.
-- WebSocket chuyển các sự kiện `room.incoming`, `room.changed` và `room.signal`. Khi FCM được bật, [IncomingPush](backend/src/main/java/com/example/chatapp/call/service/IncomingPush.java) cũng gửi thông báo mời vào phòng và tắt chuông. Lời mời có hiệu lực 30 giây.
+- WebSocket chuyển các sự kiện `room.incoming`, `room.changed` và `room.signal`. Khi FCM được bật, [IncomingPush](backend/src/main/java/com/example/chatapp/call/service/IncomingPush.java) cũng gửi thông báo mời vào phòng và tắt chuông. Lời mời có hiệu lực 30 giây. Sau đó người chưa tham gia có trạng thái EXPIRED và không thể vào bằng cách nhận lời hoặc bắt đầu lại cuộc gọi đang diễn ra. Người đã tham gia vẫn tiếp tục cuộc gọi.
 - Thử thêm người thứ ba, chuyển camera, tắt mic, từ chối, mất mạng và để người khởi tạo rời trước. Với phòng gọi, xoay màn hình giữ phiên, đưa ứng dụng xuống nền sẽ rời phòng và giải phóng camera, mic.
 - `GET /api/v1/conversations/{id}/call-history` phân trang riêng cho cuộc gọi đã kết thúc, gồm cả thoại 1–1 cũ. Xem lịch sử không làm thay đổi trạng thái đọc tin.
 - Chuông thông báo bạn bè dùng `GET /api/v1/friend-activity` với `view=all`, `received` hoặc `sent`. Chỉ người từ chối thấy thông báo từ chối. Máy lưu dấu đã xem riêng cho từng tài khoản.

@@ -136,8 +136,7 @@ final class ChatVoiceComposer implements MessageAdapter.VoicePlayer {
         TextView primary = root.findViewById(android.R.id.button1);
         TextView listen = root.findViewById(android.R.id.button3);
         root.<TextView>findViewById(R.id.voiceHeading).setText(recording ? R.string.voice_recording
-                : phase == Phase.BLOCKED ? model.failureLabel
-                : phase == Phase.RETRY ? R.string.chat_message_failed : R.string.chat_voice_message);
+                : phase == Phase.BLOCKED || phase == Phase.RETRY ? model.failureLabel : R.string.chat_voice_message);
         primary.setVisibility(phase == Phase.BLOCKED ? View.GONE : View.VISIBLE);
         primary.setText(recording ? R.string.chat_voice_stop
                 : phase == Phase.RETRY ? R.string.chat_voice_retry : R.string.chat_send);

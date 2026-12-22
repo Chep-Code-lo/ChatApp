@@ -68,6 +68,9 @@ final class ChatHistoryState {
         return continuation != null ? continuation : syncCursor;
     }
 
+    // A search may interleave a before page with an unfinished reconnect.
+    boolean hasContinuation() { return continuation != null; }
+
     boolean applyPage(boolean older, long pageNewest, String next, String sync) {
         if (older) {
             before = pageNewest == 0 || next == null || next.equals(before) ? null : next;

@@ -75,6 +75,8 @@ public final class AccountWork extends AndroidViewModel {
     }
 
     private static int error(AccountApi.Failure failure) {
+        if ("STORAGE_QUOTA_EXCEEDED".equals(failure.code)) return R.string.storage_account_full;
+        if (failure.status == 507) return R.string.storage_server_full;
         if ("OWNER_MUST_TRANSFER".equals(failure.code)) return R.string.auth_owner_transfer;
         if ("AVATAR_AFTER_PROFILE".equals(failure.code)) return R.string.auth_avatar_partial;
         if ("INVALID_CURRENT_PASSWORD".equals(failure.code)) return R.string.auth_wrong_current;

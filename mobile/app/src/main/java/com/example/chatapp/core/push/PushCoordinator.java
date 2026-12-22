@@ -9,19 +9,11 @@ import com.example.chatapp.chat.ChatActivity;
 import com.example.chatapp.core.storage.AndroidSessions;
 import com.example.chatapp.core.storage.AuthSessionManager;
 import com.example.chatapp.core.storage.SessionManager;
-import com.google.firebase.messaging.FirebaseMessaging;
-import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ThreadPoolExecutor;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 /** One process-wide bridge between the verified login, the FCM worker and the Chat main thread. */
@@ -42,14 +34,9 @@ public final class PushCoordinator {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AuthSessionManager sessions;
-    private final PushApi api;
     private final Notices notifications;
-    private final DeviceRegistration device;
-    private final ThreadPoolExecutor uploads = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
-    private final AtomicLong tokenVersion = new AtomicLong();
-    private final ThreadPoolExecutor lookups = new ThreadPoolExecutor(0, 1, 30, TimeUnit.SECONDS,
-            new ArrayBlockingQueue<>(16), new ThreadPoolExecutor.DiscardOldestPolicy());
+    private final PushRegistration registration;
+    private final PushVerifier verifier;
     private static final int HISTORY_LIMIT = 256;
     // Main thread only. A non-null value identifies a message notice that may still be posted.
     private final LinkedHashMap<String, PushEvent> handled = new LinkedHashMap<>();
@@ -118,15 +105,15 @@ public final class PushCoordinator {
 
     PushCoordinator(AuthSessionManager sessions, PushApi api, Notices notifications, Path directory) {
         this.sessions = sessions;
-        this.api = api;
         this.notifications = notifications;
-        device = new DeviceRegistration(directory, api);
+        registration = new PushRegistration(main, sessions, new DeviceRegistration(directory, api), () -> signedOut);
+        verifier = new PushVerifier(main, sessions, api, () -> signedOut, this::deliver);
     }
 
     public void signedIn(SessionManager.Session session, AuthSessionManager.Handle owner) {
         if (sessions.currentHandle() != owner || session.accountId != owner.accountId || owner.get() == null) return;
         if (bound != session) {
-            tokenVersion.incrementAndGet();
+            registration.invalidate();
             if (bound != null) clearTarget();
             // Cold FCM may already have posted for the login now being restored.
             if (bound != null || coldNoticeOwner != owner) {
@@ -135,7 +122,7 @@ public final class PushCoordinator {
             }
             coldNoticeOwner = null;
             latestReaction.clear();
-            lookups.getQueue().clear();
+            verifier.clear();
             readThrough.clear();
             bound = session;
         }
@@ -146,15 +133,15 @@ public final class PushCoordinator {
         if (bound != session) return;
         signedOut = true;
         clearTarget();
-        tokenVersion.incrementAndGet();
+        registration.invalidate();
         bound = null;
         coldNoticeOwner = null;
         handled.clear();
         latestReaction.clear();
-        lookups.getQueue().clear();
+        verifier.clear();
         readThrough.clear();
         notifications.clear();
-        uploads.execute(device::forget);
+        registration.forget();
         // The backend removes the device link when Auth revokes this session.
     }
 
@@ -163,86 +150,14 @@ public final class PushCoordinator {
         AuthSessionManager.Handle owner = sessions.currentHandle();
         if (owner == null || owner.accountId != bound.accountId) return;
         notifications.requestOnce(activity);
-        fetchToken(owner, tokenVersion.incrementAndGet(), 0);
+        if (!com.google.firebase.FirebaseApp.getApps(activity).isEmpty())
+            registration.refresh(owner);
     }
 
-    private boolean current(AuthSessionManager.Handle owner, long version) {
-        return !signedOut && version == tokenVersion.get() && sessions.currentHandle() == owner && owner.get() != null;
-    }
-
-    private void fetchToken(AuthSessionManager.Handle owner, long version, int attempt) {
-        if (!current(owner, version)) return;
-        // The SDK also retains a token received before login. Never persist it in app preferences.
-        FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
-            if (!current(owner, version)) return;
-            if (task.isSuccessful()) uploads.execute(() -> register(owner, task.getResult(), version, attempt));
-            else retryRegistration(owner, version, attempt);
-        });
-    }
-
-    private void retryRegistration(AuthSessionManager.Handle owner, long version, int attempt) {
-        if (attempt >= 2 || !current(owner, version)) return;
-        main.postDelayed(() -> fetchToken(owner, version, attempt + 1), attempt == 0 ? 3000 : 15000);
-    }
-
-    void newToken(String token) {
-        long version = tokenVersion.incrementAndGet();
-        if (signedOut) return;
-        try {
-            AuthSessionManager.Handle owner = sessions.restore();
-            if (owner != null) register(owner, token, version, 0);
-        } catch (IOException | RuntimeException unavailable) {
-            // The next verified foreground session will request the current token again.
-        }
-    }
-
-    private void register(AuthSessionManager.Handle owner, String token, long version, int attempt) {
-        try {
-            device.sync(owner, token, () -> current(owner, version));
-        } catch (IOException | JSONException | RuntimeException unavailable) {
-            retryRegistration(owner, version, attempt);
-        }
-    }
+    void newToken(String token) { registration.newToken(token); }
 
     @androidx.annotation.WorkerThread
-    void receive(PushEvent event) {
-        if (signedOut) return;
-        try {
-            AuthSessionManager.Handle owner = sessions.restore();
-            if (owner == null || signedOut) return;
-            verify(owner, event, true);
-        } catch (IOException | RuntimeException unavailable) {
-            // No active session to verify the hint.
-        }
-    }
-
-    private void verify(AuthSessionManager.Handle owner, PushEvent event, boolean fromFcm) {
-        if (signedOut || owner != sessions.currentHandle() || event.actor == owner.accountId) return;
-        try {
-            JSONObject detail = event.friendRequest() ? api.invitation(owner, event)
-                    : event.room ? api.room(owner, event.id)
-                    : event.call ? api.call(owner, event.id) : api.message(owner, event.id);
-            if (event.reaction() && event.verifiedLifetime(detail, owner.accountId, Instant.now()) == 0) return;
-            JSONObject verified = event.reaction() ? api.reaction(owner, event) : detail;
-            if (verified == null && !event.friendRequest()) return;
-            // Finish posting before the FCM service exits on a cold start.
-            CountDownLatch posted = fromFcm ? new CountDownLatch(1) : null;
-            main.post(() -> {
-                try {
-                    if (!signedOut && sessions.currentHandle() == owner && owner.get() != null) {
-                        deliver(owner, event, detail, verified);
-                    }
-                } finally {
-                    if (posted != null) posted.countDown();
-                }
-            });
-            if (posted != null) posted.await(2, TimeUnit.SECONDS);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-        } catch (IOException | JSONException | RuntimeException unavailable) {
-            // Push is only a hint. Do not show unverified data or replay a failed request.
-        }
-    }
+    void receive(PushEvent event) { verifier.receive(event); }
 
     private void deliver(AuthSessionManager.Handle owner, PushEvent event, JSONObject detail, JSONObject verified) {
         long lifetime = event.verifiedLifetime(detail, owner.accountId, Instant.now());
@@ -296,7 +211,7 @@ public final class PushCoordinator {
                         PushEvent.contactId(sender.opt("userId")), false);
                 if (invite == null || invite.actor == bound.accountId || handled.containsKey(invite.key())) return;
                 AuthSessionManager.Handle login = sessions.currentHandle();
-                if (login != null && login.accountId == bound.accountId) lookups.execute(() -> verify(login, invite, false));
+                if (login != null && login.accountId == bound.accountId) verifier.lookup(login, invite);
                 break;
             }
             case "friend.request.updated":
@@ -317,7 +232,7 @@ public final class PushCoordinator {
                     return;
                 }
                 AuthSessionManager.Handle owner = sessions.currentHandle();
-                if (owner != null && owner.accountId == bound.accountId) lookups.execute(() -> verify(owner, reaction, false));
+                if (owner != null && owner.accountId == bound.accountId) verifier.lookup(owner, reaction);
                 break;
             case "message.created":
                 long conversation = PushEvent.id(data.opt("conversationId"));

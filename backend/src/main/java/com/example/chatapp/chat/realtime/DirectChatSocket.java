@@ -1,5 +1,6 @@
 package com.example.chatapp.chat.realtime;
 
+import com.example.chatapp.common.ratelimit.SignalLimit;
 import com.example.chatapp.chat.service.DirectChatService.Changed;
 import com.example.chatapp.chat.dto.DirectCallDto.Signal;
 import com.example.chatapp.chat.service.DirectCallService;
@@ -42,20 +43,6 @@ public class DirectChatSocket extends TextWebSocketHandler implements CallServic
     private record Connection(CurrentUser user, WebSocketSession socket, long openedAt, SignalLimit signals) {}
     private record Invalidation(long conversationId) {}
     private record CallInvalidation(long callId) {}
-
-    private static final class SignalLimit {
-        private long window = System.nanoTime();
-        private int count;
-
-        synchronized boolean allow() {
-            long now = System.nanoTime();
-            if (now - window >= TimeUnit.SECONDS.toNanos(1)) {
-                window = now;
-                count = 0;
-            }
-            return ++count <= 40;
-        }
-    }
 
     private final Map<String, Connection> connections = new HashMap<>();
     private final ThreadPoolExecutor dispatch = new ThreadPoolExecutor(

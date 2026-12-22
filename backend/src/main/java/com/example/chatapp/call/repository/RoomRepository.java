@@ -93,13 +93,16 @@ public class RoomRepository {
                 SELECT ?,m.user_id,'INVITED' FROM conversation_members m JOIN users u ON m.user_id=u.id
                 WHERE m.conversation_id=? AND m.left_at IS NULL AND u.status='ACTIVE'
                 """).params(id, chat).update();
-        join(id, me);
+        if (!join(id, me)) throw new IllegalStateException("Cannot join newly created room");
         return id;
     }
 
     public List<Member> members(long id) {
         return db.sql("""
-                SELECT p.user_id,u.display_name,u.avatar_file_id,p.state,p.session_id,p.media_ready
+                SELECT p.user_id,u.display_name,u.avatar_file_id,
+                       CASE WHEN p.state='INVITED' AND (r.ended_at IS NOT NULL OR
+                            r.created_at<=UTC_TIMESTAMP(3)-INTERVAL 30 SECOND) THEN 'EXPIRED' ELSE p.state END AS state,
+                       p.session_id,p.media_ready
                 FROM call_room_members p JOIN users u ON u.id=p.user_id JOIN call_rooms r ON r.id=p.room_id
                 JOIN conversation_members m ON m.user_id=p.user_id AND m.conversation_id=r.conversation_id
                 WHERE p.room_id=? AND m.left_at IS NULL AND u.status='ACTIVE' ORDER BY p.user_id
@@ -123,11 +126,13 @@ public class RoomRepository {
                 """).params(room, target, target, dismiss).query(String.class).list();
     }
 
-    public void join(long id, CurrentUser me) {
-        db.sql("""
-                UPDATE call_room_members SET state='JOINED',session_id=?,last_seen=UTC_TIMESTAMP(3),media_ready=FALSE
-                WHERE room_id=? AND user_id=?
-                """).params(me.sessionId().toString(),id,me.userId()).update();
+    public boolean join(long id, CurrentUser me) {
+        return db.sql("""
+                UPDATE call_room_members p JOIN call_rooms r ON r.id=p.room_id
+                SET p.state='JOINED',p.session_id=?,p.last_seen=UTC_TIMESTAMP(3),p.media_ready=FALSE
+                WHERE p.room_id=? AND p.user_id=? AND p.state='INVITED'
+                  AND r.ended_at IS NULL AND r.created_at>UTC_TIMESTAMP(3)-INTERVAL 30 SECOND
+                """).params(me.sessionId().toString(),id,me.userId()).update() == 1;
     }
 
     public void leave(long room, long user, boolean decline) {

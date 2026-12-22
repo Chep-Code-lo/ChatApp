@@ -75,13 +75,14 @@ class SessionLifecycleIT {
             var actor = sessions.verify(a.accessToken());
             db.update("""
                     INSERT INTO files(id,owner_id,kind,original_name,mime_type,size_bytes,storage_key)
-                    VALUES (1,1,'IMAGE','demo.png','image/png',100,'test/avatar.png')
+                    VALUES (1,1,'IMAGE','demo.png','image/png',100,'upload-avatar-test.bin')
                     """);
             profile.setAvatar(actor, "1");
             assertEquals("1", profile.me(actor).avatarFileId());
             assertEquals(1, count("SELECT COUNT(*) FROM files WHERE id=1 AND status='ATTACHED'"));
             profile.removeAvatar(actor);
             assertNull(profile.me(actor).avatarFileId());
+            assertEquals(0, count("SELECT COUNT(*) FROM files WHERE id=1"));
             tx.executeWithoutResult(status -> {
                 sessions.logout(b.refreshToken());
                 status.setRollbackOnly();

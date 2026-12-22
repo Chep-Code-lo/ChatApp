@@ -55,11 +55,35 @@ import static org.assertj.core.api.Assertions.*;
 
 /** Run only on a disposable MySQL schema initialized from database/schema.sql. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+        "server.forward-headers-strategy=native", "server.tomcat.remoteip.internal-proxies=127[.]0[.]0[.]1",
         "spring.datasource.url=${CHAT_SEND_TEST_DB_URL}", "spring.datasource.username=${CHAT_SEND_TEST_DB_USER}",
         "spring.datasource.password=${CHAT_SEND_TEST_DB_PASSWORD}",
         "SESSION_JWT_KEY=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "FCM_SERVICE_ACCOUNT="})
 @EnabledIfEnvironmentVariable(named = "CHAT_SEND_TEST_DB_URL", matches = ".+")
+@org.springframework.context.annotation.Import(BackendFlowMySqlTest.AddressTestConfig.class)
 class BackendFlowMySqlTest {
+    @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)
+    static class AddressTestConfig {
+        @org.springframework.context.annotation.Bean
+        org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter> addressProbe() {
+            var bean = new org.springframework.boot.web.servlet.FilterRegistrationBean<jakarta.servlet.Filter>();
+            bean.setOrder(Integer.MIN_VALUE);
+            bean.addUrlPatterns("/test/client-address");
+            bean.setFilter((request, response, chain) -> response.getWriter().write(request.getRemoteAddr()));
+            return bean;
+        }
+    }
+
+    @Test
+    void nativeProxySeparatesClientAddressesBeforeAuthLimits() throws Exception {
+        var uri = URI.create("http://127.0.0.1:" + port + "/test/client-address");
+        for (String address : List.of("192.0.2.31", "192.0.2.32")) {
+            var result = send(HttpRequest.newBuilder(uri).header("X-Forwarded-For", address));
+            assertThat(result.statusCode()).isEqualTo(200);
+            assertThat(new String(result.body(), java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo(address);
+        }
+    }
+
     @TempDir static Path uploads;
 
     @DynamicPropertySource
@@ -72,6 +96,7 @@ class BackendFlowMySqlTest {
     @Autowired CallService calls;
     @Autowired MessageSendService messages;
     @Autowired MediaService media;
+    @Autowired com.example.chatapp.user.service.UserService profiles;
     @Autowired AttachmentGallery gallery;
     @Autowired ApplicationEventPublisher events;
     @Autowired JsonMapper json;
@@ -81,6 +106,101 @@ class BackendFlowMySqlTest {
     int port;
 
     private final HttpClient client = HttpClient.newHttpClient();
+
+    @Autowired com.example.chatapp.media.service.StorageQuota storageQuota;
+
+    @Test
+    void quotaIncludesPendingAndAttachedFilesAndBlockedProfilesArePrivate() {
+        long owner = user(), other = user();
+        long avatar = insert("""
+                INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,storage_key,status,attached_at)
+                VALUES (?,'IMAGE','profile.jpg','image/jpeg',1024,?,'ATTACHED',UTC_TIMESTAMP(3))
+                """, owner, "photo-" + UUID.randomUUID());
+        sql.sql("UPDATE users SET avatar_file_id=?,cover_file_id=? WHERE id=?").params(avatar, avatar, owner).update();
+        assertThat(media.readable(other, avatar).getId()).isEqualTo(avatar);
+        for (var pair : List.of(List.of(owner, other), List.of(other, owner))) {
+            sql.sql("INSERT INTO user_blocks(blocker_id,blocked_id) VALUES (?,?)").params(pair.get(0), pair.get(1)).update();
+            assertThatThrownBy(() -> media.readable(other, avatar)).isInstanceOfSatisfying(ApiException.class,
+                    e -> assertThat(e.getStatus().value()).isEqualTo(404));
+            assertThat(media.readable(owner, avatar).getId()).isEqualTo(avatar);
+            sql.sql("DELETE FROM user_blocks WHERE blocker_id=? AND blocked_id=?").params(pair.get(0), pair.get(1)).update();
+        }
+        long pending = insert("""
+                INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,storage_key,status)
+                VALUES (?,'FILE','doc.pdf','application/pdf',100,?,'PENDING')
+                """, owner, "doc-" + UUID.randomUUID());
+        var quota = new com.example.chatapp.media.service.StorageQuota(sql,
+                org.springframework.util.unit.DataSize.ofBytes(1200));
+        quota.check(owner, 76);
+        assertThatThrownBy(() -> quota.check(owner, 77)).isInstanceOfSatisfying(ApiException.class,
+                e -> assertThat(e.getCode()).isEqualTo("STORAGE_QUOTA_EXCEEDED"));
+        sql.sql("DELETE FROM files WHERE id=?").param(pending).update();
+        quota.check(owner, 176);
+        tx.executeWithoutResult(status -> storageQuota.lockAndCheck(owner, 1));
+    }
+
+    @Test
+    void cleanupRespectsSharedReferencesAndRollbackAndReclaimsLegacyImages() throws Exception {
+        var owner = device(user());
+        String key = "upload-" + UUID.randomUUID() + ".bin";
+        var path = storage.resolve(key);
+        Files.write(path, new byte[]{1, 2, 3});
+        long photo = insert("""
+                INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,storage_key,status,attached_at)
+                VALUES (?,'IMAGE','profile.jpg','image/jpeg',3,?,'ATTACHED',UTC_TIMESTAMP(3))
+                """, owner.userId(), key);
+        sql.sql("UPDATE users SET avatar_file_id=?,cover_file_id=? WHERE id=?").params(photo, photo, owner.userId()).update();
+        profiles.removeAvatar(owner);
+        media.cleanExpired();
+        assertThat(path).exists();
+        tx.executeWithoutResult(status -> {
+            profiles.changeCover(owner, null);
+            assertThat(path).exists();
+            status.setRollbackOnly();
+        });
+        assertThat(media.readable(owner.userId(), photo).getId()).isEqualTo(photo);
+        assertThat(path).exists();
+        profiles.changeCover(owner, null);
+        assertThat(path).doesNotExist();
+        Files.write(path, new byte[]{1, 2, 3});
+        long abandoned = insert("""
+                INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,storage_key,status,attached_at)
+                VALUES (?,'IMAGE','old.jpg','image/jpeg',3,?,'ATTACHED',UTC_TIMESTAMP(3))
+                """, owner.userId(), key);
+        media.cleanExpired();
+        assertThat(path).doesNotExist();
+        assertThat(sql.sql("SELECT COUNT(*) FROM files WHERE id=?").param(abandoned).query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void concurrentUploadsCannotBothSpendTheSameRemainingSpace() throws Exception {
+        long owner = user();
+        var quota = new com.example.chatapp.media.service.StorageQuota(sql,
+                org.springframework.util.unit.DataSize.ofBytes(100));
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        Callable<Boolean> upload = () -> {
+            start.await(5, TimeUnit.SECONDS);
+            try {
+                tx.executeWithoutResult(status -> {
+                    quota.lockAndCheck(owner, 70);
+                    insert("""
+                            INSERT INTO files(owner_id,kind,original_name,mime_type,size_bytes,storage_key)
+                            VALUES (?,'FILE','doc.pdf','application/pdf',70,?)
+                            """, owner, "doc-" + UUID.randomUUID());
+                });
+                return true;
+            } catch (ApiException failure) {
+                assertThat(failure.getCode()).isEqualTo("STORAGE_QUOTA_EXCEEDED");
+                return false;
+            }
+        };
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = executor.submit(upload);
+            var second = executor.submit(upload);
+            assertThat(List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)))
+                    .containsExactlyInAnyOrder(true, false);
+        }
+    }
 
     @Test
     void loopbackHealthChecksDatabaseAndUploadDirectoryWithoutExposingConfiguration() throws Exception {
@@ -105,9 +225,7 @@ class BackendFlowMySqlTest {
         long owner = user();
         String token = sessions.create(owner).accessToken();
         var m4a = temp.resolve("voice.m4a");
-        var encoder = new ProcessBuilder("ffmpeg", "-v", "error", "-f", "lavfi", "-i",
-                "sine=frequency=440:duration=1", "-c:a", "aac", m4a.toString()).inheritIO().start();
-        assertThat(encoder.waitFor()).isZero();
+        generateMedia(m4a, "sine=frequency=440:duration=1", "-c:a", "aac");
         byte[] audio = Files.readAllBytes(m4a);
         long peer = user();
         long conversation = insert("INSERT INTO conversations(type,created_by) VALUES ('DIRECT',?)", owner);
@@ -201,6 +319,39 @@ class BackendFlowMySqlTest {
     }
     @Autowired DirectVoiceService legacy;
     @Autowired LocalFileStorage storage;
+    @Autowired com.example.chatapp.auth.repository.UserDeviceRepository registrations;
+
+    @Test
+    void unregisteredCleanupOnlyMatchesTheCurrentCaseSensitiveToken() {
+        var login = device(user());
+        String id = UUID.randomUUID().toString();
+        String token = "Test-" + id;
+        sql.sql("INSERT INTO user_devices(device_id,user_id,session_id,platform,fcm_token) VALUES (?,?,?,'ANDROID',?)")
+                .params(id, login.userId(), login.sessionId().toString(), token).update();
+        assertThat(registrations.deleteUnregisteredToken("test-" + id)).isZero();
+        assertThat(registrations.deleteUnregisteredToken(token)).isOne();
+        assertThat(registrations.deleteUnregisteredToken(token)).isZero();
+    }
+
+    @Test
+    void pendingBytesAreRemovedAfterManualAndScheduledDeletion() {
+        long owner = user();
+        for (boolean expired : List.of(false, true)) {
+            var file = media.upload(owner, new MockMultipartFile("file", "note.txt", "text/plain",
+                    "hello".getBytes()), null, null);
+            long id = Long.parseLong(file.fileId());
+            var path = storage.resolve(media.readable(owner, id).getStorageKey());
+            assertThat(path).exists();
+            if (expired) {
+                sql.sql("UPDATE files SET created_at=UTC_TIMESTAMP(3)-INTERVAL 25 HOUR WHERE id=?").param(id).update();
+                media.cleanExpired();
+            } else {
+                media.delete(owner, id);
+            }
+            assertThat(path).doesNotExist();
+            assertThat(sql.sql("SELECT COUNT(*) FROM files WHERE id=?").param(id).query(Long.class).single()).isZero();
+        }
+    }
 
     @Test
     @EnabledIfEnvironmentVariable(named = "MEDIA_TOOLS_TEST", matches = "true")
@@ -209,9 +360,7 @@ class BackendFlowMySqlTest {
         String token = sessions.create(owner).accessToken();
         String viewer = sessions.create(user()).accessToken();
         Path webp = temp.resolve("a.webp");
-        var encode = new ProcessBuilder("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=640x360",
-                "-frames:v", "1", webp.toString()).inheritIO().start();
-        assertThat(encode.waitFor()).isZero();
+        generateMedia(webp, "color=red:s=640x360", "-frames:v", "1");
         var file = media.upload(owner, new MockMultipartFile("file","x.jpg","image/jpeg", Files.readAllBytes(webp)), null, null);
         assertThat(file.mimeType()).isEqualTo("image/webp");
         String path = "/files/" + file.fileId();
@@ -234,7 +383,11 @@ class BackendFlowMySqlTest {
                 .PUT(HttpRequest.BodyPublishers.ofString("{\"fileId\":\"" + id + "\"}")));
         assertThat(update.statusCode()).isBetween(200,204);
         assertThat(send(api(path + "/thumbnail",viewer)).statusCode()).isEqualTo(200);
+        var originalPath = storage.resolve(media.readable(owner,id).getStorageKey());
+        var thumbnailPath = storage.resolve(media.readable(owner,id).getThumbnailKey());
         assertThat(send(api("/users/me/avatar",token).DELETE()).statusCode()).isEqualTo(204);
+        assertThat(originalPath).doesNotExist();
+        assertThat(thumbnailPath).doesNotExist();
         assertThat(send(api(path + "/thumbnail",viewer)).statusCode()).isEqualTo(404);
         var pending = media.upload(owner, new MockMultipartFile("file","cleanup.txt","text/plain","test".getBytes()), null, null);
         long pendingId = Long.parseLong(pending.fileId());
@@ -242,7 +395,7 @@ class BackendFlowMySqlTest {
         sql.sql("UPDATE files SET created_at=UTC_TIMESTAMP(3)-INTERVAL 25 HOUR WHERE id IN (?,?)").params(id,pendingId).update();
         media.cleanExpired();
         assertThat(bytes).doesNotExist();
-        assertThat(sql.sql("SELECT COUNT(*) FROM files WHERE id IN (?,?)").params(id,pendingId).query(Long.class).single()).isOne();
+        assertThat(sql.sql("SELECT COUNT(*) FROM files WHERE id IN (?,?)").params(id,pendingId).query(Long.class).single()).isZero();
     }
 
     @Test
@@ -442,15 +595,13 @@ class BackendFlowMySqlTest {
     void realOggAndMp4StayInOriginalFormat(@TempDir Path temp) throws Exception {
         long owner = user();
         Path ogg = temp.resolve("a.ogg");
-        assertThat(new ProcessBuilder("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=1",
-                "-c:a", "libopus", ogg.toString()).inheritIO().start().waitFor()).isZero();
+        generateMedia(ogg, "sine=duration=1", "-c:a", "libopus");
         var voice = media.upload(owner, new MockMultipartFile("file","a.mp4","video/mp4",Files.readAllBytes(ogg)),
                 MediaFile.Kind.VOICE, 200000L);
         assertThat(voice.durationMs()).isBetween(950L,1100L);
         assertThat(voice.mimeType()).isEqualTo("audio/ogg");
         Path mp4 = temp.resolve("a.mp4");
-        assertThat(new ProcessBuilder("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=blue:s=320x640:d=1",
-                "-c:v", "mpeg4", mp4.toString()).inheritIO().start().waitFor()).isZero();
+        generateMedia(mp4, "color=blue:s=320x640:d=1", "-c:v", "mpeg4");
         var video = media.upload(owner, new MockMultipartFile("file","a.txt","text/plain",Files.readAllBytes(mp4)), null, null);
         assertThat(video.mimeType()).isEqualTo("video/mp4");
         long id = Long.parseLong(video.fileId());
@@ -464,6 +615,19 @@ class BackendFlowMySqlTest {
         assertThat(storage.resolve(row.getThumbnailKey())).doesNotExist();
         media.delete(owner,Long.parseLong(voice.fileId()));
     }
+
+    private static void generateMedia(Path output, String source, String option, String value) throws Exception {
+        // Never read Maven's input pipe while generating a test fixture.
+        var encoder = new ProcessBuilder("ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
+                source, option, value, output.toString()).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        try {
+            assertThat(encoder.waitFor(20, TimeUnit.SECONDS)).as("Generating %s", output).isTrue();
+            assertThat(encoder.exitValue()).isZero();
+        } finally {
+            if (encoder.isAlive()) encoder.destroyForcibly();
+        }
+    }
+
     private long insert(String query, Object... args) {
         var keys = new GeneratedKeyHolder();
         sql.sql(query).params(args).update(keys);

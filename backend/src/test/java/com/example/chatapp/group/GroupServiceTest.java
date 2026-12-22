@@ -227,7 +227,7 @@ class GroupServiceTest {
 
     private void stubInvite(int hours) {
         var now = LocalDateTime.now(ZoneOffset.UTC);
-        when(references.isActiveUser(2L)).thenReturn(true);
+        when(references.lockActiveUser(2L)).thenReturn(true);
         when(invites.findConversationIdByTokenHash(anyString())).thenReturn(Optional.of(10L));
         when(conversations.lockGroup(10L)).thenReturn(Optional.of(group(10L)));
         when(invites.lockByTokenHash(anyString())).thenReturn(Optional.of(

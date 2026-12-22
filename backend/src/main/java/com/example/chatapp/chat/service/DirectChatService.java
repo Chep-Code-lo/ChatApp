@@ -1,5 +1,6 @@
 package com.example.chatapp.chat.service;
 
+import com.example.chatapp.chat.dto.ChatMessageDto;
 import com.example.chatapp.chat.dto.DirectChatDto.Conversation;
 import com.example.chatapp.chat.dto.DirectChatDto.Message;
 import com.example.chatapp.chat.dto.DirectChatDto.Person;
@@ -7,12 +8,9 @@ import com.example.chatapp.chat.dto.DirectChatDto.Send;
 import com.example.chatapp.chat.repository.DirectChatRepository;
 import com.example.chatapp.common.dto.CursorPage;
 import com.example.chatapp.common.exception.ApiException;
-import com.example.chatapp.common.ratelimit.MessageRateLimit;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.Function;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -24,18 +22,14 @@ public class DirectChatService {
     public record Changed(long userId, long peerId, long conversationId) {}
 
     private final DirectChatRepository repository;
-    private final ApplicationEventPublisher events;
     private final MessageSendService delivery;
-    private final MessageRateLimit limit;
     private final ConversationService conversations;
 
-    public DirectChatService(DirectChatRepository repository, ApplicationEventPublisher events,
-                             MessageSendService delivery, MessageRateLimit limit, ConversationService conversations) {
+    public DirectChatService(DirectChatRepository repository, MessageSendService delivery,
+                             ConversationService conversations) {
         this.conversations = conversations;
         this.repository = repository;
-        this.events = events;
         this.delivery = delivery;
-        this.limit = limit;
     }
 
     public CursorPage<Person> users(long me, String query, String after, int limit) {
@@ -108,27 +102,16 @@ public class DirectChatService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Message send(long me, long id, Send input) {
-        long peer = repository.lockPeer(me, id).orElseThrow(DirectChatService::missingConversation);
-        String clientId = input.clientMessageId().toString();
-        String content = input.originalText();
-        repository.requireContact(me, peer);
-        var existing = repository.sentMessage(me, clientId);
-        if (existing.isPresent()) {
-            return matchingReplay(existing.get(), id, content);
-        }
-        limit.acquire(me, 1);
+        repository.lockPeer(me, id).orElseThrow(DirectChatService::missingConversation);
+        var request = new ChatMessageDto.Send(input.clientMessageId(), ChatMessageDto.Type.TEXT,
+                input.originalText(), null, List.of());
         try {
-            repository.insertMessage(id, me, clientId, content);
-        } catch (DuplicateKeyException duplicate) {
-            // The same sender may retry the UUID against a different conversation concurrently.
-            var stored = repository.sentMessage(me, clientId).orElseThrow(() -> duplicate);
-            return matchingReplay(stored, id, content);
+            delivery.send(me, id, request);
+        } catch (ApiException error) {
+            if (!"CONFLICT".equals(error.getCode())) throw error;
+            throw new ApiException(HttpStatus.CONFLICT, "CHAT_CLIENT_ID_CONFLICT", error.getMessage());
         }
-        var stored = repository.sentMessage(me, clientId).orElseThrow();
-        repository.onSent(id, peer, stored.messageId());
-        delivery.notifyDirectSend(me, peer, stored.messageId());
-        events.publishEvent(new Changed(me, peer, id));
-        return stored;
+        return repository.sentMessage(me, input.clientMessageId().toString()).orElseThrow();
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -136,15 +119,6 @@ public class DirectChatService {
         conversation(me, id); // Only DIRECT conversations belong to this compatibility route.
         conversations.read(me, id, messageId);
         return conversation(me, id);
-    }
-
-    private static Message matchingReplay(Message stored, long id, String content) {
-        if (!MessageSendService.sameSend(stored.conversationId(), stored.type(), stored.originalText(),
-                stored.replyId(), stored.forwarded(), id, "TEXT", content, null)) {
-            throw new ApiException(HttpStatus.CONFLICT, "CHAT_CLIENT_ID_CONFLICT",
-                    "Mã tin nhắn đã được sử dụng cho yêu cầu khác");
-        }
-        return stored;
     }
 
     private static String pattern(String query) {

@@ -230,11 +230,12 @@ class GroupMySqlTest {
         db.update("""
                 INSERT INTO files(owner_id, kind, original_name, mime_type, size_bytes, storage_key)
                 VALUES (?, 'IMAGE', 'avatar.jpg', 'image/jpeg', 512, ?)
-                """, a, "test-" + group);
-        long file = db.queryForObject("SELECT id FROM files WHERE storage_key=?", Long.class, "test-" + group);
+                """, a, "upload-group-" + group + ".bin");
+        long file = db.queryForObject("SELECT id FROM files WHERE storage_key=?", Long.class, "upload-group-" + group + ".bin");
         assertThat(groups.setAvatar(a, group, file).avatarFileId()).isEqualTo(file);
         assertThat(db.queryForObject("SELECT status FROM files WHERE id=?", String.class, file)).isEqualTo("ATTACHED");
         groups.deleteAvatar(a, group);
+        assertThat(db.queryForObject("SELECT COUNT(*) FROM files WHERE id=?", Integer.class, file)).isZero();
         assertThat(groups.detail(a, group).avatarFileId()).isNull();
         db.update("UPDATE conversation_members SET unread_count=7 WHERE conversation_id=? AND user_id=?", group, b);
         groups.changeRole(a, group, b, Role.ADMIN);
@@ -255,6 +256,56 @@ class GroupMySqlTest {
         assertThat(groups.detail(c, group).group().role()).isEqualTo(Role.OWNER);
         for (long id : List.of(a, b, e, c)) groups.leave(id, group);
         assertThat(db.queryForObject("SELECT status FROM conversations WHERE id=?", String.class, group)).isEqualTo("CLOSED");
+    }
+
+    @Test
+    void disablingAdminRevokesInvitesAndLastActiveOwnerCanCloseGroup() {
+        var ids = users(4);
+        long owner = ids.getFirst(), admin = ids.get(1), legacy = ids.get(2);
+        for (long id : ids.subList(1, 3))
+            contacts.respond(id, contacts.request(owner, id).requestId(), Status.ACCEPTED);
+        long group = groups.create(owner, "Archive", ids.subList(1, 3), null).conversationId();
+        groups.changeRole(owner, group, admin, Role.ADMIN);
+        var invite = groups.createInvite(admin, group, 1);
+        var encoder = new org.springframework.security.crypto.argon2.Argon2PasswordEncoder(16, 32, 1, 65536, 3);
+        String password = "DemoPass123";
+        db.update("UPDATE users SET password_hash=? WHERE id=?", encoder.encode(password), admin);
+        passwords.deactivate(session(admin), password);
+        assertThat(db.queryForObject("""
+                SELECT left_reason FROM conversation_members WHERE user_id=? AND conversation_id=?
+                """, String.class, admin, group)).isEqualTo("LEFT");
+        assertStatus(HttpStatus.NOT_FOUND, () -> groups.join(ids.getLast(), invite.inviteToken()));
+        db.update("UPDATE users SET status='DISABLED' WHERE id=?", legacy);
+        assertThat(groups.detail(owner, group).members()).hasSize(1);
+        assertThat(groups.memberPage(owner, group, null, 10).items()).hasSize(1);
+        db.update("UPDATE conversation_members SET joined_at=UTC_TIMESTAMP(3)+INTERVAL 1 SECOND WHERE conversation_id=? AND user_id=?",
+                group, owner);
+        groups.leave(owner, group);
+        assertThat(db.queryForObject("SELECT status FROM conversations WHERE id=?", String.class, group)).isEqualTo("CLOSED");
+    }
+
+    @Test
+    void connectedRoomDoesNotAcceptAnExpiredInvitationViaJoinOrStart() {
+        var ids = users(3);
+        var owner = session(ids.getFirst());
+        var peer = session(ids.get(1));
+        var late = session(ids.get(2));
+        for (long id : ids.subList(1, 3))
+            contacts.respond(id, contacts.request(owner.userId(), id).requestId(), Status.ACCEPTED);
+        long group = groups.create(owner.userId(), "Meeting", ids.subList(1, 3), null).conversationId();
+        long room = Long.parseLong(rooms.start(owner, group, "AUDIO", java.util.UUID.randomUUID()).roomId());
+        rooms.change(peer, room, "join");
+        rooms.change(owner, room, "connected");
+        rooms.change(peer, room, "connected");
+        db.update("UPDATE call_rooms SET created_at=UTC_TIMESTAMP(3)-INTERVAL 31 SECOND WHERE id=?", room);
+        assertThat(rooms.active(late)).isNull();
+        assertThat(rooms.detail(late, room).membership()).isEqualTo("EXPIRED");
+        assertThatThrownBy(() -> rooms.change(late, room, "join")).isInstanceOfSatisfying(ApiException.class,
+                error -> assertThat(error.getCode()).isEqualTo("INVITATION_EXPIRED"));
+        assertThatThrownBy(() -> rooms.start(late, group, "AUDIO", java.util.UUID.randomUUID()))
+                .isInstanceOfSatisfying(ApiException.class, error -> assertThat(error.getCode()).isEqualTo("INVITATION_EXPIRED"));
+        assertThat(rooms.change(peer, room, "join").participants()).hasSize(2);
+        assertThat(rooms.change(owner, room, "leave").status()).isEqualTo("ENDED");
     }
 
     @Test

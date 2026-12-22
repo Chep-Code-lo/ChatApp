@@ -1,0 +1,74 @@
+name: ChatApp CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-local
+          MYSQL_ROOT_HOST: "%"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -uroot -pci-local"
+          --health-interval=5s --health-timeout=5s --health-retries=24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Validate Compose and initialize isolated schemas
+        env:
+          MYSQL_PWD: ci-local
+        run: |
+          docker compose --profile backend config --quiet
+          for db in chat_app chat_send_test chat_direct_test chat_group_test; do
+            sed "s/chat_app/$db/g" database/schema.sql | mysql -h 127.0.0.1 -uroot
+          done
+          mysql -h 127.0.0.1 -uroot chat_app < database/migrations/20261222_ai_daily_usage.sql
+      - name: Run backend and MySQL tests
+        env:
+          GROUP_TEST_PORT: "3306"
+          GROUP_TEST_USER: root
+          GROUP_TEST_PASSWORD: ci-local
+          AI_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/chat_app?connectionTimeZone=UTC
+          AI_TEST_DB_USER: root
+          AI_TEST_DB_PASSWORD: ci-local
+          CHAT_SEND_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/chat_send_test?connectionTimeZone=UTC
+          CHAT_SEND_TEST_DB_USER: root
+          CHAT_SEND_TEST_DB_PASSWORD: ci-local
+          DIRECT_CHAT_TEST_DB_URL: jdbc:mysql://127.0.0.1:3306/chat_direct_test?connectionTimeZone=UTC
+          DIRECT_CHAT_TEST_DB_USER: root
+          DIRECT_CHAT_TEST_DB_PASSWORD: ci-local
+          OTP_SMTP_HOST: "false"
+        run: mvn -B -ntp -f backend/pom.xml verify
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: temurin
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+      - name: Test and build without production Firebase configuration
+        run: bash ./gradlew -Dorg.gradle.java.home="$JAVA_HOME" :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon

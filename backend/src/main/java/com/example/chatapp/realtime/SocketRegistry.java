@@ -1,5 +1,6 @@
 package com.example.chatapp.realtime;
 
+import com.example.chatapp.common.ratelimit.SignalLimit;
 import com.example.chatapp.auth.service.SessionService;
 import com.example.chatapp.chat.service.MessageSendService;
 import com.example.chatapp.common.dto.RealtimeEvent;
@@ -38,6 +39,7 @@ public class SocketRegistry implements RealtimePublisher {
     final class Peer {
         final WebSocketSession socket;
         final CurrentUser user;
+        final SignalLimit signals = new SignalLimit();
         final AtomicBoolean closed = new AtomicBoolean();
         volatile Instant expiry;
         volatile long pong = System.nanoTime();

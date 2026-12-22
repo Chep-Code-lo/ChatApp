@@ -1,6 +1,19 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.google.services)
+    alias(libs.plugins.google.services) apply false
+}
+
+// Firebase is optional for local builds and CI. Keep the project configuration outside Git.
+val firebaseFiles = listOf(file("google-services.local.json"), file("google-services.json"))
+if (firebaseFiles.any { it.isFile }) {
+    apply(plugin = "com.google.gms.google-services")
+    // The plugin sets its default paths during variant registration. Override them afterwards.
+    androidComponents.onVariants { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        tasks.named<com.google.gms.googleservices.GoogleServicesTask>("process${variantName}GoogleServices") {
+            googleServicesJsonFiles.set(firebaseFiles)
+        }
+    }
 }
 
 android {

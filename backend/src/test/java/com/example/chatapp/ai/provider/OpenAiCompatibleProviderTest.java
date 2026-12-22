@@ -93,7 +93,7 @@ class OpenAiCompatibleProviderTest {
     }
 
     private OpenAiCompatibleProvider provider() {
-        return new OpenAiCompatibleProvider(settings(), JSON);
+        return new OpenAiCompatibleProvider(settings(), JSON, new AiQuota(settings(), new TestUsage(), Long.MAX_VALUE));
     }
 
     private static String chat(String content) {
@@ -117,6 +117,39 @@ class OpenAiCompatibleProviderTest {
     }
 
     @Test
+    void definiteRejectionRefundsTokensButStillCountsRequests() {
+        var store = new TestUsage();
+        var quota = new AiQuota(settings(), store, 5000);
+        status = 404;
+        try (var client = new OpenAiCompatibleProvider(settings(), JSON, quota)) {
+            error("AI_PROVIDER_UNAVAILABLE", () -> call(client));
+            assertEquals(0, store.usage(0).tokens());
+            assertEquals(0, store.usage(12).tokens());
+            assertEquals(1, store.usage(12).requests());
+            assertEquals(1, store.usage(12).minuteRequests());
+        }
+        status = 503;
+        try (var client = new OpenAiCompatibleProvider(settings(), JSON, quota)) {
+            error("AI_PROVIDER_UNAVAILABLE", () -> call(client));
+            assertTrue(store.usage(12).tokens() > 0);
+            assertEquals(store.usage(12).tokens(), store.usage(0).tokens());
+        }
+    }
+
+    @Test
+    void globalReservationsSurviveNewProviderInstancesAndReconcileUsage() {
+        var store = new TestUsage();
+        int charge = settings().maxOutputTokens() + 20;
+        var first = new AiQuota(settings(), store, charge + 5L);
+        var second = new AiQuota(settings(), store, charge + 5L);
+        var pending = first.reserve(11, 20);
+        error("AI_BUDGET_EXCEEDED", () -> second.reserve(12, 20));
+        pending.settle(5);
+        second.reserve(12, 20);
+        error("AI_BUDGET_EXCEEDED", () -> first.reserve(13, 20));
+    }
+
+    @Test
     void springBindsConfigurationAndStartsWithoutProviderCredentials() {
         var defaults = env.getPropertySources().get("class path resource [application.properties]");
         assertNotNull(defaults);
@@ -124,7 +157,8 @@ class OpenAiCompatibleProviderTest {
                 .withInitializer(context -> context.getEnvironment().getPropertySources().addLast(defaults))
                 .withPropertyValues("AI_ENABLED=false", "AI_MODEL=", "AI_API_KEY=", "AI_BASE_URL=")
                 .withBean(JsonMapper.class, () -> JSON)
-                .withUserConfiguration(OpenAiCompatibleProvider.class)
+                .withBean(AiQuota.Store.class, TestUsage::new)
+                .withUserConfiguration(OpenAiCompatibleProvider.class, AiQuota.class)
                 .run(context -> {
                     assertNull(context.getStartupFailure());
                     assertFalse(context.getBean(AiProvider.class).configured());

@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -23,6 +24,9 @@ import com.example.chatapp.user.repository.UserRepository;
 
 @Service
 public class PasswordService {
+    public record AccountDisabled(long userId, Long avatar, Long cover) {}
+
+    private final ApplicationEventPublisher events;
     private final UserRepository users;
     private final OtpChallengeRepository challenges;
     private final AuthSessionRepository authSessions;
@@ -35,7 +39,8 @@ public class PasswordService {
 
     public PasswordService(UserRepository users, OtpChallengeRepository challenges,
             AuthSessionRepository authSessions, OtpService otp, SessionService sessions,
-            PlatformTransactionManager manager) {
+            PlatformTransactionManager manager, ApplicationEventPublisher events) {
+        this.events = events;
         this.users = users;
         this.challenges = challenges;
         this.authSessions = authSessions;
@@ -114,7 +119,9 @@ public class PasswordService {
             if (!owned.isEmpty()) {
                 throw new ApiException(HttpStatus.CONFLICT, "OWNER_MUST_TRANSFER", String.join("\n", owned));
             }
+            var disabled = new AccountDisabled(owner.userId(), user.getAvatarFileId(), user.getCoverFileId());
             user.disable();
+            events.publishEvent(disabled);
             sessions.revokeAll(owner.userId());
         });
     }

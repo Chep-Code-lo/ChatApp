@@ -22,4 +22,6 @@
     <string name="links_count">โหลดแล้ว %1$d ลิงก์</string>
     <string name="links_filtered">พบ %1$d จาก %2$d ลิงก์ที่โหลด</string>
     <string name="links_missing">ไม่พบลิงก์ที่ตรงกัน</string>
+    <string name="storage_account_full">พื้นที่เก็บข้อมูลของบัญชีเต็มแล้ว</string>
+    <string name="storage_server_full">พื้นที่จัดเก็บของเซิร์ฟเวอร์ใกล้เต็มแล้ว โปรดลองอีกครั้งภายหลัง</string>
 </resources>

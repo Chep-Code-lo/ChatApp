@@ -9,4 +9,6 @@
     <string name="rtc_camera_only">Cần quyền camera để gọi video.</string>
     <string name="group_people_total">Đã chọn %1$d bạn · Tổng %2$d thành viên</string>
     <string name="group_people_needed">Chọn thêm %1$d bạn</string>
+    <string name="storage_account_full">Tài khoản đã hết dung lượng lưu trữ.</string>
+    <string name="storage_server_full">Máy chủ sắp hết dung lượng. Vui lòng thử lại sau.</string>
 </resources>

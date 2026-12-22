@@ -15,7 +15,11 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
             SELECT f.* FROM files f WHERE f.id = :id AND (
                 (f.status = 'PENDING' AND f.owner_id = :user)
                 OR (f.status = 'ATTACHED' AND (
-                    EXISTS (SELECT 1 FROM users u WHERE u.avatar_file_id = f.id OR u.cover_file_id = f.id)
+                    EXISTS (SELECT 1 FROM users u
+                        WHERE (u.avatar_file_id = f.id OR u.cover_file_id = f.id)
+                        AND NOT EXISTS (SELECT 1 FROM user_blocks b
+                            WHERE (b.blocker_id = u.id AND b.blocked_id = :user)
+                               OR (b.blocker_id = :user AND b.blocked_id = u.id)))
                     OR EXISTS (SELECT 1 FROM conversations c JOIN conversation_members cm
                         ON cm.conversation_id = c.id WHERE c.avatar_file_id = f.id
                         AND cm.user_id = :user AND cm.left_at IS NULL)
@@ -27,6 +31,26 @@ public interface MediaFileRepository extends JpaRepository<MediaFile, Long> {
 
     @Query(value = "SELECT * FROM files WHERE id = :id AND owner_id = :user FOR UPDATE", nativeQuery = true)
     Optional<MediaFile> lockForDeletion(long id, long user);
+
+    String UNUSED_IMAGE = """
+            SELECT f.* FROM files f
+            WHERE f.status='ATTACHED' AND f.kind='IMAGE'
+              AND NOT EXISTS (SELECT 1 FROM users u WHERE u.avatar_file_id=f.id)
+              AND NOT EXISTS (SELECT 1 FROM users u WHERE u.cover_file_id=f.id)
+              AND NOT EXISTS (SELECT 1 FROM conversations c WHERE c.avatar_file_id=f.id)
+              AND NOT EXISTS (SELECT 1 FROM message_attachments a WHERE a.file_id=f.id)
+            """;
+
+    @Query(value = UNUSED_IMAGE + " AND f.id=:id FOR UPDATE OF f", nativeQuery = true)
+    Optional<MediaFile> lockUnusedImage(long id);
+
+    @Query(value = UNUSED_IMAGE + " ORDER BY f.id LIMIT 100 FOR UPDATE OF f SKIP LOCKED", nativeQuery = true)
+    List<MediaFile> unusedImages();
+
+    // Wait for a deletion in progress before deciding whether its disk journal can be replayed.
+    @Transactional
+    @Query(value = "SELECT id FROM files WHERE id IN (:ids) ORDER BY id FOR UPDATE", nativeQuery = true)
+    List<Long> lockRemainingIds(@Param("ids") List<Long> ids);
 
     @Query(value = """
             SELECT * FROM files WHERE status = 'PENDING'

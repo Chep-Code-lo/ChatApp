@@ -64,7 +64,7 @@ class AiProviderBenchmark {
             env.setProperty("AI_RATE_LIMIT_PER_MINUTE", "1000");
             env.setProperty("AI_RATE_LIMIT_PER_DAY", "1000");
             var options = Binder.get(env).bind("app.ai", AiProperties.class).get();
-            try (var provider = new OpenAiCompatibleProvider(options, json);
+            try (var provider = new OpenAiCompatibleProvider(options, json, new AiQuota(options, new TestUsage(), Long.MAX_VALUE));
                  var clients = Executors.newFixedThreadPool(20)) {
                 for (int i = 0; i < 10; i++) execute(provider, "warmup-" + i);
                 for (int width : new int[]{1, 5, 10, 20}) {

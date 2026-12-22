@@ -114,21 +114,23 @@ public final class MediaPickerState extends ViewModel {
                     phase.setValue(Phase.COMPLETE);
                 });
             } catch (IOException | RuntimeException failure) {
-                int status = failure instanceof MediaFileSource.HttpFailure
-                        ? ((MediaFileSource.HttpFailure) failure).status : 0;
-                main.post(() -> uploadFailed(attempt, status));
+                MediaFileSource.HttpFailure http = failure instanceof MediaFileSource.HttpFailure
+                        ? (MediaFileSource.HttpFailure) failure : null;
+                main.post(() -> uploadFailed(attempt, http == null ? 0 : http.status, http == null ? "" : http.code));
             }
         });
         phase.setValue(Phase.UPLOADING);
     }
 
-    private void uploadFailed(MediaUpload attempt, int status) {
+    private void uploadFailed(MediaUpload attempt, int status, String code) {
         if (upload != attempt) return;
         upload = null;
         switch (status) {
             case 401: error = R.string.media_preview_session; break;
             case 403: error = R.string.media_upload_denied; break;
-            case 413: error = R.string.media_upload_too_large; break;
+            case 413: error = "STORAGE_QUOTA_EXCEEDED".equals(code)
+                    ? R.string.storage_account_full : R.string.media_upload_too_large; break;
+            case 507: error = R.string.storage_server_full; break;
             case 429: error = R.string.media_upload_busy; break;
             default: error = status >= 400 && status < 500 && status != 408
                     ? R.string.media_upload_invalid : R.string.media_upload_failed;

@@ -1,5 +1,6 @@
 package com.example.chatapp.chat.service;
 
+import com.example.chatapp.media.service.StorageQuota;
 import com.example.chatapp.chat.dto.DirectChatDto.Message;
 import com.example.chatapp.chat.repository.DirectChatRepository;
 import com.example.chatapp.chat.service.DirectChatService.Changed;
@@ -36,13 +37,16 @@ public class DirectVoiceService {
     private final ApplicationEventPublisher events;
     private final MessageSendService delivery;
     private final MessageRateLimit limit;
+    private final StorageQuota quota;
 
     private record Saved(Message message, String previousKey) {}
     public record Playback(FileSystemResource resource, String mimeType) {}
 
     public DirectVoiceService(DirectChatService chat, DirectChatRepository repository, LocalFileStorage storage,
                               PlatformTransactionManager manager,
-                              ApplicationEventPublisher events, MessageSendService delivery, MessageRateLimit limit) {
+                              ApplicationEventPublisher events, MessageSendService delivery,
+                              MessageRateLimit limit, StorageQuota quota) {
+        this.quota = quota;
         this.delivery = delivery;
         this.limit = limit;
         this.chat = chat;
@@ -84,11 +88,12 @@ public class DirectVoiceService {
 
     private Saved persist(long me, long id, String client, String key, long size, int duration) {
         long peer = repository.lockPeer(me, id).orElseThrow(this::notFound);
+        repository.requireContact(me, peer);
         var prior = repository.sentMessage(me, client);
         if (prior.isPresent()) {
             return replay(prior.get(), id);
         }
-        repository.requireContact(me, peer);
+        quota.lockAndCheck(me, size);
         limit.acquire(me, 1);
         try {
             repository.insertVoice(id, me, client, key, size, duration);

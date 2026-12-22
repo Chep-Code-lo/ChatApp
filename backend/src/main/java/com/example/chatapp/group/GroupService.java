@@ -1,5 +1,6 @@
 package com.example.chatapp.group;
 
+import com.example.chatapp.auth.service.PasswordService.AccountDisabled;
 import com.example.chatapp.common.dto.CursorPage;
 import com.example.chatapp.common.exception.ApiException;
 import com.example.chatapp.group.dto.GroupDtos.Detail;
@@ -33,7 +34,9 @@ import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.context.event.EventListener;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -158,6 +161,13 @@ public class GroupService {
                 new GroupEventDtos.MemberRemoved(groupId, memberId, GroupMember.LeftReason.REMOVED));
     }
 
+    // Synchronous listener: membership, invites and the disabled account commit together.
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void leaveGroups(AccountDisabled event) {
+        for (long groupId : references.lockJoinedGroups(event.userId())) leave(event.userId(), groupId);
+    }
+
     @Transactional
     public void leave(long userId, long groupId) {
         GroupConversation group = lockGroup(groupId, userId);
@@ -207,7 +217,9 @@ public class GroupService {
         GroupConversation group = lockGroup(groupId, userId);
         requireManager(activeMember(groupId, userId));
         if (group.getAvatarFileId() != null) {
+            Long old = group.getAvatarFileId();
             group.setAvatarFileId(null);
+            files.releaseImage(old);
             notifyUpdated(group, members.activeIds(groupId));
         }
     }
@@ -279,7 +291,7 @@ public class GroupService {
     // The token lookup precedes the group lock. Read the latest membership after waiting for that lock.
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public GroupDtos.JoinResult join(long userId, String token) {
-        if (!references.isActiveUser(userId)) throw missingGroup();
+        if (!references.lockActiveUser(userId)) throw missingGroup();
         String tokenHash = hash(token);
         long groupId = invites.findConversationIdByTokenHash(tokenHash).orElseThrow(this::invalidInvite);
         GroupConversation group = conversations.lockGroup(groupId).orElseThrow(this::missingGroup);
@@ -321,7 +333,9 @@ public class GroupService {
     }
 
     private void attachAvatar(GroupConversation group, long userId, long fileId) {
+        Long old = group.getAvatarFileId();
         group.setAvatarFileId(files.attachOwnedImage(userId, fileId));
+        if (old != null) files.releaseImage(old);
     }
 
     private void requireFriends(long userId, List<Long> userIds) {

@@ -1,19 +1,13 @@
 package com.example.chatapp.chat;
 
-import android.graphics.Bitmap;
+import android.os.SystemClock;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import com.example.chatapp.auth.LoginActivity;
 import com.example.chatapp.R;
-import java.io.File;
-import java.io.FileOutputStream;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
-import static androidx.test.espresso.Espresso.*;
-import static androidx.test.espresso.action.ViewActions.*;
-import static androidx.test.espresso.matcher.ViewMatchers.*;
-import static androidx.test.espresso.assertion.ViewAssertions.matches;
 
 public class SharedLinksScreenTest {
     private android.view.View root() {
@@ -21,9 +15,20 @@ public class SharedLinksScreenTest {
                 .filter(v -> v.findViewById(R.id.mediaFileCount) != null).findFirst().orElseThrow();
     }
 
-    private void checkCount(String text) {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() ->
-                org.junit.Assert.assertEquals(text, ((android.widget.TextView) root().findViewById(R.id.mediaFileCount)).getText().toString()));
+    private void checkCount(int resource, Object... args) {
+        var runner = InstrumentationRegistry.getInstrumentation();
+        String[] values = new String[2];
+        long deadline = SystemClock.elapsedRealtime() + 5000;
+        do {
+            runner.runOnMainSync(() -> {
+                android.widget.TextView count = root().findViewById(R.id.mediaFileCount);
+                values[0] = count.getContext().getString(resource, args);
+                values[1] = count.getText().toString();
+            });
+            if (values[0].equals(values[1])) return;
+            SystemClock.sleep(50);
+        } while (SystemClock.elapsedRealtime() < deadline);
+        org.junit.Assert.assertEquals(values[0], values[1]);
     }
 
     @Test public void scrollAndSearchAcrossPages() throws Exception {
@@ -46,20 +51,13 @@ public class SharedLinksScreenTest {
                     ok.accept(new ChatSharedLinks.Page(new ChatHistoryPage(null,81,page,false)));
                 } catch (Exception e) { throw new AssertionError(e); }
             }).show());
-            Thread.sleep(1500);
-            Thread.sleep(1200);
             var runner = InstrumentationRegistry.getInstrumentation();
-            try (var out = new FileOutputStream(new File(runner.getTargetContext().getCacheDir(),"links-full.png"))) {
-                runner.getUiAutomation().takeScreenshot().compress(Bitmap.CompressFormat.PNG,100,out);
-            }
-            checkCount("Đã tải 12 liên kết"); runner.runOnMainSync(() -> root().findViewById(R.id.mediaFileContainer).scrollBy(0, 5000)); Thread.sleep(800);
-            checkCount("Đã tải 24 liên kết");
+            checkCount(R.string.links_count, 12);
+            runner.runOnMainSync(() -> root().findViewById(R.id.mediaFileContainer).scrollBy(0, 5000));
+            checkCount(R.string.links_count, 24);
             runner.runOnMainSync(() -> ((android.widget.EditText) root().findViewById(R.id.mediaFileSearch)).setText("github"));
-            checkCount("Tìm thấy 2 trong 24 liên kết đã tải");
+            checkCount(R.string.links_filtered, 2, 24);
             runner.runOnMainSync(() -> root().findViewById(R.id.backButton).performClick());
         }
     }
 }
-
-
-

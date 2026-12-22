@@ -39,6 +39,7 @@ public class AuthService {
     private final Window registrations = new Window(5, 5 * 60);
     private final Window logins = new Window(30, 900);
     private final Window failures = new Window(5, 900);
+    private final Window accountFailures = new Window(10, 900);
     private final Object[] stripes = new Object[256];
 
     public AuthService(UserRepository users, PasswordService passwords, OtpService otp,
@@ -114,8 +115,9 @@ public class AuthService {
         logins.take(ip, seconds());
         String phone = PhoneNumberNormalizer.normalize(request.phoneNumber());
         String key = phone + "|" + ip;
-        // Serialize attempts for a pair without holding a database lock during Argon2.
-        synchronized (stripes[Math.floorMod(key.hashCode(), stripes.length)]) {
+        // Serialize attempts for one account without holding a database lock during Argon2.
+        synchronized (stripes[Math.floorMod(phone.hashCode(), stripes.length)]) {
+            accountFailures.check(phone, seconds());
             failures.check(key, seconds());
             User user = users.findByPhoneNumber(phone).orElse(null);
             boolean valid = passwords.matches(request.password(), user == null ? dummyHash : user.getPasswordHash());
@@ -125,8 +127,10 @@ public class AuthService {
             }
             if (!valid || user == null || user.getStatus() == UserStatus.DISABLED) {
                 failures.take(key, seconds());
+                accountFailures.take(phone, seconds());
                 throw invalidCredentials();
             }
+            accountFailures.clear(phone);
             if (user.getStatus() == UserStatus.PENDING) {
                 failures.clear(key);
                 throw new ApiException(HttpStatus.FORBIDDEN, "REGISTRATION_INCOMPLETE",

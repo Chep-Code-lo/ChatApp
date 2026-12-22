@@ -58,7 +58,9 @@ public class GroupMember implements Persistable<GroupMemberId> {
         joinedAt = LocalDateTime.now(ZoneOffset.UTC);
     }
     public void leave(LeftReason reason) {
-        leftAt = LocalDateTime.now(ZoneOffset.UTC);
+        // Legacy rows may use the database clock, which can be ahead of this node.
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        leftAt = now.isBefore(joinedAt) ? joinedAt : now;
         leftReason = reason;
     }
 }

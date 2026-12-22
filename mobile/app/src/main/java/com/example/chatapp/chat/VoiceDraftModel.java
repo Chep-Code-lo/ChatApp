@@ -103,7 +103,10 @@ public final class VoiceDraftModel extends ViewModel {
                     int status = ChatActivity.httpStatus(failure);
                     boolean retryable = status == 0 || status == 408 || status == 429 || status >= 500
                             || "VOICE_UPLOAD_MISSING".equals(ChatActivity.apiErrorCode(failure));
-                    failureLabel = "GROUP_CLOSED".equals(ChatActivity.apiErrorCode(failure))
+                    failureLabel = "STORAGE_QUOTA_EXCEEDED".equals(ChatActivity.apiErrorCode(failure))
+                            ? R.string.storage_account_full
+                            : status == 507 ? R.string.storage_server_full
+                            : "GROUP_CLOSED".equals(ChatActivity.apiErrorCode(failure))
                             ? R.string.group_members_closed
                             : status == 403 || status == 404 ? R.string.chat_permission_denied
                             : R.string.chat_message_failed;

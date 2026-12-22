@@ -28,6 +28,8 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     private List<Person> visible = List.of();
     private final Set<Long> selected = new LinkedHashSet<>();
     private final Runnable changed;
+    static final int MAX_MEMBERS = 256;
+    private int capacity = Integer.MAX_VALUE;
     private boolean locked;
     private GroupActivity host;
 
@@ -56,6 +58,9 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
     }
 
     void submit(List<JSONObject> contacts, long owner, boolean friendsOnly, Set<Long> members) {
+        boolean wasFull = full();
+        int existing = members.size() + (members.contains(owner) ? 0 : 1);
+        capacity = friendsOnly ? Math.max(0, MAX_MEMBERS - existing) : Integer.MAX_VALUE;
         people.clear();
         for (JSONObject contact : contacts) {
             long id = contact.optLong("userId");
@@ -79,7 +84,9 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         }
         // Restored IDs are usable only after the server confirms they are still eligible.
         selected.removeIf(id -> !people.containsKey(id) || people.get(id).reason != 0);
+        if (selected.size() > capacity) selected.retainAll(selection().subList(0, capacity));
         filter("");
+        if (wasFull != full()) notifyItemRangeChanged(0, visible.size());
     }
 
     void filter(String keyword) {
@@ -106,10 +113,20 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         return people.get(id).name;
     }
 
+    boolean full() {
+        return selected.size() >= capacity;
+    }
+
+    private boolean selectable(Person person) {
+        return !locked && person.reason == 0 && (!full() || selected.contains(person.id));
+    }
+
     void remove(long id) {
+        boolean wasFull = full();
         if (!locked && selected.remove(id)) {
             int index = visible.indexOf(people.get(id));
             if (index >= 0) notifyItemChanged(index);
+            if (wasFull) notifyItemRangeChanged(0, visible.size(), "limit");
             changed.run();
         }
     }
@@ -123,7 +140,7 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         if (payloads.isEmpty()) {
             onBindViewHolder(holder, position);
         } else {
-            holder.check.setEnabled(!locked && visible.get(position).reason == 0);
+            holder.check.setEnabled(selectable(visible.get(position)));
             holder.remove.setEnabled(!locked);
         }
     }
@@ -138,7 +155,7 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         holder.check.setContentDescription(holder.itemView.getContext().getString(R.string.group_ui_select_person, person.name));
         holder.check.setOnCheckedChangeListener(null);
         holder.check.setChecked(selected.contains(person.id));
-        holder.check.setEnabled(!locked && person.reason == 0);
+        holder.check.setEnabled(selectable(person));
         boolean removable = person.friend && onUnfriend != null;
         holder.check.setVisibility(removable ? View.GONE : View.VISIBLE);
         holder.remove.setVisibility(removable ? View.VISIBLE : View.GONE);
@@ -152,8 +169,14 @@ final class GroupPersonAdapter extends RecyclerView.Adapter<GroupPersonAdapter.H
         holder.check.setOnCheckedChangeListener((box, checked) -> {
             int index = holder.getBindingAdapterPosition();
             if (locked || person.reason != 0 || index == RecyclerView.NO_POSITION || visible.get(index) != person) return;
+            boolean wasFull = full();
+            if (checked && wasFull) {
+                box.setChecked(false);
+                return;
+            }
             if (checked) selected.add(person.id);
             else selected.remove(person.id);
+            if (wasFull != full()) notifyItemRangeChanged(0, visible.size(), "limit");
             changed.run();
         });
         holder.itemView.setOnClickListener(view -> {

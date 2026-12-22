@@ -13,7 +13,7 @@ import com.example.chatapp.chat.repository.DirectChatRepository;
 import com.example.chatapp.chat.service.DirectChatService;
 import com.example.chatapp.chat.service.MessageSendService;
 import com.example.chatapp.chat.service.ConversationService;
-import com.example.chatapp.common.ratelimit.MessageRateLimit;
+import com.example.chatapp.chat.dto.ChatMessageDto;
 import com.example.chatapp.common.exception.ApiException;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -21,13 +21,12 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 
 class DirectChatServiceTest {
     private final DirectChatRepository repository = Mockito.mock(DirectChatRepository.class);
-    private final ApplicationEventPublisher events = Mockito.mock(ApplicationEventPublisher.class);
-    private final DirectChatService chat = new DirectChatService(repository, events,
-            Mockito.mock(MessageSendService.class), new MessageRateLimit(), Mockito.mock(ConversationService.class));
+    private final MessageSendService delivery = Mockito.mock(MessageSendService.class);
+    private final DirectChatService chat = new DirectChatService(repository, delivery, Mockito.mock(ConversationService.class));
 
     @Test
     void doesNotWriteToAnInaccessibleConversation() {
@@ -36,7 +35,7 @@ class DirectChatServiceTest {
         assertThatThrownBy(() -> chat.send(1, 8, new Send(clientId, "Olá")))
                 .isInstanceOfSatisfying(ApiException.class,
                         failure -> assertThat(failure.getCode()).isEqualTo("DIRECT_CHAT_NOT_FOUND"));
-        verify(repository, never()).insertMessage(8, 1, clientId.toString(), "Olá");
+        Mockito.verifyNoInteractions(delivery);
     }
 
     @Test
@@ -48,13 +47,10 @@ class DirectChatServiceTest {
         when(repository.sentMessage(1, clientId.toString())).thenReturn(Optional.of(stored));
 
         assertThat(chat.send(1, 8, new Send(clientId, "Hello"))).isEqualTo(stored);
+        verify(delivery).send(1, 8, new ChatMessageDto.Send(clientId, ChatMessageDto.Type.TEXT, "Hello", null, List.of()));
+        var changed = new ChatMessageDto.Send(clientId, ChatMessageDto.Type.TEXT, "Different", null, List.of());
+        when(delivery.send(1, 8, changed)).thenThrow(new ApiException(HttpStatus.CONFLICT, "CONFLICT", "Duplicate"));
         assertThatThrownBy(() -> chat.send(1, 8, new Send(clientId, "Different")))
-                .isInstanceOfSatisfying(ApiException.class,
-                        failure -> assertThat(failure.getCode()).isEqualTo("CHAT_CLIENT_ID_CONFLICT"));
-        var reply = new Message(9, 8, stored.sender(), clientId.toString(), "TEXT", "Hello",
-                stored.createdAt(), null, 4L, false);
-        when(repository.sentMessage(1, clientId.toString())).thenReturn(Optional.of(reply));
-        assertThatThrownBy(() -> chat.send(1, 8, new Send(clientId, "Hello")))
                 .isInstanceOfSatisfying(ApiException.class,
                         failure -> assertThat(failure.getCode()).isEqualTo("CHAT_CLIENT_ID_CONFLICT"));
         verify(repository, never()).onSent(8, 2, 9);

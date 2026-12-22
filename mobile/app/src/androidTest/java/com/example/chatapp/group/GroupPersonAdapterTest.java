@@ -74,6 +74,44 @@ public class GroupPersonAdapterTest {
         });
     }
 
+    @Test public void pickerEnforcesRemainingPlacesAndRestoresOnlyEligibleFriends() throws Exception {
+        var friends = new java.util.ArrayList<JSONObject>();
+        for (long id = 300; id < 556; id++) {
+            friends.add(new JSONObject().put("userId", id).put("displayName", "Person " + id)
+                    .put("relationship", "FRIEND"));
+        }
+        var state = new android.os.Bundle();
+        state.putLong("people.owner", 7);
+        state.putLongArray("people.selected", java.util.stream.LongStream.range(300, 556).toArray());
+        var instrumentation = InstrumentationRegistry.getInstrumentation();
+        instrumentation.runOnMainSync(() -> {
+            var adapter = new GroupPersonAdapter(state, 7, () -> {});
+            adapter.submit(friends, 7, true, Set.of());
+            assertEquals(255, adapter.selection().size());
+            assertTrue(adapter.full());
+            var members = new java.util.HashSet<Long>();
+            for (long id = 1; id <= 255; id++) members.add(id);
+            adapter.submit(friends, 7, true, members);
+            assertEquals(List.of(300L), adapter.selection());
+            var context = new ContextThemeWrapper(instrumentation.getTargetContext(), R.style.Theme_ChatApp);
+            RecyclerView list = new RecyclerView(context);
+            list.setLayoutManager(new LinearLayoutManager(context));
+            list.setAdapter(adapter);
+            layout(list);
+            assertFalse(list.getChildAt(1).findViewById(R.id.groupPersonCheck).isEnabled());
+            list.getChildAt(0).performClick();
+            layout(list);
+            assertTrue(list.getChildAt(1).findViewById(R.id.groupPersonCheck).isEnabled());
+            list.getChildAt(1).performClick();
+            list.getChildAt(0).performClick();
+            assertEquals(List.of(301L), adapter.selection());
+            adapter.filter("300");
+            assertTrue(adapter.full());
+            adapter.remove(301L);
+            assertFalse(adapter.full());
+        });
+    }
+
     private static void layout(RecyclerView list) {
         int size = View.MeasureSpec.makeMeasureSpec(1200, View.MeasureSpec.EXACTLY);
         list.measure(size, size);

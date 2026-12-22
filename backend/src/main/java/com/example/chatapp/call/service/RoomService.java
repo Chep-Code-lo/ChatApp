@@ -87,6 +87,8 @@ public class RoomService {
         List<Member> before = rooms.members(id);
         Member self = member(before,me.userId());
         if (room.endedAt()!=null) return snapshot(me,room,before);
+        if ("EXPIRED".equals(self.state()) && ("join".equals(action) || "decline".equals(action)))
+            throw conflict("INVITATION_EXPIRED");
         boolean notify = true;
         switch (action) {
             case "join" -> {
@@ -96,7 +98,7 @@ public class RoomService {
                         || !calls.friends(me.userId(), room.callerId()))) throw missing();
                 if (joined(before)>=MAX_PEERS) throw conflict("ROOM_FULL");
                 if (rooms.busy(me.userId())) throw conflict("CALLER_BUSY");
-                rooms.join(id,me);
+                if (!rooms.join(id,me)) throw conflict("INVITATION_EXPIRED");
             }
             case "decline" -> {
                 if (!self.state().equals("INVITED")) throw conflict("INVALID_CALL_STATE");

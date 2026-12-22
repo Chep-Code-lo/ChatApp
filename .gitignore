@@ -20,3 +20,5 @@ local.properties
 /backend/uploads/
 /backend/.secrets/
 /docs/
+/mobile/app/google-services*.json
+/mobile/app/src/**/google-services.json

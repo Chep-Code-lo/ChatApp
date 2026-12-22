@@ -177,14 +177,6 @@ public class DirectChatRepository {
                 .query((rs, row) -> message(rs, rs.getLong("conversation_id"))).optional();
     }
 
-    public void insertMessage(long id, long sender, String clientId, String content) {
-        jdbc.sql("""
-                INSERT INTO messages (conversation_id, sender_id, client_message_id, original_text)
-                VALUES (:id, :sender, :clientId, :content)
-                """).param("id", id).param("sender", sender).param("clientId", clientId)
-                .param("content", content).update();
-    }
-
     public void insertVoice(long id, long sender, String clientId, String key, long size, int duration) {
         jdbc.sql("""
                 INSERT INTO messages (conversation_id, sender_id, client_message_id, type)

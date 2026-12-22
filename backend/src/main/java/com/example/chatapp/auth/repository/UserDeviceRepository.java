@@ -7,12 +7,19 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.chatapp.auth.entity.UserDevice;
 
 @Repository
 public interface UserDeviceRepository
         extends JpaRepository<UserDevice, UUID> {
+
+    // Match exact bytes so a late FCM response cannot remove a rotated token.
+    @Modifying
+    @Transactional
+    @Query(value = "DELETE FROM user_devices WHERE CAST(fcm_token AS BINARY) = CAST(:token AS BINARY)", nativeQuery = true)
+    int deleteUnregisteredToken(@Param("token") String token);
 
     // A row lock alone cannot serialize two first registrations of the same device.
     @Modifying(flushAutomatically = true, clearAutomatically = true)

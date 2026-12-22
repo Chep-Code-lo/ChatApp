@@ -117,6 +117,10 @@ class AiWorkflowMySqlTest {
             api(mine, "POST", room + "/ai/replies", Map.of(), 400);
             assertEquals(3,api(mine,"POST",room+"/ai/replies",Map.of("messageId",mid),200).path("suggestions").size());
 
+            assertTrue(db.sql("SELECT COALESCE(SUM(tokens),0) FROM ai_daily_usage WHERE account_id=?")
+                    .param(me).query(Long.class).single() > 0);
+            assertTrue(db.sql("SELECT COALESCE(SUM(tokens),0) FROM ai_daily_usage WHERE account_id=0")
+                    .query(Long.class).single() > 0);
             var detail = api(mine,"GET",room,null,200);
             assertEquals(1,detail.path("unreadCount").asInt());
             String boundary = detail.path("unreadToken").asString();

@@ -112,7 +112,7 @@ public class MessageSendService {
         });
     }
 
-    static boolean sameSend(long storedChat, String storedType, String storedText, Long storedReply,
+    private static boolean sameSend(long storedChat, String storedType, String storedText, Long storedReply,
                             boolean forwarded, long chat, String type, String text, Long reply) {
         return storedChat == chat && !forwarded && type.equals(storedType)
                 && Objects.equals(storedText, text) && Objects.equals(storedReply, reply);

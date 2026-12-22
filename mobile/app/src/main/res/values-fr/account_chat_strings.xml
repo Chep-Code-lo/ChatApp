@@ -22,4 +22,6 @@
     <string name="links_count">Liens chargés : %1$d</string>
     <string name="links_filtered">%1$d résultats sur %2$d liens chargés</string>
     <string name="links_missing">Aucun résultat parmi les liens chargés.</string>
+    <string name="storage_account_full">Vous avez atteint votre limite de stockage.</string>
+    <string name="storage_server_full">Le stockage du serveur est presque plein. Réessayez plus tard.</string>
 </resources>

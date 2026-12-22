@@ -54,6 +54,10 @@ public class ChatSocket extends TextWebSocketHandler {
     protected void handleTextMessage(WebSocketSession socket, TextMessage message) {
         var peer = peer(socket);
         if (peer == null || !peer.active()) return;
+        if (!peer.signals.allow()) {
+            peer.close(CloseStatus.POLICY_VIOLATION);
+            return;
+        }
         if (message.asBytes().length > SocketRegistry.MAX_FRAME) {
             peer.close(CloseStatus.TOO_BIG_TO_PROCESS);
             return;

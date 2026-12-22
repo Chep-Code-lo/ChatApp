@@ -4,6 +4,8 @@ import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
 import static androidx.test.espresso.matcher.RootMatchers.isDialog;
+import static androidx.test.espresso.matcher.RootMatchers.isPlatformPopup;
+import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
 import static androidx.test.espresso.matcher.ViewMatchers.withId;
 import static org.junit.Assert.*;
@@ -166,11 +168,21 @@ public class SocialCallsTest {
         try (ActivityScenario<ChatConversationActivity> scenario = ActivityScenario.launch(
                 new Intent(context,GroupConversationActivity.class).putExtra("chat_id","17"))) {
             await(scenario,host -> host.findViewById(R.id.chatCallCard) != null);
+            int[] width = new int[1];
             scenario.onActivity(host -> {
-                assertTrue(host.findViewById(R.id.chatVideoButton).isShown());
-                assertTrue(host.findViewById(R.id.chatCallButton).isShown());
-                host.rooms.event("room.incoming",event);
+                width[0] = host.getResources().getConfiguration().screenWidthDp;
+                assertEquals(width[0] >= 420, host.findViewById(R.id.chatVideoButton).isShown());
+                assertEquals(width[0] >= 355, host.findViewById(R.id.chatCallButton).isShown());
             });
+            if (width[0] < 420) {
+                onView(withId(R.id.chatMenuButton)).perform(click());
+                onView(withText(R.string.chat_video_call)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+                if (width[0] < 355) {
+                    onView(withText(R.string.chat_call)).inRoot(isPlatformPopup()).check(matches(isDisplayed()));
+                }
+                androidx.test.espresso.Espresso.pressBack();
+            }
+            scenario.onActivity(host -> host.rooms.event("room.incoming",event));
             await(scenario,host -> host.rooms.active());
             onView(withId(R.id.rtcAcceptButton)).inRoot(isDialog()).check(matches(isDisplayed()));
             onView(withId(R.id.rtcEndButton)).inRoot(isDialog()).perform(click());

@@ -1,9 +1,11 @@
 package com.example.chatapp.config;
 
 import com.example.chatapp.common.exception.ApiException;
+import com.example.chatapp.auth.service.PasswordService.AccountDisabled;
 import com.example.chatapp.media.service.MediaAttachmentService;
 import com.example.chatapp.user.service.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -28,7 +30,12 @@ public class AvatarMediaBinder implements UserService.AvatarMedia {
 
     @Override
     public void releaseAvatar(long userId, long fileId) {
-        // Access is derived from users.avatar_file_id or users.cover_file_id at read time. Once UserService commits
-        // its change, the old image loses public access. Never recycle an ATTACHED file.
+        media.releaseImage(fileId);
+    }
+
+    @EventListener
+    public void releaseProfileImages(AccountDisabled event) {
+        media.releaseImage(event.avatar());
+        if (!java.util.Objects.equals(event.avatar(), event.cover())) media.releaseImage(event.cover());
     }
 }

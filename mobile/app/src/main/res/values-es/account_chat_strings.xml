@@ -22,4 +22,6 @@
     <string name="links_count">Enlaces cargados: %1$d</string>
     <string name="links_filtered">Se encontraron %1$d de %2$d enlaces cargados</string>
     <string name="links_missing">No hay coincidencias en los enlaces cargados.</string>
+    <string name="storage_account_full">Has alcanzado el límite de almacenamiento de tu cuenta.</string>
+    <string name="storage_server_full">Queda poco espacio en el servidor. Inténtalo más tarde.</string>
 </resources>
